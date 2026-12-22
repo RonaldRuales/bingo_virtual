@@ -162,3 +162,4 @@
   - **Aviso de RESULTADOS protegido LOPDP** (solo primer nombre + inicial, código y premio/mascota; sin teléfonos ni cédulas).
   - **Cola privada `wa.me` por comprador** para avisar a cada jugador si ganó premio, ganó reintegro por mascota o agradecer su participación.
 - **Actualizados** `config/app.config.js` (`$1.00` / 6 rondas = `$200`), `services/storage.service.js` (`v4`), `sw.js` (`v4`), `docs/presentacion-bingo-lasalle.html`, `docs/flyers-bingo-lasalle.html` y `docs/video-promo-bingo-lasalle.html`.
+- Regenerados los dos PNG oficiales (`assets/images/flyer-vertical-9x16-lasalle.png` y `assets/images/flyer-cuadrado-1x1-lasalle.png`) con **U.E. Particular “La Salle” (2026–2027)**, combos `5+1 / 10+3 / 20+7 BONUS (solo quinas)`, **Mascota de Reintegro rotativa (5%)** y **avisos gratis WhatsApp**.

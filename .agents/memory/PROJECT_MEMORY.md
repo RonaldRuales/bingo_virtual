@@ -100,4 +100,4 @@
 - Implementada escalera real de combos (`$5→5+1`, `$10→10+3`, `$20→20+7`) con tablas **`BONUS — SOLO QUINAS`** bloqueadas en el Premio Mayor (`$90`).
 - Creado catálogo rotativo de **20 mascotas (`data/mascots.js`)** asignadas con `índice % 20` (exactamente 5%, imposible repetir 200 caballos) + sorteo CSPRNG en Locutor (reintegro en tabla `BONUS` / crédito `$1`, `$0` salida de efectivo).
 - Agregado **Centro de Notificaciones Gratis WhatsApp (`wa.me` + Grupo WA)** cumpliendo **LOPDP Ecuador** (`maskPublicName`: solo primer nombre e inicial en avisos grupales; avisos privados 1 a 1 de premio, reintegro o agradecimiento).
-- Alineados `config/app.config.js` (`$1.00`, 6 rondas = `$200`), `presentacion-bingo-lasalle.html`, `flyers-bingo-lasalle.html` y `video-promo-bingo-lasalle.html`; cachés subidas a `v4`.
+- Alineados `config/app.config.js` (`$1.00`, 6 rondas = `$200`), `presentacion-bingo-lasalle.html`, `flyers-bingo-lasalle.html`, `video-promo-bingo-lasalle.html` y ambos PNG oficiales (`flyer-vertical-9x16-lasalle.png`, `flyer-cuadrado-1x1-lasalle.png`); cachés subidas a `v4`.
