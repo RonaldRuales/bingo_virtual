@@ -1,5 +1,6 @@
-import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
+import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
+import { maskPublicName } from '../../services/notification.service.js';
 import { buildSocialShareData } from '../../services/notification.service.js';
 import { formatMoney, h, openShareRoomDialog, renderCallerBoard, renderHeroBall, renderPatternMini } from '../ui-helpers.js';
 
@@ -115,7 +116,7 @@ export function renderTvView({ state, actions, roleMode = 'admin' }) {
                   h(
                     'span',
                     { className: 'badge badge-success' },
-                    `${w.placeLabel ? `${w.placeLabel}: ` : ''}${w.buyerName} (${w.cardCode})${Number(w.prizeShare) > 0 ? ` — ${formatMoney(w.prizeShare, config.brand.currencySymbol)}` : ''}`
+                    `${w.placeLabel ? `${w.placeLabel}: ` : ''}${maskPublicName(w.buyerName)} (${w.cardCode})${Number(w.prizeShare) > 0 ? ` — ${formatMoney(w.prizeShare, config.brand.currencySymbol)}` : ''}`
                   )
                 )
               )

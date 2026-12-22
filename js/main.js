@@ -30,6 +30,7 @@ import {
   syncSellerToCloud,
   syncSettlementToCloud,
 } from '../services/cloud-adapter.service.js';
+import { hashBuyerIdentifier, isValidEcuadorCedula, maskCedula, normalizeEcuadorPhoneFull } from '../services/lopdp.service.js';
 import { dispatchOperationalNotification } from '../services/notification.service.js';
 import { evaluateCardPattern } from '../services/pattern-checker.service.js';
 import { generateCode, secureShuffle } from '../services/rng.service.js';
@@ -645,7 +646,14 @@ const actions = {
     render();
   },
 
-  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod, externalTxRef = '' }) {
+  async createSale({ buyerName, buyerPhone, buyerCedula = '', course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod, externalTxRef = '' }) {
+    const cleanCedula = String(buyerCedula || '').replace(/\D/g, '');
+    if (cleanCedula && !isValidEcuadorCedula(cleanCedula)) {
+      showToast('La cédula ecuatoriana ingresada no es válida.', 'warning');
+      return;
+    }
+    const buyerIdHash = cleanCedula ? await hashBuyerIdentifier(cleanCedula, state.session.roomCode) : '';
+    const buyerIdMasked = cleanCedula ? maskCedula(cleanCedula) : '';
     const cleanRef = String(externalTxRef || '').trim().toUpperCase();
     if (cleanRef) {
       const dupRefSale = state.sales.find(
@@ -716,6 +724,8 @@ const actions = {
       createdAt: new Date().toISOString(),
       buyerName,
       buyerPhone,
+      buyerIdHash,
+      buyerIdMasked,
       course: String(course || '').trim(),
       sellerId: sellerId || '',
       sellerName: sellerName || 'Venta directa (Comité)',
@@ -1338,23 +1348,32 @@ const actions = {
     showToast(`No se encontró el cartón ${clean} en esta sesión local. Usa el enlace completo recibido por WhatsApp.`, 'warning');
   },
 
-  recoverPlayerCards(query) {
+  async recoverPlayerCards(query) {
     const raw = String(query || '').trim();
-    if (raw.length < 3) {
-      showToast('Escribe tu código LST-XXXXXX o los últimos 4 dígitos de tu celular.', 'warning');
-      return;
-    }
     const qUpper = raw.toUpperCase();
     const digits = raw.replace(/\D/g, '');
-    const isPhoneSuffix = digits.length >= 4 && digits.length === raw.replace(/[\s\-()]/g, '').length;
+    const normalizedPhone = normalizeEcuadorPhoneFull(raw);
+    const isExactCedula = digits.length === 10 && digits === raw.replace(/[\s-]/g, '');
+
+    if (isExactCedula && !isValidEcuadorCedula(digits) && !normalizedPhone) {
+      showToast('Cédula no válida. Verifica los 10 dígitos o ingresa tu celular completo (ej. 0991234567).', 'warning');
+      return;
+    }
+    if (!normalizedPhone && !isExactCedula && !/^[A-Z]{2,5}-[A-Z0-9]{4,}$/.test(qUpper)) {
+      showToast('Por privacidad (LOPDP), ingresa tu código exacto (LST-XXXXXX), tu celular COMPLETO (10 dígitos) o tu cédula (10 dígitos).', 'warning');
+      return;
+    }
+
+    const queryCedulaHash = isExactCedula ? await hashBuyerIdentifier(digits, state.session.roomCode) : '';
     let recovered = 0;
 
     for (const s of state.sales) {
       if (s.status === 'anulado') continue;
-      const phoneDigits = String(s.buyerPhone || '').replace(/\D/g, '');
-      const matchPhone = isPhoneSuffix && phoneDigits.length >= 4 && phoneDigits.endsWith(digits.slice(-4));
+      const salePhoneNorm = normalizeEcuadorPhoneFull(s.buyerPhone);
+      const matchPhone = Boolean(normalizedPhone && salePhoneNorm && salePhoneNorm === normalizedPhone);
+      const matchCedula = Boolean(queryCedulaHash && s.buyerIdHash && s.buyerIdHash === queryCedulaHash);
       const matchCode = (s.cards || []).some((c) => c.code.toUpperCase() === qUpper);
-      if (matchCode || matchPhone) {
+      if (matchCode || matchPhone || matchCedula) {
         for (const c of s.cards || []) {
           if (!state.playerCards.some((x) => x.code === c.code)) {
             state.playerCards.push(c);
@@ -1368,7 +1387,7 @@ const actions = {
       persistAndRender();
       showToast(`Se recuperaron ${recovered} tabla(s) activa(s) en tu pantalla.`, 'success');
     } else {
-      showToast('No encontramos tablas activas con ese dato en esta sesión local. Solicita tu enlace de respaldo al Comité o tu vendedor.', 'warning');
+      showToast('No encontramos tablas activas con ese dato exacto en esta sesión local. Verifica tu celular completo, cédula o código.', 'warning');
     }
   },
 

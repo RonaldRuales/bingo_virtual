@@ -21,18 +21,18 @@ export function renderPlayerView({ state, actions, runtime }) {
     id: 'player-lookup-code',
     className: 'input',
     type: 'text',
-    placeholder: 'Código LST-XXXXXX o últ. 4 dígitos cel.',
-    style: 'max-width:320px;min-width:255px;',
+    placeholder: 'Código LST-XXXXXX, celular completo o cédula',
+    style: 'max-width:345px;min-width:270px;',
   });
 
-  const handleLoadCode = (evt) => {
+  const handleLoadCode = async (evt) => {
     evt.preventDefault();
     const raw = codeLookup.value.trim();
     if (!raw) return;
     if (/^[A-Za-z]{2,5}-/.test(raw)) {
       actions.loadPlayerCardByCode(raw.toUpperCase());
     } else {
-      actions.recoverPlayerCards(raw);
+      await actions.recoverPlayerCards(raw);
     }
     codeLookup.value = '';
   };
@@ -103,7 +103,7 @@ export function renderPlayerView({ state, actions, runtime }) {
       h(
         'form',
         { onSubmit: handleLoadCode, style: 'display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;' },
-        h('label', { for: 'player-lookup-code', className: 'sr-only' }, 'Buscar o recuperar tabla por código o últimos 4 dígitos del teléfono'),
+        h('label', { for: 'player-lookup-code', className: 'sr-only' }, 'Recuperar tabla por código exacto, número de celular completo o cédula de 10 dígitos'),
         codeLookup,
         h('button', { type: 'submit', className: 'btn btn-blue-2d btn-sm' }, 'Recuperar tabla'),
         h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.addDemoPracticeCard() }, '+ Tabla de práctica')

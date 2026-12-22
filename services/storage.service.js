@@ -10,6 +10,7 @@ import { DEFAULT_APP_CONFIG } from '../config/app.config.js';
 import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
 import { DEFAULT_NOTIFICATIONS_CONFIG } from '../config/notifications.config.js';
 import { DEFAULT_ROLE_DEFINITIONS } from './auth.service.js';
+import { maskPhone } from './lopdp.service.js';
 import { generateCode } from './rng.service.js';
 
 const STORAGE_KEY = 'bingo_virtual_pro_state_v5';
@@ -195,7 +196,7 @@ export function escapeCsvCell(val) {
 }
 
 export function exportSalesCsv(sales, currencySymbol = '$') {
-  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Oficiales', 'BONUS', 'Monto Bruto', 'Comision %', 'Comision USD', 'Neto Comite', 'Estado', 'Metodo', 'Ref. Comprobante', 'Motivo Anulacion', 'Codigos'];
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono (LOPDP)', 'CI (LOPDP)', 'Vendedor', 'Canal', 'Oficiales', 'BONUS', 'Monto Bruto', 'Comision %', 'Comision USD', 'Neto Comite', 'Estado', 'Metodo', 'Ref. Comprobante', 'Motivo Anulacion', 'Codigos'];
   const rows = sales.map((s) => {
     const gross = Number(s.amount) || 0;
     const pct = Number(s.commissionPct) || 0;
@@ -208,7 +209,8 @@ export function exportSalesCsv(sales, currencySymbol = '$') {
       s.createdAt,
       s.buyerName,
       s.course || '',
-      s.buyerPhone,
+      maskPhone(s.buyerPhone),
+      s.buyerIdMasked || '',
       s.sellerName || 'Sin asignar',
       s.channel || 'virtual',
       officialCount,

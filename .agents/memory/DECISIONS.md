@@ -98,3 +98,13 @@
   2. Implementar informes *append-only* (`state.reports` / `official_reports`) sellados con **SHA-256** (`crypto.subtle.digest`) verificables en 1 clic, incluyendo logos, folio, usuario emisor, fecha/hora y 4 líneas de firma.
   3. Definir `computeLiveViability` en Inicio, Locutor e Informes con **Pozo Seguro (tope `2×` = `$400`)** y respaldo **proporcional `70/30`** para impedir pérdidas si en la 2.ª semana tampoco se cubre el doble.
 - **Consecuencias:** Transparencia verificable para toda la Directiva del Comité, cero riesgo de pérdida patrimonial por acumulación infinita y trazabilidad lista para nube Cloudflare D1 / Supabase.
+
+## ADR-012: Recuperación Exacta (Celular Completo / Cédula SHA-256) y Auditoría LOPDP Integral
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** Buscar tablas por últimos 4 dígitos del teléfono podía generar colisiones y exponer cartones de otra persona; además, Pantalla TV pública y la tabla de ventas necesitaban enmascaramiento estricto bajo LOPDP Ecuador.
+- **Decisión:**
+  1. Sustituir búsqueda por 4 dígitos por coincidencia exacta con **código `LST-XXXXXX`**, **celular completo normalizado** (`09...`/`+593...`) o **cédula ecuatoriana** (módulo 10).
+  2. Nunca almacenar cédulas en texto plano: guardar solo hash `SHA-256` con sal por sala (`LOPDP-EC::<room>::<id>`) + `******1234`.
+  3. Aplicar `maskPublicName` en Pantalla TV y resumen de Inicio, y `maskPhone`/`maskCedula` en tabla de Ventas y exportaciones CSV.
+- **Consecuencias:** Cero colisiones entre compradores, cero cédulas expuestas en `localStorage`/D1/CSV y cumplimiento reforzado de LOPDP Ecuador.

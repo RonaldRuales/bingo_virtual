@@ -128,3 +128,10 @@
 - **Informes Oficiales Inmodificables (`js/views/reports.view.js`):** 4 tipos de actas imprimibles con logos, folio `INF-XXXXXX`, usuario/rol/fecha/hora, 4 firmas y sello criptográfico `SHA-256` verificable en 1 clic.
 - **Semáforo financiero y Acumulado Seguro (`services/finance.service.js`):** avisa antes/después del sorteo en Inicio, Locutor e Informes si se cubren premios y ganancia neta; incluye **Tope Seguro `2×` (`$200 → $400`)**, **reparto `70/30`** si Semana 2 tampoco cubre, y fondo de auspiciantes.
 - **Verificación real:** `node --check` `11/11` OK; Playwright E2E (`qa-v116.mjs`: `errors: []`, `findings: []`, Super Admin con 10 pestañas, Tesorero/a sin `Usuarios`/`Configuración`, rol `Secretaria` creado, acumulado `$200 → $400`, informe sellado e integridad `SHA-256` verificada); capturas revisadas visualmente.
+
+## Actualización 2026-12-22 (v1.16.1 — Auditoría LOPDP, Recuperación Exacta por Celular Completo / Cédula SHA-256)
+- **Hallazgos LOPDP corregidos:**
+  1. Eliminada recuperación por últimos 4 dígitos (riesgo de colisión/IDOR) → ahora exige **código exacto**, **celular completo** (`09...` / `+5939...`) o **cédula ecuatoriana exacta** (validada módulo 10 y almacenada solo como hash `SHA-256` + `******1234`, cero texto plano).
+  2. Enmascarados ganadores en `tv.view.js` y `dashboard.view.js` (`maskPublicName`: `"María P."`), y teléfonos/cédulas en tabla de Ventas y `exportSalesCsv`.
+  3. Añadido endpoint público minimalista `POST /api/rooms/:roomCode/recover` y columnas `buyer_phone_hash`, `buyer_id_hash`, `buyer_id_masked` en D1/Supabase.
+- **Verificación real:** `node --check` `9/9` OK; `test-lopdp.mjs` (cédula válida/inválida, celular completo, rechazo de 4 dígitos, hash con sal de sala); Playwright E2E (`qa-lopdp.mjs`: `noPlainCedula: true`, `countAfter4: 0`, `countAfterFullPhone: 1`, `countAfterCedula: 1`, `tvMasked: true`, `errors: []`).

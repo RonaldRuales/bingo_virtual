@@ -98,6 +98,9 @@ CREATE TABLE IF NOT EXISTS sales (
   room_code TEXT NOT NULL,
   buyer_name TEXT NOT NULL,
   buyer_phone_masked TEXT DEFAULT '',
+  buyer_phone_hash TEXT DEFAULT '',
+  buyer_id_hash TEXT DEFAULT '',
+  buyer_id_masked TEXT DEFAULT '',
   course TEXT DEFAULT '',
   seller_id TEXT DEFAULT '',
   seller_name TEXT DEFAULT 'Venta directa (Comité)',
@@ -124,6 +127,8 @@ CREATE TABLE IF NOT EXISTS sales (
 CREATE INDEX IF NOT EXISTS idx_sales_room_created ON sales (room_code, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sales_status ON sales (room_code, payment_status);
 CREATE INDEX IF NOT EXISTS idx_sales_seller ON sales (room_code, seller_id);
+CREATE INDEX IF NOT EXISTS idx_sales_phone_hash ON sales (room_code, buyer_phone_hash);
+CREATE INDEX IF NOT EXISTS idx_sales_id_hash ON sales (room_code, buyer_id_hash);
 
 CREATE TABLE IF NOT EXISTS cards (
   code TEXT PRIMARY KEY,

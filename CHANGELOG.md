@@ -238,3 +238,14 @@
   - Historial inmutable de acumulados declarados (`accumulatedHistory`) y registro forense (`ACUMULADO_DECLARADO`, `ACUMULADO_CONFIG`, `ACUMULADO_REINICIADO`).
 - **Backend en la nube alineado (`schema-d1.sql`, `supabase/schema.sql`, `src/index.js`):**
   - Nuevas tablas `roles`, `official_reports` y `accumulated_rounds`; rutas `/api/roles`, `/api/reports` y `/api/accumulated`, y mapeo `superadmin` / `presidente` / `vicepresidente` / `tesorero` / `vocal`.
+
+## [1.16.1] - 2026-12-22
+### Seguridad y Privacidad (LOPDP Ecuador — Recuperación Exacta y Cédula Cifrada)
+- **Nuevo servicio `services/lopdp.service.js`:** validación oficial de **cédula ecuatoriana** (10 dígitos, algoritmo módulo 10), normalización exacta de **celular completo** (`09xxxxxxxx` ↔ `5939xxxxxxxx`), enmascaramiento (`maskPhone`, `maskCedula`) y hash `SHA-256` con sal por sala (`hashBuyerIdentifier`).
+- **Recuperación segura sin colisiones (`js/main.js`, `js/views/player.view.js`):** se **eliminó** la búsqueda por últimos 4 dígitos (riesgo de exponer tablas de otra persona). Ahora exige **código exacto (`LST-XXXXXX`)**, **celular completo** o **cédula exacta de 10 dígitos** (comparada por hash `SHA-256`).
+- **Cédula opcional en Ventas (`js/views/pos.view.js`):** se valida módulo 10 al registrar y se guarda **únicamente** `buyerIdHash` + `buyerIdMasked` (`******0014`); **nunca** se guarda en texto plano en `localStorage`, CSV, informes ni base de datos.
+- **Enmascaramiento LOPDP corregido en vistas públicas y CSV:**
+  - `tv.view.js` (Pantalla TV pública) y `dashboard.view.js` ahora muestran **`maskPublicName`** (`"María P."`) en lugar del nombre completo.
+  - Tabla de Ventas en `pos.view.js` muestra teléfonos y cédulas enmascaradas (`******4567`, `CI: ******0014`).
+  - `exportSalesCsv` en `services/storage.service.js` exporta teléfono y cédula enmascarados.
+- **Backend nube (`schema-d1.sql`, `supabase/schema.sql`, `src/index.js`):** columnas `buyer_phone_hash`, `buyer_id_hash`, `buyer_id_masked` y nuevo endpoint público minimalista `POST /api/rooms/:roomCode/recover` (retorna solo código/semilla/tipo/mascota, cero teléfonos ni cédulas).

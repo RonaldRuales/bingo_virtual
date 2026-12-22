@@ -181,6 +181,8 @@ export function syncSaleToCloud(cloudConfig, sale) {
     roomCode: cloudConfig?.roomCode || 'LASALLE-01',
     buyerName: sale.buyerName,
     buyerPhone: sale.buyerPhone,
+    buyerIdHash: sale.buyerIdHash || '',
+    buyerIdMasked: sale.buyerIdMasked || '',
     course: sale.course || '',
     sellerId: sale.sellerId || '',
     sellerName: sale.sellerName || 'Venta directa (Comité)',

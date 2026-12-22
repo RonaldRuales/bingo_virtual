@@ -1,7 +1,7 @@
 import { getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
 import { computeLiveViability } from '../../services/finance.service.js';
-import { buildSocialShareData } from '../../services/notification.service.js';
+import { buildSocialShareData, maskPublicName } from '../../services/notification.service.js';
 import { getScheduleStatus } from '../../services/schedule.service.js';
 import { formatMoney, h, openShareRoomDialog, renderPatternMini } from '../ui-helpers.js';
 
@@ -177,7 +177,7 @@ export function renderDashboardView({ state, actions }) {
               h(
                 'span',
                 { className: 'badge badge-success' },
-                `${w.placeLabel ? `${w.placeLabel}: ` : ''}${w.buyerName} (${w.cardCode}) — ${w.patternName}`
+                `${w.placeLabel ? `${w.placeLabel}: ` : ''}${maskPublicName(w.buyerName)} (${w.cardCode}) — ${w.patternName}`
               )
             )
           )

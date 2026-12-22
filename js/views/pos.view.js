@@ -1,4 +1,5 @@
 import { hasCapability } from '../../services/auth.service.js';
+import { isValidEcuadorCedula, maskPhone } from '../../services/lopdp.service.js';
 import { buildShareableCardUrl, buildWhatsAppSaleUrl } from '../../services/notification.service.js';
 import { calculateSaleTotal, getNuveiStatus, getPayphoneStatus } from '../../services/payment.service.js';
 import { getScheduleStatus } from '../../services/schedule.service.js';
@@ -23,6 +24,7 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
   const nameInput = h('input', { id: 'pos-buyer-name', className: 'input', type: 'text', required: true, placeholder: 'Nombre y apellido del comprador' });
   const courseInput = h('input', { id: 'pos-course', className: 'input', type: 'text', placeholder: 'Ej: 5.º EGB A (opcional)' });
   const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
+  const cedulaInput = h('input', { id: 'pos-buyer-cedula', className: 'input', type: 'text', inputMode: 'numeric', maxLength: 10, placeholder: '10 dígitos (opcional — se cifra SHA-256)' });
   const sellerSelect = h(
     'select',
     { id: 'pos-seller', className: 'select', disabled: isLockedSeller },
@@ -118,12 +120,18 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
     )
   );
 
-  const handleSaleSubmit = (evt) => {
+  const handleSaleSubmit = async (evt) => {
     evt.preventDefault();
     const buyerName = nameInput.value.trim();
     if (!buyerName) {
       showToast('Ingrese el nombre del comprador.', 'warning');
       nameInput.focus();
+      return;
+    }
+    const rawCedula = cedulaInput.value.replace(/\D/g, '');
+    if (rawCedula && !isValidEcuadorCedula(rawCedula)) {
+      showToast('La cédula ecuatoriana ingresada no es válida (verifica los 10 dígitos o déjala vacía).', 'warning');
+      cedulaInput.focus();
       return;
     }
     if (!consentCheck.checked) {
@@ -134,10 +142,11 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
     const chosenSeller = sellers.find((s) => s.id === sellerSelect.value);
     const commPct = Math.max(0, Math.min(30, Number(chosenSeller?.commissionPct) || 0));
     const commAmount = Number((calc.total * (commPct / 100)).toFixed(2));
-    actions.createSale({
+    await actions.createSale({
       buyerName,
       course: courseInput.value.trim(),
       buyerPhone: phoneInput.value.trim(),
+      buyerCedula: rawCedula,
       sellerId: chosenSeller ? chosenSeller.id : '',
       sellerName: chosenSeller ? chosenSeller.name : 'Venta directa (Comité)',
       channel: channelSelect.value,
@@ -175,7 +184,8 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
         { className: 'form-grid' },
         h('div', { className: 'field' }, h('label', { for: 'pos-buyer-name' }, 'Nombre del jugador *'), nameInput),
         h('div', { className: 'field' }, h('label', { for: 'pos-course' }, 'Curso / Paralelo'), courseInput, h('small', {}, 'Opcional para el ranking voluntario por curso.')),
-        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el código y enlace de su tabla.')),
+        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar y recuperar su tabla (celular completo).')),
+        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-cedula' }, 'Cédula Ecuador (opcional • LOPDP)'), cedulaInput, h('small', {}, 'Nunca se guarda en texto plano; solo hash SHA-256.')),
         h('div', { className: 'field' }, h('label', { for: 'pos-qty' }, 'Cantidad de cartones'), qtyInput, h('small', {}, config.game.bundlePromo?.enabled ? config.game.bundlePromo.label : `Precio unitario ${formatMoney(config.game.cardPrice, symbol)}`)),
         h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
         h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect),
@@ -433,7 +443,11 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
                   'tr',
                   {},
                   h('td', {}, h('strong', {}, sale.id), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatDateTime(sale.createdAt))),
-                  h('td', {}, h('strong', {}, sale.buyerName), sale.course ? h('div', { style: 'font-size:0.78rem;font-weight:700;color:var(--color-primary);' }, sale.course) : null, sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
+                  h('td', {},
+                    h('strong', {}, sale.buyerName),
+                    sale.course ? h('div', { style: 'font-size:0.78rem;font-weight:700;color:var(--color-primary);' }, sale.course) : null,
+                    sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, `Tel: ${maskPhone(sale.buyerPhone)}${sale.buyerIdMasked ? ` • CI: ${sale.buyerIdMasked}` : ''}`) : (sale.buyerIdMasked ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, `CI: ${sale.buyerIdMasked}`) : null)
+                  ),
                   h('td', {}, h('div', { style: 'font-size:0.86rem;font-weight:700;' }, sale.sellerName || 'Sin asignar'), h('span', { className: 'badge badge-neutral' }, (sale.channel || 'virtual').toUpperCase())),
                   h('td', {},
                     (() => {

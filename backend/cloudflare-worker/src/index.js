@@ -448,6 +448,49 @@ export default {
       return new Response(resp.body, { status: resp.status, headers: { 'Content-Type': 'application/json', ...cors } });
     }
 
+    // Recuperación pública segura LOPDP (código exacto, celular COMPLETO o cédula de 10 dígitos via hash SHA-256)
+    const recoverMatch = path.match(/^\/api\/rooms\/([A-Za-z0-9_-]{2,32})\/recover$/);
+    if (recoverMatch && request.method === 'POST') {
+      const roomCode = recoverMatch[1].toUpperCase();
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const raw = String(b.query || '').trim();
+      const digits = raw.replace(/\D/g, '');
+      const upper = raw.toUpperCase();
+
+      let rows = [];
+      if (/^[A-Z]{2,5}-[A-Z0-9]{4,}$/.test(upper)) {
+        const res = await env.DB.prepare(
+          `SELECT c.code, c.variant, c.seed, c.free_center, c.card_type, c.mascot_id, c.mascot_name, c.mascot_emoji
+           FROM cards c JOIN sales s ON s.id = c.sale_id
+           WHERE c.room_code = ?1 AND s.payment_status != 'anulado' AND c.code = ?2`
+        ).bind(roomCode, upper).all();
+        rows = res.results || [];
+      } else if (digits.length >= 9 && digits.length <= 15) {
+        const normPhone = digits.length === 10 && digits.startsWith('0') ? `593${digits.slice(1)}` : digits.length === 9 && digits.startsWith('9') ? `593${digits}` : digits;
+        const phoneHash = await sha256Hex(`LOPDP-EC::${roomCode}::${normPhone}`);
+        const idHash = digits.length === 10 ? await sha256Hex(`LOPDP-EC::${roomCode}::${digits}`) : '';
+        const res = await env.DB.prepare(
+          `SELECT c.code, c.variant, c.seed, c.free_center, c.card_type, c.mascot_id, c.mascot_name, c.mascot_emoji
+           FROM cards c JOIN sales s ON s.id = c.sale_id
+           WHERE c.room_code = ?1 AND s.payment_status != 'anulado'
+             AND (s.buyer_phone_hash = ?2 OR (?3 != '' AND s.buyer_id_hash = ?3))`
+        ).bind(roomCode, phoneHash, idHash).all();
+        rows = res.results || [];
+      } else {
+        return json({ ok: false, error: 'Ingresa tu código exacto, celular completo (10 dígitos) o cédula (10 dígitos).' }, 422, cors);
+      }
+
+      // Nunca devuelve teléfonos, cédulas ni nombres completos (minimización LOPDP)
+      return json({
+        ok: true,
+        cards: rows.map((r) => ({
+          code: r.code, variant: r.variant, seed: r.seed, freeCenter: Boolean(r.free_center),
+          cardType: r.card_type || 'oficial', mascotId: r.mascot_id || '', mascotName: r.mascot_name || '', mascotEmoji: r.mascot_emoji || '',
+        })),
+      }, 200, cors);
+    }
+
     // Verificación pública segura de tabla (sin exponer teléfonos) para validar premios en el Live
     const verifyMatch = path.match(/^\/api\/rooms\/([A-Za-z0-9_-]{2,32})\/verify\/([A-Za-z0-9_-]{3,24})$/);
     if (verifyMatch && request.method === 'GET') {
@@ -694,13 +737,19 @@ export default {
       const netAmount = Number((amount - commAmount).toFixed(2));
       const now = new Date().toISOString();
 
+      const phoneDigits = String(b.buyerPhone || '').replace(/\D/g, '');
+      const normPhone = phoneDigits.length === 10 && phoneDigits.startsWith('0') ? `593${phoneDigits.slice(1)}` : phoneDigits.length === 9 && phoneDigits.startsWith('9') ? `593${phoneDigits}` : phoneDigits;
+      const buyerPhoneHash = normPhone.length >= 9 ? await sha256Hex(`LOPDP-EC::${roomCode}::${normPhone}`) : '';
+      const buyerIdHash = String(b.buyerIdHash || '').slice(0, 64);
+      const buyerIdMasked = String(b.buyerIdMasked || '').slice(0, 16);
+
       await env.DB.prepare(
-        `INSERT INTO sales (id, room_code, buyer_name, buyer_phone_masked, course, seller_id, seller_name, channel,
+        `INSERT INTO sales (id, room_code, buyer_name, buyer_phone_masked, buyer_phone_hash, buyer_id_hash, buyer_id_masked, course, seller_id, seller_name, channel,
                             quantity, official_qty, bonus_qty, amount, commission_pct, commission_amount, net_amount,
                             payment_method, payment_status, lopdp_consent, external_tx_ref, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 1, ?18, ?19)`
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, 1, ?21, ?22)`
       )
-        .bind(id, roomCode, buyerName, maskPhone(b.buyerPhone), String(b.course || '').slice(0, 60), sellerId, sellerName, channel, quantity, quantity, bonusQty, amount, commPct, commAmount, netAmount, String(b.paymentMethod || 'Transferencia').slice(0, 40), status, externalTxRef, now)
+        .bind(id, roomCode, buyerName, maskPhone(b.buyerPhone), buyerPhoneHash, buyerIdHash, buyerIdMasked, String(b.course || '').slice(0, 60), sellerId, sellerName, channel, quantity, quantity, bonusQty, amount, commPct, commAmount, netAmount, String(b.paymentMethod || 'Transferencia').slice(0, 40), status, externalTxRef, now)
         .run();
 
       // Insertar cartones asociados (tope estricto: oficiales + bonus)
