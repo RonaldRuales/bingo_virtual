@@ -63,6 +63,14 @@
   --header-height: 68px;
 }
 
+[data-theme='lasalle-azul-dorado'] {
+  --color-primary: #1b2a59;
+  --color-primary-dark: #111c3e;
+  --color-primary-soft: #eef2ff;
+  --color-primary-border: #c7d2fe;
+  --color-gold: #b45309;
+}
+
 [data-theme='esmeralda-gala'] {
   --color-primary: #047857;
   --color-primary-dark: #065f46;

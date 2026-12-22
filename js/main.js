@@ -1,4 +1,4 @@
-import { formatBallLabel } from '../config/app.config.js';
+import { formatBallLabel, getActiveRound } from '../config/app.config.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
 import { connectCloudRoom } from '../services/cloud-adapter.service.js';
 import { dispatchOperationalNotification } from '../services/notification.service.js';
@@ -64,7 +64,10 @@ function stopAutoDraw() {
 }
 
 function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.config.themeId || 'carmesi-institucional');
+  document.documentElement.setAttribute('data-theme', state.config.themeId || 'lasalle-azul-dorado');
+  document.title = state.config.brand.name
+    ? `Bingo Virtual — ${state.config.brand.name}`
+    : 'Bingo Virtual Pro';
 }
 
 function deepAssign(target, patch) {
@@ -77,6 +80,21 @@ function deepAssign(target, patch) {
   }
 }
 
+function recalculateRoundPrizeShares(roundIndex) {
+  const policy = state.config.game.winnerPolicy || {};
+  const round = state.config.game.roundSequence?.[roundIndex];
+  const baseAmount = Number(round?.prizeAmount) || 0;
+  if (baseAmount <= 0 || !policy.splitPrizeOnTie) return;
+
+  const sameRound = state.session.winners.filter((w) => Number(w.roundIndex) === Number(roundIndex));
+  if (policy.mode === 'empates') {
+    const share = Number((baseAmount / Math.max(1, sameRound.length)).toFixed(2));
+    for (const w of sameRound) w.prizeShare = share;
+  } else if (policy.mode === 'unico' && sameRound.length > 0) {
+    sameRound[0].prizeShare = baseAmount;
+  }
+}
+
 function persistAndRender() {
   saveState(state);
   render();
@@ -86,9 +104,8 @@ const actions = {
   navigate(viewId) {
     if (!NAV_ITEMS.some((i) => i.id === viewId)) viewId = 'inicio';
     runtime.activeView = viewId;
-    if (viewId !== 'locutor' && runtime.autoDrawActive) {
-      // Mantener auto-canto solo en locutor/tv
-      if (viewId !== 'tv') stopAutoDraw();
+    if (viewId !== 'locutor' && viewId !== 'tv' && runtime.autoDrawActive) {
+      stopAutoDraw();
     }
     const url = new URL(window.location.href);
     url.searchParams.set('vista', viewId);
@@ -220,38 +237,173 @@ const actions = {
     persistAndRender();
   },
 
+  selectRound(index) {
+    const rounds = state.config.game.roundSequence || [];
+    if (index < 0 || index >= rounds.length) return;
+    state.config.game.activeRoundIndex = index;
+    state.config.game.activePatternId = rounds[index].patternId || state.config.game.activePatternId;
+    appendAudit(state, 'RONDA_ACTIVADA', rounds[index].label);
+    persistAndRender();
+    showToast(`Ronda activa: ${rounds[index].label}`, 'info');
+  },
+
+  advanceRound(resetBolillero = false) {
+    const rounds = state.config.game.roundSequence || [];
+    const nextIdx = Math.min(rounds.length - 1, (Number(state.config.game.activeRoundIndex) || 0) + 1);
+    state.config.game.activeRoundIndex = nextIdx;
+    state.config.game.activePatternId = rounds[nextIdx].patternId;
+    if (resetBolillero) {
+      stopAutoDraw();
+      state.session.drawnNumbers = [];
+      state.session.remainingPool = buildPool(state.config.game.variant);
+      state.session.lastBall = null;
+    }
+    appendAudit(state, 'RONDA_AVANZADA', `${rounds[nextIdx].label} (reinicio=${resetBolillero})`);
+    persistAndRender();
+    showToast(`Avanzaste a ${rounds[nextIdx].label}.`, 'success');
+  },
+
+  addRound() {
+    const nextNum = (state.config.game.roundSequence?.length || 0) + 1;
+    const defaultPat = state.config.game.variant === '90' ? 'linea-90' : 'quina-linea';
+    state.config.game.roundSequence.push({
+      id: `ronda-${Date.now()}`,
+      label: `Ronda ${nextNum}`,
+      patternId: defaultPat,
+      prizeLabel: 'Por definir',
+      prizeAmount: 0,
+      maxWinners: 1,
+    });
+    persistAndRender();
+    showToast(`Ronda ${nextNum} agregada.`, 'success');
+  },
+
+  updateRound(index, patch) {
+    const round = state.config.game.roundSequence?.[index];
+    if (!round) return;
+    Object.assign(round, patch);
+    if (index === state.config.game.activeRoundIndex && patch.patternId) {
+      state.config.game.activePatternId = patch.patternId;
+    }
+    persistAndRender();
+  },
+
+  deleteRound(index) {
+    if ((state.config.game.roundSequence?.length || 0) <= 1) return;
+    state.config.game.roundSequence.splice(index, 1);
+    if (state.config.game.activeRoundIndex >= state.config.game.roundSequence.length) {
+      state.config.game.activeRoundIndex = state.config.game.roundSequence.length - 1;
+    }
+    persistAndRender();
+    showToast('Ronda eliminada.', 'info');
+  },
+
   registerWinner({ buyerName, buyerPhone = '', cardCode, patternName }) {
-    stopAutoDraw();
-    const exists = state.session.winners.some((w) => w.cardCode === cardCode && w.patternName === patternName);
-    if (exists) {
-      showToast('Este ganador ya estaba registrado en la sesión.', 'warning');
+    const policy = state.config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true, pauseAutoDrawOnWinner: true };
+    const roundIndex = Math.max(0, Number(state.config.game.activeRoundIndex) || 0);
+    const activeRound = getActiveRound(state.config.game);
+    const roundWinners = state.session.winners.filter((w) => Number(w.roundIndex) === roundIndex);
+
+    if (policy.mode === 'unico' && roundWinners.length >= 1) {
+      showToast('Modo ganador único activo: esta ronda ya tiene ganador. Avanza a la siguiente ronda o cambia la regla.', 'warning');
       return;
     }
+    if (policy.mode === 'puestos' && roundWinners.length >= (Number(policy.maxWinnersPerRound) || 3)) {
+      showToast(`Se alcanzó el máximo de ${policy.maxWinnersPerRound} puesto(s) para esta ronda.`, 'warning');
+      return;
+    }
+    const exists = state.session.winners.some((w) => w.cardCode === cardCode && Number(w.roundIndex) === roundIndex && w.patternName === patternName);
+    if (exists) {
+      showToast('Este cartón ya está registrado como ganador en esta ronda.', 'warning');
+      return;
+    }
+
+    if (policy.pauseAutoDrawOnWinner !== false) stopAutoDraw();
+
+    const placeNum = roundWinners.length + 1;
+    const placeLabel =
+      policy.mode === 'puestos'
+        ? `${placeNum}.º Premio`
+        : policy.mode === 'empates' && roundWinners.length > 0
+          ? 'Empate'
+          : 'Ganador';
+
     const winner = {
-      roundIndex: state.config.game.activeRoundIndex,
+      id: generateCode('WIN', 5),
+      roundIndex,
+      roundLabel: activeRound.label,
       patternName,
       cardCode,
       buyerName,
       buyerPhone,
+      placeLabel,
+      winningBallLabel: state.session.lastBall !== null ? formatBallLabel(state.session.lastBall, state.config.game.variant) : '—',
+      prizeShare: Number(activeRound.prizeAmount) || 0,
       verifiedAt: new Date().toISOString(),
     };
     state.session.winners.unshift(winner);
+    recalculateRoundPrizeShares(roundIndex);
+
     playBingoFanfare();
     if (state.config.game.voiceEnabled) {
-      speakAnnouncement(`¡Bingo verificado! Felicitaciones a ${buyerName}, cartón ${cardCode}.`);
+      speakAnnouncement(`¡Bingo verificado! ${placeLabel}: felicitaciones a ${buyerName}, cartón ${cardCode}.`);
     }
-    appendAudit(state, 'GANADOR_VERIFICADO', `${cardCode} (${buyerName}) — ${patternName}`);
+    appendAudit(state, 'GANADOR_VERIFICADO', `${cardCode} (${buyerName}) — ${activeRound.label} [${placeLabel}]`);
     persistAndRender();
-    showToast(`¡Ganador registrado: ${buyerName} (${cardCode})!`, 'success');
+    showToast(`¡${placeLabel} registrado: ${buyerName} (${cardCode})!`, 'success');
 
     if (state.notifications.ntfy?.notifyOnClaim) {
       dispatchOperationalNotification({
         eventType: 'claim',
-        title: `¡BINGO! ${cardCode}`,
-        message: `Ganador verificado en patrón: ${patternName}.`,
+        title: `¡BINGO! ${placeLabel} — ${cardCode}`,
+        message: `${activeRound.label} • ${patternName}.`,
         notificationsConfig: state.notifications,
       }).catch(() => {});
     }
+  },
+
+  removeWinner(idOrCode, patternName) {
+    const idx = state.session.winners.findIndex((w) => w.id === idOrCode || (w.cardCode === idOrCode && w.patternName === patternName));
+    if (idx === -1) return;
+    const [removed] = state.session.winners.splice(idx, 1);
+    recalculateRoundPrizeShares(removed.roundIndex);
+    appendAudit(state, 'GANADOR_QUITADO', `${removed.cardCode} (${removed.buyerName})`);
+    persistAndRender();
+    showToast(`Se quitó el registro de ${removed.cardCode}.`, 'info');
+  },
+
+  applyTenantPreset(preset) {
+    if (!preset) return;
+    state.config.brand = { ...state.config.brand, ...preset.brand };
+    state.config.themeId = preset.themeId || state.config.themeId;
+    if (preset.cardPrefix) state.config.game.cardPrefix = preset.cardPrefix;
+    if (preset.roomCode) {
+      state.config.cloud.roomCode = preset.roomCode;
+      state.session.roomCode = preset.roomCode;
+    }
+    appendAudit(state, 'PERFIL_MARCA_APLICADO', preset.label);
+    persistAndRender();
+    showToast(`Perfil aplicado: ${preset.label}`, 'success');
+  },
+
+  applyImportedBrandProfile(profile) {
+    if (profile.brand) state.config.brand = { ...state.config.brand, ...profile.brand };
+    if (profile.themeId) state.config.themeId = profile.themeId;
+    if (profile.cardPrefix) state.config.game.cardPrefix = profile.cardPrefix;
+    if (typeof profile.cardPrice === 'number') state.config.game.cardPrice = profile.cardPrice;
+    if (profile.bundlePromo) state.config.game.bundlePromo = profile.bundlePromo;
+    if (profile.winnerPolicy) state.config.game.winnerPolicy = { ...state.config.game.winnerPolicy, ...profile.winnerPolicy };
+    if (Array.isArray(profile.roundSequence) && profile.roundSequence.length > 0) {
+      state.config.game.roundSequence = profile.roundSequence;
+      state.config.game.activeRoundIndex = 0;
+    }
+    if (profile.roomCode) {
+      state.config.cloud.roomCode = profile.roomCode;
+      state.session.roomCode = profile.roomCode;
+    }
+    appendAudit(state, 'PERFIL_IMPORTADO', state.config.brand.name);
+    persistAndRender();
+    showToast(`Perfil importado: ${state.config.brand.name}`, 'success');
   },
 
   loadPlayerCardByCode(code) {
@@ -356,8 +508,32 @@ function handleCloudEvent(evt) {
 function renderHeader() {
   const brandTitle = document.getElementById('header-brand-title');
   const brandSub = document.getElementById('header-brand-sub');
+  const logoImg = document.getElementById('header-brand-logo');
+  const orgLogoImg = document.getElementById('header-organizer-logo');
+
   if (brandTitle) brandTitle.textContent = state.config.brand.name;
-  if (brandSub) brandSub.textContent = `Sala ${state.session.roomCode} • ${state.config.game.variant} bolas`;
+  if (brandSub) {
+    const parts = [state.config.brand.organizer, state.config.brand.city || `Sala ${state.session.roomCode}`].filter(Boolean);
+    brandSub.textContent = parts.join(' • ');
+  }
+  if (logoImg) {
+    if (state.config.brand.logoUrl) {
+      logoImg.src = state.config.brand.logoUrl;
+      logoImg.alt = state.config.brand.logoAlt || state.config.brand.name;
+      logoImg.hidden = false;
+    } else {
+      logoImg.hidden = true;
+    }
+  }
+  if (orgLogoImg) {
+    if (state.config.brand.organizerLogoUrl) {
+      orgLogoImg.src = state.config.brand.organizerLogoUrl;
+      orgLogoImg.alt = state.config.brand.organizerLogoAlt || state.config.brand.organizer;
+      orgLogoImg.hidden = false;
+    } else {
+      orgLogoImg.hidden = true;
+    }
+  }
 
   const nav = document.getElementById('main-nav');
   if (!nav) return;
@@ -432,7 +608,6 @@ function hydrateFromUrl() {
   }
 }
 
-// Sincronización automática entre pestañas (Locutor <-> TV <-> Jugador)
 subscribeUpdates((payload) => {
   if (!payload || payload.type !== 'STATE_UPDATED') return;
   const latest = loadState();
@@ -444,17 +619,14 @@ subscribeUpdates((payload) => {
   render();
 });
 
-// Cierre accesible del modal con Escape
 document.getElementById('app-dialog-close')?.addEventListener('click', () => {
   document.getElementById('app-dialog')?.close();
 });
 
-// Registro opcional de Service Worker (PWA)
 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-// Inicialización
 ensurePoolInitialized();
 hydrateFromUrl();
 connectCloudRoom({

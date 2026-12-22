@@ -1,9 +1,10 @@
-import { formatBallLabel } from '../../config/app.config.js';
+import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById, getPatternsByVariant } from '../../data/patterns.js';
 import { buildWhatsAppWinnerUrl } from '../../services/notification.service.js';
 import { evaluateCardPattern, scanCardsStatus } from '../../services/pattern-checker.service.js';
 import {
   formatDateTime,
+  formatMoney,
   h,
   openAppDialog,
   renderBingoCard,
@@ -17,9 +18,16 @@ export function renderCallerView({ state, actions, runtime }) {
   const { config, session, sales, notifications } = state;
   const maxBalls = config.game.variant === '90' ? 90 : 75;
   const patterns = getPatternsByVariant(config.game.variant);
+  const activeRound = getActiveRound(config.game);
+  const roundIndex = Math.max(0, Math.min((config.game.roundSequence?.length || 1) - 1, Number(config.game.activeRoundIndex) || 0));
+  const rounds = config.game.roundSequence || [activeRound];
+  const policy = config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true };
+  const roundWinners = session.winners.filter((w) => Number(w.roundIndex) === roundIndex);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
   const scan = scanCardsStatus(sales, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix);
 
+  const isRoundLocked = policy.mode === 'unico' && roundWinners.length >= 1;
+  const isPuestosFull = policy.mode === 'puestos' && roundWinners.length >= (Number(policy.maxWinnersPerRound) || 3);
   const recentBalls = [...session.drawnNumbers].slice(-8).reverse();
 
   const headerPanel = h(
@@ -35,7 +43,16 @@ export function renderCallerView({ state, actions, runtime }) {
         h(
           'div',
           { style: 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;' },
-          h('h1', { style: 'font-size:1.35rem;' }, 'Panel de Locutor en Vivo'),
+          h(
+            'div',
+            {},
+            h('h1', { style: 'font-size:1.35rem;' }, `Panel de Locutor — ${activeRound.label}`),
+            h(
+              'p',
+              { style: 'font-size:0.88rem;color:var(--color-text-muted);' },
+              `${getWinnerPolicyLabel(policy)} • Premio: ${activeRound.prizeLabel || 'Por definir'}${Number(activeRound.prizeAmount) > 0 ? ` (${formatMoney(activeRound.prizeAmount, config.brand.currencySymbol)})` : ''}`
+            )
+          ),
           h(
             'div',
             { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
@@ -43,6 +60,15 @@ export function renderCallerView({ state, actions, runtime }) {
             h('span', { className: `badge ${runtime.autoDrawActive ? 'badge-success' : 'badge-neutral'}` }, runtime.autoDrawActive ? `Auto cada ${config.game.autoDrawIntervalSec}s` : 'Manual')
           )
         ),
+        isRoundLocked || isPuestosFull
+          ? h(
+              'div',
+              { className: 'notice is-warning' },
+              isRoundLocked
+                ? 'Modo ganador único: esta ronda ya tiene ganador registrado. Avanza a la siguiente ronda o cambia la regla en Configuración.'
+                : `Se alcanzó el límite de ${policy.maxWinnersPerRound} puesto(s) para esta ronda.`
+            )
+          : null,
         h(
           'div',
           { className: 'caller-controls' },
@@ -66,6 +92,51 @@ export function renderCallerView({ state, actions, runtime }) {
             },
             runtime.autoDrawActive ? 'Pausar automático' : 'Iniciar automático'
           ),
+          roundIndex < rounds.length - 1
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'btn btn-success btn-lg',
+                  onClick: () => {
+                    openAppDialog({
+                      title: 'Pasar a la siguiente ronda',
+                      bodyNodes: [
+                        h('p', {}, `Se activará: ${rounds[roundIndex + 1].label}. ¿Deseas mantener las bolillas ya cantadas o reiniciar el bolillero para empezar desde cero?`),
+                      ],
+                      footerButtons: [
+                        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'btn btn-blue-2d',
+                            onClick: () => {
+                              document.getElementById('app-dialog').close();
+                              actions.advanceRound(false);
+                            },
+                          },
+                          'Seguir con bolillas actuales'
+                        ),
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'btn btn-primary',
+                            onClick: () => {
+                              document.getElementById('app-dialog').close();
+                              actions.advanceRound(true);
+                            },
+                          },
+                          'Reiniciar bolillero y avanzar'
+                        ),
+                      ],
+                    });
+                  },
+                },
+                'Siguiente ronda'
+              )
+            : null,
           h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('tv') }, 'Abrir pantalla TV'),
           h(
             'button',
@@ -76,7 +147,7 @@ export function renderCallerView({ state, actions, runtime }) {
                 openAppDialog({
                   title: '¿Reiniciar bolillero de la sala?',
                   bodyNodes: [
-                    h('p', {}, 'Se borrarán las bolillas cantadas en esta ronda. Los cartones vendidos y el historial de ventas se conservan intactos.'),
+                    h('p', {}, 'Se borrarán las bolillas cantadas en esta ronda. Los cartones vendidos, ganadores anteriores y el historial se conservan intactos.'),
                   ],
                   footerButtons: [
                     h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
@@ -117,19 +188,34 @@ export function renderCallerView({ state, actions, runtime }) {
     )
   );
 
-  // Selector rápido de patrón / variable ganadora
+  // Selector de rondas y patrón
   const patternBar = h(
     'section',
     { className: 'card' },
     h(
       'div',
       { className: 'card-header' },
-      h('h2', {}, `Modalidad activa: ${activePattern.name}`),
+      h('h2', {}, `Rondas y modalidad activa: ${activePattern.name}`),
       h('span', { className: 'badge badge-neutral' }, activePattern.description)
     ),
     h(
       'div',
-      { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;' },
+      { style: 'display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.85rem;' },
+      rounds.map((r, idx) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `btn btn-sm ${idx === roundIndex ? 'btn-blue-2d' : ''}`,
+            onClick: () => actions.selectRound(idx),
+          },
+          r.label
+        )
+      )
+    ),
+    h(
+      'div',
+      { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;' },
       patterns.map((p) =>
         h(
           'button',
@@ -144,7 +230,6 @@ export function renderCallerView({ state, actions, runtime }) {
     )
   );
 
-  // Tablero general
   const boardPanel = h(
     'section',
     { className: 'card' },
@@ -180,8 +265,7 @@ export function renderCallerView({ state, actions, runtime }) {
     renderCallerBoard(session.drawnNumbers, session.lastBall, config.game.variant)
   );
 
-  // Verificador manual por código de cartón
-  const codeInput = h('input', { id: 'verify-card-code', className: 'input', type: 'text', placeholder: 'Ej: BNG-A8K3P2', style: 'max-width:260px;' });
+  const codeInput = h('input', { id: 'verify-card-code', className: 'input', type: 'text', placeholder: 'Ej: LST-A8K3P2', style: 'max-width:260px;' });
   const verifyResult = h('div', { role: 'status', 'aria-live': 'polite' });
 
   const handleVerify = (evt) => {
@@ -213,10 +297,12 @@ export function renderCallerView({ state, actions, runtime }) {
       title: res.isWinner ? `¡BINGO verificado! — ${foundCard.code}` : `Revisión de cartón — ${foundCard.code}`,
       bodyNodes: [
         h('div', { className: `notice ${res.isWinner ? 'is-success' : 'is-warning'}` }, verifyResult.textContent),
-        h('div', { style: 'display:flex;justify-content:center;' },
+        h(
+          'div',
+          { style: 'display:flex;justify-content:center;' },
           renderBingoCard({
             card: foundCard,
-            brandName: config.brand.name,
+            brand: config.brand,
             markedSet: new Set(session.drawnNumbers.map(Number)),
             winningCells: res.winningCells,
           })
@@ -302,7 +388,7 @@ export function renderCallerView({ state, actions, runtime }) {
     h(
       'div',
       { className: 'card' },
-      h('div', { className: 'card-header' }, h('h2', {}, 'Verificador manual de cartón')),
+      h('div', { className: 'card-header' }, h('h2', {}, 'Verificador manual y ganadores')),
       h(
         'form',
         { onSubmit: handleVerify, style: 'display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;' },
@@ -314,23 +400,41 @@ export function renderCallerView({ state, actions, runtime }) {
       session.winners.length > 0
         ? h(
             'div',
-            { style: 'margin-top:1rem;display:flex;flex-direction:column;gap:0.4rem;' },
-            h('h3', {}, 'Ganadores registrados en esta sesión'),
+            { style: 'margin-top:1rem;display:flex;flex-direction:column;gap:0.5rem;' },
+            h('h3', {}, `Ganadores registrados (${session.winners.length})`),
             session.winners.map((win) =>
               h(
                 'div',
-                { style: 'display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.4rem 0;border-bottom:1px solid var(--color-border);' },
-                h('span', { style: 'font-size:0.9rem;' }, `${win.cardCode} — ${win.buyerName} (${win.patternName}) • ${formatDateTime(win.verifiedAt)}`),
+                { style: 'display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.45rem 0;border-bottom:1px solid var(--color-border);' },
                 h(
-                  'a',
-                  {
-                    className: 'btn btn-success btn-sm',
-                    href: buildWhatsAppWinnerUrl({ winner: win, config, notificationsConfig: notifications, phone: win.buyerPhone || '' }),
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                    onClick: () => showToast('Abriendo mensaje de felicitación en WhatsApp.', 'info'),
-                  },
-                  'Felicitar WA'
+                  'div',
+                  { style: 'font-size:0.88rem;' },
+                  h('strong', {}, `${win.placeLabel ? `${win.placeLabel} — ` : ''}${win.buyerName} (${win.cardCode})`),
+                  h(
+                    'div',
+                    { style: 'font-size:0.78rem;color:var(--color-text-muted);' },
+                    `${win.roundLabel || win.patternName} • Bolilla ${win.winningBallLabel || '—'}${Number(win.prizeShare) > 0 ? ` • Premio: ${formatMoney(win.prizeShare, config.brand.currencySymbol)}` : ''} • ${formatDateTime(win.verifiedAt)}`
+                  )
+                ),
+                h(
+                  'div',
+                  { style: 'display:flex;gap:0.35rem;flex-wrap:wrap;' },
+                  h(
+                    'a',
+                    {
+                      className: 'btn btn-success btn-sm',
+                      href: buildWhatsAppWinnerUrl({ winner: win, config, notificationsConfig: notifications, phone: win.buyerPhone || '' }),
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                      onClick: () => showToast('Abriendo mensaje de felicitación en WhatsApp.', 'info'),
+                    },
+                    'Felicitar WA'
+                  ),
+                  h(
+                    'button',
+                    { type: 'button', className: 'btn btn-sm', onClick: () => actions.removeWinner(win.id || win.cardCode, win.patternName) },
+                    'Quitar'
+                  )
                 )
               )
             )

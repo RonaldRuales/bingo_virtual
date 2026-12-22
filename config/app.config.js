@@ -1,15 +1,25 @@
 /**
- * Configuración base por defecto de Bingo Virtual Pro.
- * Todos estos parámetros son editables desde la pestaña "Configuración"
- * y se persisten en almacenamiento local o sincronización en la nube.
+ * Configuración base por defecto de Bingo Virtual Pro (Marca Blanca / Multi-Institución).
+ * Perfil inicial: Unidad Educativa Fiscomisional Hermano Miguel "La Salle" — Tulcán, Ecuador
+ * Organizador: Comité de Padres de Familia.
+ * Fuente institucional verificada: https://lasalletulcan.edu.ec/
+ * Todos estos parámetros son 100% editables desde "Configuración".
  */
 export const DEFAULT_APP_CONFIG = Object.freeze({
   brand: {
-    name: 'Bingo Virtual Pro',
-    organizer: 'Mi Organización / Evento',
-    tagline: 'Plataforma configurable de bingo en vivo, venta de cartones y notificaciones',
+    name: 'U.E.F. Hermano Miguel "La Salle"',
+    organizer: 'Organiza: Comité de Padres de Familia',
+    city: 'Tulcán, Ecuador',
+    tagline: 'Gran Bingo Virtual Solidario — Unidad Educativa Fiscomisional Hermano Miguel "La Salle", Tulcán',
+    websiteUrl: 'https://lasalletulcan.edu.ec/',
     supportPhone: '', // Ej: '593991234567' (solo dígitos con código de país)
     supportEmail: '',
+    logoUrl: './assets/images/logo-lasalle-tulcan.png',
+    logoAlt: 'Escudo oficial de la Unidad Educativa Fiscomisional Hermano Miguel La Salle Tulcán',
+    organizerLogoUrl: '',
+    organizerLogoAlt: 'Logo del organizador',
+    showLogoOnCards: true,
+    showOrganizerOnCards: true,
     currency: 'USD',
     currencySymbol: '$',
   },
@@ -31,7 +41,7 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
     allowAutoMarkForPlayer: true,
     requireClaimVerification: true,
     maxCardsPerSale: 12,
-    cardPrefix: 'BNG',
+    cardPrefix: 'LST',
     cardPrice: 2.0,
     bundlePromo: {
       enabled: true,
@@ -39,18 +49,29 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
       totalPrice: 5.0,
       label: 'Promoción 3 cartones por $5.00',
     },
+    winnerPolicy: {
+      mode: 'empates', // 'unico' | 'empates' | 'puestos'
+      maxWinnersPerRound: 3, // Aplicado en modo 'puestos' (1..10)
+      splitPrizeOnTie: true, // Divide premio monetario entre empatados en la misma bolilla
+      pauseAutoDrawOnWinner: true,
+      prizeTiers: [
+        { place: 1, label: '1.º Premio', amount: 0 },
+        { place: 2, label: '2.º Premio', amount: 0 },
+        { place: 3, label: '3.º Premio', amount: 0 },
+      ],
+    },
     roundSequence: [
-      { id: 'ronda-1', label: 'Ronda 1 — Quina / Línea', patternId: 'quina-linea', prizeLabel: 'Definir premio' },
-      { id: 'ronda-2', label: 'Ronda 2 — Cuatro Esquinas', patternId: 'cuatro-esquinas', prizeLabel: 'Definir premio' },
-      { id: 'ronda-3', label: 'Ronda 3 — Tabla Completa', patternId: 'tabla-completa', prizeLabel: 'Premio mayor' },
+      { id: 'ronda-1', label: 'Ronda 1 — Quina (1 Línea)', patternId: 'quina-linea', prizeLabel: 'Definir premio', prizeAmount: 0, maxWinners: 1 },
+      { id: 'ronda-2', label: 'Ronda 2 — Cuatro Esquinas', patternId: 'cuatro-esquinas', prizeLabel: 'Definir premio', prizeAmount: 0, maxWinners: 1 },
+      { id: 'ronda-3', label: 'Ronda 3 — Tabla Completa', patternId: 'tabla-completa', prizeLabel: 'Premio mayor', prizeAmount: 0, maxWinners: 1 },
     ],
     activeRoundIndex: 0,
   },
-  themeId: 'carmesi-institucional',
+  themeId: 'lasalle-azul-dorado',
   cloud: {
     mode: 'local', // 'local' | 'cloudflare' | 'supabase'
-    workerBaseUrl: '', // Ej: https://bingo-virtual-api.tu-subdominio.workers.dev
-    roomCode: 'SALA-01',
+    workerBaseUrl: '',
+    roomCode: 'LASALLE-01',
     supabaseUrl: '',
     supabaseAnonKey: '', // Clave pública anon únicamente; NUNCA service_role
   },
@@ -78,4 +99,20 @@ export function formatBallLabel(num, variant = '75') {
   if (String(variant) === '90') return String(num);
   const letter = getBallLetter75(num);
   return letter ? `${letter}-${num}` : String(num);
+}
+
+export function getActiveRound(gameConfig) {
+  const rounds = Array.isArray(gameConfig?.roundSequence) ? gameConfig.roundSequence : [];
+  if (rounds.length === 0) {
+    return { id: 'ronda-1', label: 'Ronda 1', patternId: gameConfig?.activePatternId || 'quina-linea', prizeLabel: 'Por definir', prizeAmount: 0, maxWinners: 1 };
+  }
+  const idx = Math.max(0, Math.min(rounds.length - 1, Number(gameConfig?.activeRoundIndex) || 0));
+  return rounds[idx];
+}
+
+export function getWinnerPolicyLabel(policy) {
+  const mode = policy?.mode || 'empates';
+  if (mode === 'unico') return 'Solo 1 ganador por ronda';
+  if (mode === 'puestos') return `Varios puestos (hasta ${policy?.maxWinnersPerRound || 3})`;
+  return 'Permitir empates en la misma bolilla';
 }

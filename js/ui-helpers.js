@@ -199,6 +199,7 @@ export function renderCallerBoard(drawnNumbers, lastBall, variant = '75') {
 export function renderBingoCard({
   card,
   brandName = 'Bingo Virtual Pro',
+  brand = null,
   markedSet = new Set(),
   winningCells = [],
   interactive = false,
@@ -206,10 +207,31 @@ export function renderBingoCard({
 }) {
   const winSet = new Set(winningCells);
   const is90 = String(card.variant) === '90';
+  const displayName = brand?.name || brandName;
+  const showLogo = brand?.showLogoOnCards !== false && Boolean(brand?.logoUrl);
+  const showOrg = brand?.showOrganizerOnCards !== false && Boolean(brand?.organizer);
   const header = h(
     'div',
     { className: 'bingo-card-head' },
-    h('span', {}, brandName),
+    h(
+      'div',
+      { className: 'bingo-card-brand' },
+      showLogo
+        ? h('img', {
+            className: 'bingo-card-logo',
+            src: brand.logoUrl,
+            alt: brand.logoAlt || displayName,
+            width: 30,
+            height: 30,
+          })
+        : null,
+      h(
+        'div',
+        {},
+        h('span', { style: 'display:block;line-height:1.15;' }, displayName),
+        showOrg ? h('span', { className: 'bingo-card-org' }, brand.organizer) : null
+      )
+    ),
     h('span', { className: 'bingo-card-code' }, card.code)
   );
 

@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="es" data-theme="carmesi-institucional">
+<html lang="es" data-theme="lasalle-azul-dorado">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Bingo Virtual Pro: plataforma gratuita, configurable y segura para organizar bingos virtuales (75 y 90 bolas, quina, tabla completa), vender cartones y enviar notificaciones."
+      content="Bingo Virtual Pro: plataforma configurable de bingo virtual (75 y 90 bolas, quina, tabla completa), venta de cartones, logos personalizables y notificaciones. Perfil inicial: U.E.F. Hermano Miguel La Salle - Tulcán."
     />
-    <meta name="theme-color" content="#B91C1C" />
-    <title>Bingo Virtual Pro — Juego Configurable, Ventas y Notificaciones</title>
-    <link rel="icon" type="image/jpeg" href="./assets/images/emblema-bingo.jpg" />
+    <meta name="theme-color" content="#1B2A59" />
+    <title>Bingo Virtual — U.E.F. Hermano Miguel "La Salle" Tulcán</title>
+    <link rel="icon" type="image/png" href="./assets/images/logo-lasalle-tulcan.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="stylesheet" href="./css/tokens.css" />
     <link rel="stylesheet" href="./css/base.css" />
@@ -21,17 +21,27 @@
 
     <header class="app-header">
       <div class="container header-inner">
-        <a class="brand-group" href="#inicio" aria-label="Ir al inicio de Bingo Virtual Pro">
+        <a class="brand-group" href="#inicio" aria-label="Ir al inicio">
           <img
+            id="header-brand-logo"
             class="brand-logo"
+            src="./assets/images/logo-lasalle-tulcan.png"
+            alt="Escudo oficial de la Unidad Educativa Fiscomisional Hermano Miguel La Salle Tulcán"
+            width="48"
+            height="48"
+          />
+          <img
+            id="header-organizer-logo"
+            class="brand-logo-secondary"
             src="./assets/images/emblema-bingo.jpg"
-            alt="Emblema de Bingo Virtual Pro"
-            width="44"
-            height="44"
+            alt="Logo del organizador"
+            width="42"
+            height="42"
+            hidden
           />
           <div>
-            <div id="header-brand-title" class="brand-title">Bingo Virtual Pro</div>
-            <div id="header-brand-sub" class="brand-sub">Sala SALA-01 • 75 bolas</div>
+            <div id="header-brand-title" class="brand-title">U.E.F. Hermano Miguel "La Salle"</div>
+            <div id="header-brand-sub" class="brand-sub">Organiza: Comité de Padres de Familia • Tulcán, Ecuador</div>
           </div>
         </a>
         <nav id="main-nav" class="main-nav" aria-label="Navegación principal"></nav>

@@ -1,10 +1,11 @@
-import { formatBallLabel } from '../../config/app.config.js';
+import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
-import { h, renderCallerBoard, renderHeroBall, renderPatternMini } from '../ui-helpers.js';
+import { formatMoney, h, renderCallerBoard, renderHeroBall, renderPatternMini } from '../ui-helpers.js';
 
 export function renderTvView({ state, actions }) {
   const { config, session } = state;
   const maxBalls = config.game.variant === '90' ? 90 : 75;
+  const activeRound = getActiveRound(config.game);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
   const recent = [...session.drawnNumbers].slice(-6).reverse();
 
@@ -26,9 +27,35 @@ export function renderTvView({ state, actions }) {
       { className: 'tv-header' },
       h(
         'div',
-        {},
-        h('h1', { style: 'font-size:clamp(1.6rem,3vw,2.6rem);' }, config.brand.name),
-        h('p', { style: 'color:var(--color-text-muted);font-weight:700;' }, `Sala ${session.roomCode} • ${session.drawnNumbers.length}/${maxBalls} bolillas cantadas`)
+        { className: 'tv-brand-wrap' },
+        config.brand.logoUrl
+          ? h('img', {
+              className: 'tv-brand-logo',
+              src: config.brand.logoUrl,
+              alt: config.brand.logoAlt || config.brand.name,
+              width: 76,
+              height: 76,
+            })
+          : null,
+        config.brand.organizerLogoUrl
+          ? h('img', {
+              className: 'tv-brand-logo',
+              src: config.brand.organizerLogoUrl,
+              alt: config.brand.organizerLogoAlt || config.brand.organizer,
+              width: 76,
+              height: 76,
+            })
+          : null,
+        h(
+          'div',
+          {},
+          h('h1', { style: 'font-size:clamp(1.5rem,2.6vw,2.3rem);' }, config.brand.name),
+          h(
+            'p',
+            { style: 'color:var(--color-text-muted);font-weight:700;' },
+            [config.brand.organizer, config.brand.city, `${activeRound.label} (${session.drawnNumbers.length}/${maxBalls})`].filter(Boolean).join(' • ')
+          )
+        )
       ),
       h(
         'div',
@@ -56,15 +83,34 @@ export function renderTvView({ state, actions }) {
               )
         ),
         session.winners.length > 0
-          ? h('div', { className: 'notice is-success', style: 'font-weight:800;' }, `Último ganador: ${session.winners[0].buyerName} (${session.winners[0].cardCode})`)
+          ? h(
+              'div',
+              { className: 'notice is-success', style: 'display:flex;flex-direction:column;gap:0.3rem;' },
+              h('strong', {}, `Ganadores oficiales (${session.winners.length}):`),
+              h(
+                'div',
+                { style: 'display:flex;flex-wrap:wrap;gap:0.4rem;' },
+                session.winners.map((w) =>
+                  h(
+                    'span',
+                    { className: 'badge badge-success' },
+                    `${w.placeLabel ? `${w.placeLabel}: ` : ''}${w.buyerName} (${w.cardCode})${Number(w.prizeShare) > 0 ? ` — ${formatMoney(w.prizeShare, config.brand.currencySymbol)}` : ''}`
+                  )
+                )
+              )
+            )
           : null
       ),
       h(
         'div',
-        { className: 'card', style: 'display:flex;flex-direction:column;align-items:center;gap:0.5rem;min-width:190px;' },
+        { className: 'card', style: 'display:flex;flex-direction:column;align-items:center;gap:0.5rem;min-width:210px;' },
         h('span', { className: 'stat-label' }, 'Patrón en juego'),
         renderPatternMini(activePattern, config.game.customPatternMatrix),
-        h('strong', { style: 'font-size:1.05rem;text-align:center;' }, activePattern.name)
+        h('strong', { style: 'font-size:1.05rem;text-align:center;' }, activePattern.name),
+        h('span', { className: 'badge badge-blue', style: 'text-align:center;' }, getWinnerPolicyLabel(config.game.winnerPolicy)),
+        activeRound.prizeLabel
+          ? h('span', { style: 'font-size:0.86rem;font-weight:700;color:var(--color-gold);' }, `Premio: ${activeRound.prizeLabel}${Number(activeRound.prizeAmount) > 0 ? ` (${formatMoney(activeRound.prizeAmount, config.brand.currencySymbol)})` : ''}`)
+          : null
       )
     ),
     renderCallerBoard(session.drawnNumbers, session.lastBall, config.game.variant)

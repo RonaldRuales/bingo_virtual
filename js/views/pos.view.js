@@ -176,7 +176,7 @@ export function renderPosView({ state, actions }) {
         h(
           'div',
           { style: 'display:flex;flex-direction:column;gap:0.5rem;align-items:center;' },
-          renderBingoCard({ card, brandName: config.brand.name, interactive: false }),
+          renderBingoCard({ card, brand: config.brand, interactive: false }),
           h(
             'div',
             { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;justify-content:center;' },

@@ -4,6 +4,14 @@
  */
 export const THEMES = Object.freeze([
   {
+    id: 'lasalle-azul-dorado',
+    name: 'La Salle Azul Marino & Dorado',
+    description: 'Azul institucional #1B2A59, blanco limpio, dorado #B45309 y botones azules 2D #0057B8.',
+    primary: '#1B2A59',
+    accent: '#0057B8',
+    surface: '#FFFFFF',
+  },
+  {
     id: 'carmesi-institucional',
     name: 'Clásico Carmesí & Azul 2D',
     description: 'Blanco limpio, carmesí #B91C1C, tinta #111827 y botones azules 2D #0057B8.',

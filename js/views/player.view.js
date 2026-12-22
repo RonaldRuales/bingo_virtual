@@ -111,7 +111,7 @@ export function renderPlayerView({ state, actions, runtime }) {
               { className: 'card', style: 'display:flex;flex-direction:column;gap:0.75rem;align-items:center;width:100%;max-width:420px;' },
               renderBingoCard({
                 card,
-                brandName: config.brand.name,
+                brand: config.brand,
                 markedSet: effectiveMarks,
                 winningCells: officialEval.isWinner ? officialEval.winningCells : [],
                 interactive: true,

@@ -24,3 +24,11 @@
 - [x] Motor frontend completo en ES Modules sin build step (6 vistas: Inicio, Ventas, Locutor, Jugador, Pantalla TV, Configuración).
 - [x] Backend autoritativo listo para desplegar en Cloudflare Workers + Durable Objects (SQLite) + D1 y alternativa Supabase SQL.
 - [x] Servidor local nativo en PowerShell (`iniciar-bingo-local.ps1`).
+
+## Actualización 2026-12-21 (v1.1.0 — Marca Blanca y Ganadores Configurables)
+- **Identidad verificada por defecto:** Unidad Educativa Fiscomisional Hermano Miguel "La Salle" — Tulcán, Ecuador (`https://lasalletulcan.edu.ec/`).
+- **Organizador configurado:** Comité de Padres de Familia.
+- **Escudo oficial incorporado:** `assets/images/logo-lasalle-tulcan.png` (38.5 KB, 270×270 PNG).
+- **Tema institucional:** `lasalle-azul-dorado` (azul marino `#1B2A59`, botones azules 2D `#0057B8`, dorado `#B45309`).
+- **Arrendamiento / Marca Blanca:** Subida segura de logo principal y secundario (PNG/JPG/WebP), presets rápidos y exportar/importar perfil `.json`.
+- **Ganadores y rondas 100% configurables:** Modos `unico`, `empates` (con división automática del premio en USD) y `puestos` (1.º, 2.º, 3.º…), editor de secuencia de rondas y lista completa de ganadores en Locutor, Inicio y Pantalla TV.

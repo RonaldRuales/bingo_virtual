@@ -1,6 +1,8 @@
 import { getPatternsByVariant } from '../../data/patterns.js';
+import { TENANT_PRESETS } from '../../data/tenant-presets.js';
 import { THEMES } from '../../data/themes.js';
 import { testCloudHealth } from '../../services/cloud-adapter.service.js';
+import { exportBrandProfileJson, isSafeImageUrl, processLogoFile } from '../../services/media.service.js';
 import { dispatchOperationalNotification, requestBrowserNotificationPermission } from '../../services/notification.service.js';
 import { exportBackupJson } from '../../services/storage.service.js';
 import { h, renderPatternMini, showToast } from '../ui-helpers.js';
@@ -8,12 +10,208 @@ import { h, renderPatternMini, showToast } from '../ui-helpers.js';
 export function renderSettingsView({ state, actions }) {
   const { config, payments, notifications } = state;
   const patterns = getPatternsByVariant(config.game.variant);
+  const policy = config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true, pauseAutoDrawOnWinner: true };
+  const rounds = Array.isArray(config.game.roundSequence) ? config.game.roundSequence : [];
 
-  // --- 1. Marca, Reglas y Precios ---
+  // --- 1. Identidad, Logos y Marca Blanca (Arrendamiento multi-institución) ---
   const brandName = h('input', { id: 'cfg-brand-name', className: 'input', value: config.brand.name });
-  const organizer = h('input', { id: 'cfg-organizer', className: 'input', value: config.brand.organizer });
-  const supportPhone = h('input', { id: 'cfg-phone', className: 'input', value: config.brand.supportPhone, placeholder: '593991234567' });
-  const supportEmail = h('input', { id: 'cfg-email', className: 'input', type: 'email', value: config.brand.supportEmail });
+  const organizer = h('input', { id: 'cfg-organizer', className: 'input', value: config.brand.organizer, placeholder: 'Ej: Organiza: Comité de Padres de Familia' });
+  const city = h('input', { id: 'cfg-city', className: 'input', value: config.brand.city || '', placeholder: 'Ej: Tulcán, Ecuador' });
+  const tagline = h('input', { id: 'cfg-tagline', className: 'input', value: config.brand.tagline || '' });
+  const websiteUrl = h('input', { id: 'cfg-website', className: 'input', type: 'url', value: config.brand.websiteUrl || '', placeholder: 'https://...' });
+  const supportPhone = h('input', { id: 'cfg-phone', className: 'input', value: config.brand.supportPhone || '', placeholder: '593991234567' });
+  const supportEmail = h('input', { id: 'cfg-email', className: 'input', type: 'email', value: config.brand.supportEmail || '' });
+  const logoUrlInput = h('input', { id: 'cfg-logo-url', className: 'input', value: config.brand.logoUrl || '', placeholder: './assets/images/... o https://...' });
+  const orgLogoUrlInput = h('input', { id: 'cfg-org-logo-url', className: 'input', value: config.brand.organizerLogoUrl || '', placeholder: 'Opcional: URL HTTPS o subir imagen' });
+  const showLogoOnCards = h('input', { type: 'checkbox', checked: config.brand.showLogoOnCards !== false });
+  const showOrgOnCards = h('input', { type: 'checkbox', checked: config.brand.showOrganizerOnCards !== false });
+  const themeSelect = h(
+    'select',
+    { id: 'cfg-theme', className: 'select' },
+    THEMES.map((t) => h('option', { value: t.id, selected: config.themeId === t.id }, t.name))
+  );
+
+  const logoFileInput = h('input', { id: 'cfg-logo-file', type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'sr-only' });
+  logoFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const processed = await processLogoFile(file, 320);
+      actions.updateConfigPatch({ brand: { logoUrl: processed.dataUrl, logoAlt: `Logo de ${config.brand.name}` } });
+      showToast(`Logo principal cargado (${processed.width}×${processed.height} px, ~${processed.approxKb} KB).`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    e.target.value = '';
+  });
+
+  const orgLogoFileInput = h('input', { id: 'cfg-org-logo-file', type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'sr-only' });
+  orgLogoFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const processed = await processLogoFile(file, 260);
+      actions.updateConfigPatch({ brand: { organizerLogoUrl: processed.dataUrl, organizerLogoAlt: `Logo de ${config.brand.organizer}` } });
+      showToast(`Logo secundario cargado (${processed.width}×${processed.height} px, ~${processed.approxKb} KB).`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    e.target.value = '';
+  });
+
+  const importProfileInput = h('input', { id: 'cfg-import-profile', type: 'file', accept: 'application/json,.json', className: 'sr-only' });
+  importProfileInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || !parsed.brand) {
+        throw new Error('El archivo no tiene el formato de perfil de institución válido.');
+      }
+      actions.applyImportedBrandProfile(parsed);
+    } catch (err) {
+      showToast(`No se pudo importar el perfil: ${err.message}`, 'error');
+    }
+    e.target.value = '';
+  });
+
+  const brandCard = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h1', { style: 'font-size:1.35rem;' }, 'Identidad, Logos y Marca Blanca (Arrendamiento)'),
+      h('span', { className: 'badge badge-blue' }, 'Multi-institución')
+    ),
+    h(
+      'div',
+      { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center;' },
+      h('strong', { style: 'font-size:0.88rem;' }, 'Perfiles rápidos:'),
+      TENANT_PRESETS.map((preset) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-sm',
+            onClick: () => actions.applyTenantPreset(preset),
+          },
+          preset.label
+        )
+      ),
+      h('button', { type: 'button', className: 'btn btn-sm btn-blue-2d', onClick: () => exportBrandProfileJson(state) }, 'Exportar perfil (.json)'),
+      h('label', { for: 'cfg-import-profile', className: 'btn btn-sm', style: 'cursor:pointer;' }, 'Importar perfil (.json)'),
+      importProfileInput
+    ),
+    h(
+      'div',
+      { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-bottom:1rem;' },
+      h(
+        'div',
+        { style: 'display:flex;gap:0.85rem;align-items:center;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:0.75rem;' },
+        h(
+          'div',
+          { className: 'logo-preview-box' },
+          config.brand.logoUrl ? h('img', { src: config.brand.logoUrl, alt: 'Vista previa del logo principal' }) : 'Sin logo'
+        ),
+        h(
+          'div',
+          { style: 'display:flex;flex-direction:column;gap:0.4rem;' },
+          h('strong', { style: 'font-size:0.9rem;' }, 'Logo principal (Institución)'),
+          h('div', { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+            h('label', { for: 'cfg-logo-file', className: 'btn btn-blue-2d btn-sm', style: 'cursor:pointer;' }, 'Subir imagen'),
+            logoFileInput,
+            config.brand.logoUrl
+              ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateConfigPatch({ brand: { logoUrl: '' } }) }, 'Quitar')
+              : null
+          ),
+          h('small', { style: 'color:var(--color-text-muted);font-size:0.75rem;' }, 'PNG, JPG o WebP (se optimiza automáticamente).')
+        )
+      ),
+      h(
+        'div',
+        { style: 'display:flex;gap:0.85rem;align-items:center;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:0.75rem;' },
+        h(
+          'div',
+          { className: 'logo-preview-box' },
+          config.brand.organizerLogoUrl ? h('img', { src: config.brand.organizerLogoUrl, alt: 'Vista previa del logo secundario' }) : 'Opcional'
+        ),
+        h(
+          'div',
+          { style: 'display:flex;flex-direction:column;gap:0.4rem;' },
+          h('strong', { style: 'font-size:0.9rem;' }, 'Logo secundario (Organizador)'),
+          h('div', { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+            h('label', { for: 'cfg-org-logo-file', className: 'btn btn-sm', style: 'cursor:pointer;' }, 'Subir imagen'),
+            orgLogoFileInput,
+            config.brand.organizerLogoUrl
+              ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateConfigPatch({ brand: { organizerLogoUrl: '' } }) }, 'Quitar')
+              : null
+          ),
+          h('small', { style: 'color:var(--color-text-muted);font-size:0.75rem;' }, 'Ej. sello del Comité de Padres o auspiciante.')
+        )
+      )
+    ),
+    h(
+      'form',
+      {
+        onSubmit: (evt) => {
+          evt.preventDefault();
+          const safeMain = logoUrlInput.value.trim();
+          const safeOrg = orgLogoUrlInput.value.trim();
+          if (safeMain && !isSafeImageUrl(safeMain)) {
+            showToast('La URL del logo principal debe ser HTTPS, ruta local (./) o imagen cargada.', 'warning');
+            return;
+          }
+          if (safeOrg && !isSafeImageUrl(safeOrg)) {
+            showToast('La URL del logo secundario debe ser HTTPS o imagen cargada.', 'warning');
+            return;
+          }
+          actions.updateConfigPatch({
+            brand: {
+              name: brandName.value.trim() || 'Bingo Virtual Pro',
+              organizer: organizer.value.trim(),
+              city: city.value.trim(),
+              tagline: tagline.value.trim(),
+              websiteUrl: websiteUrl.value.trim(),
+              supportPhone: supportPhone.value.trim(),
+              supportEmail: supportEmail.value.trim(),
+              logoUrl: safeMain,
+              organizerLogoUrl: safeOrg,
+              showLogoOnCards: showLogoOnCards.checked,
+              showOrganizerOnCards: showOrgOnCards.checked,
+            },
+            themeId: themeSelect.value,
+          });
+          showToast('Identidad visual y marca blanca guardadas.', 'success');
+        },
+        style: 'display:flex;flex-direction:column;gap:1rem;',
+      },
+      h(
+        'div',
+        { className: 'form-grid' },
+        h('div', { className: 'field' }, h('label', { for: 'cfg-brand-name' }, 'Nombre de la institución / evento'), brandName),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-organizer' }, 'Organizador / Comité'), organizer),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-city' }, 'Ciudad y país'), city),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-theme' }, 'Tema visual'), themeSelect),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-tagline' }, 'Descripción o lema'), tagline),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-website' }, 'Sitio web oficial'), websiteUrl),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-phone' }, 'WhatsApp oficial'), supportPhone),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-email' }, 'Correo oficial'), supportEmail),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-logo-url' }, 'URL / ruta logo principal'), logoUrlInput),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-org-logo-url' }, 'URL / ruta logo organizador'), orgLogoUrlInput)
+      ),
+      h(
+        'div',
+        { style: 'display:flex;gap:1.25rem;flex-wrap:wrap;' },
+        h('label', { className: 'checkbox-row' }, showLogoOnCards, 'Mostrar logo en cada cartón'),
+        h('label', { className: 'checkbox-row' }, showOrgOnCards, 'Mostrar organizador en cada cartón')
+      ),
+      h('div', {}, h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Guardar identidad y tema'))
+    )
+  );
+
+  // --- 2. Reglas de Ganadores y Juego ---
   const variantSelect = h(
     'select',
     { id: 'cfg-variant', className: 'select' },
@@ -27,80 +225,166 @@ export function renderSettingsView({ state, actions }) {
   const promoQty = h('input', { id: 'cfg-promo-qty', className: 'input', type: 'number', min: '2', max: '20', value: String(config.game.bundlePromo?.quantity || 3) });
   const promoTotal = h('input', { id: 'cfg-promo-total', className: 'input', type: 'number', step: '0.25', min: '0', value: String(config.game.bundlePromo?.totalPrice || 5) });
   const freeCenter = h('input', { type: 'checkbox', checked: Boolean(config.game.freeCenter) });
-  const themeSelect = h(
+
+  const winnerMode = h(
     'select',
-    { id: 'cfg-theme', className: 'select' },
-    THEMES.map((t) => h('option', { value: t.id, selected: config.themeId === t.id }, t.name))
+    { id: 'cfg-winner-mode', className: 'select' },
+    h('option', { value: 'unico', selected: policy.mode === 'unico' }, 'Solo 1 ganador por ronda (bloquea al primero)'),
+    h('option', { value: 'empates', selected: policy.mode === 'empates' }, 'Permitir empates en la misma bolilla'),
+    h('option', { value: 'puestos', selected: policy.mode === 'puestos' }, 'Varios puestos (1.º, 2.º, 3.º premio…)')
   );
+  const maxWinners = h('input', { id: 'cfg-max-winners', className: 'input', type: 'number', min: '1', max: '20', value: String(policy.maxWinnersPerRound || 3) });
+  const splitTie = h('input', { type: 'checkbox', checked: policy.splitPrizeOnTie !== false });
+  const pauseOnWinner = h('input', { type: 'checkbox', checked: policy.pauseAutoDrawOnWinner !== false });
 
-  const saveGeneral = (evt) => {
-    evt.preventDefault();
-    const nextVariant = variantSelect.value;
-    const prevVariant = config.game.variant;
-    const nextPromoQty = Math.max(2, Number(promoQty.value) || 3);
-    const nextPromoPrice = Math.max(0, Number(promoTotal.value) || 0);
-    actions.updateConfigPatch(
-      {
-        brand: {
-          name: brandName.value.trim() || 'Bingo Virtual Pro',
-          organizer: organizer.value.trim(),
-          supportPhone: supportPhone.value.trim(),
-          supportEmail: supportEmail.value.trim(),
-        },
-        game: {
-          variant: nextVariant,
-          freeCenter: freeCenter.checked,
-          cardPrice: Math.max(0, Number(cardPrice.value) || 0),
-          cardPrefix: cardPrefix.value.trim().toUpperCase() || 'BNG',
-          autoDrawIntervalSec: Math.min(30, Math.max(2, Number(autoSec.value) || 5)),
-          activePatternId: nextVariant !== prevVariant ? (nextVariant === '90' ? 'linea-90' : 'quina-linea') : config.game.activePatternId,
-          bundlePromo: {
-            enabled: promoEnabled.checked,
-            quantity: nextPromoQty,
-            totalPrice: nextPromoPrice,
-            label: `Promoción ${nextPromoQty} cartones por ${config.brand.currencySymbol}${nextPromoPrice.toFixed(2)}`,
-          },
-        },
-        themeId: themeSelect.value,
-      },
-      nextVariant !== prevVariant
-    );
-    showToast('Configuración general guardada.', 'success');
-  };
-
-  const generalCard = h(
+  const rulesCard = h(
     'section',
     { className: 'card' },
-    h('div', { className: 'card-header' }, h('h1', { style: 'font-size:1.35rem;' }, 'Configuración del Bingo'), h('span', { className: 'badge badge-blue' }, '100% personalizable')),
+    h('div', { className: 'card-header' }, h('h2', {}, 'Reglas de juego, precios y política de ganadores'), h('span', { className: 'badge badge-success' }, '100% configurable')),
     h(
       'form',
-      { onSubmit: saveGeneral, style: 'display:flex;flex-direction:column;gap:1rem;' },
+      {
+        onSubmit: (evt) => {
+          evt.preventDefault();
+          const nextVariant = variantSelect.value;
+          const prevVariant = config.game.variant;
+          const nextPromoQty = Math.max(2, Number(promoQty.value) || 3);
+          const nextPromoPrice = Math.max(0, Number(promoTotal.value) || 0);
+          actions.updateConfigPatch(
+            {
+              game: {
+                variant: nextVariant,
+                freeCenter: freeCenter.checked,
+                cardPrice: Math.max(0, Number(cardPrice.value) || 0),
+                cardPrefix: cardPrefix.value.trim().toUpperCase() || 'BNG',
+                autoDrawIntervalSec: Math.min(30, Math.max(2, Number(autoSec.value) || 5)),
+                activePatternId: nextVariant !== prevVariant ? (nextVariant === '90' ? 'linea-90' : 'quina-linea') : config.game.activePatternId,
+                bundlePromo: {
+                  enabled: promoEnabled.checked,
+                  quantity: nextPromoQty,
+                  totalPrice: nextPromoPrice,
+                  label: `Promoción ${nextPromoQty} cartones por ${config.brand.currencySymbol}${nextPromoPrice.toFixed(2)}`,
+                },
+                winnerPolicy: {
+                  mode: winnerMode.value,
+                  maxWinnersPerRound: Math.max(1, Math.min(20, Number(maxWinners.value) || 3)),
+                  splitPrizeOnTie: splitTie.checked,
+                  pauseAutoDrawOnWinner: pauseOnWinner.checked,
+                },
+              },
+            },
+            nextVariant !== prevVariant
+          );
+          showToast('Reglas de juego y política de ganadores guardadas.', 'success');
+        },
+        style: 'display:flex;flex-direction:column;gap:1rem;',
+      },
       h(
         'div',
         { className: 'form-grid' },
-        h('div', { className: 'field' }, h('label', { for: 'cfg-brand-name' }, 'Nombre del evento / marca'), brandName),
-        h('div', { className: 'field' }, h('label', { for: 'cfg-organizer' }, 'Organizador'), organizer),
-        h('div', { className: 'field' }, h('label', { for: 'cfg-phone' }, 'WhatsApp oficial'), supportPhone),
-        h('div', { className: 'field' }, h('label', { for: 'cfg-email' }, 'Correo oficial'), supportEmail),
-        h('div', { className: 'field' }, h('label', { for: 'cfg-variant' }, 'Variante de bingo'), variantSelect, h('small', {}, 'Cambiar entre 75 y 90 bolas reinicia el bolillero.')),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-winner-mode' }, '¿Cuántos ganadores permite cada ronda?'), winnerMode),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-max-winners' }, 'Máx. puestos (en modo varios puestos)'), maxWinners),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-variant' }, 'Variante de bingo'), variantSelect),
         h('div', { className: 'field' }, h('label', { for: 'cfg-price' }, 'Precio por cartón (USD)'), cardPrice),
         h('div', { className: 'field' }, h('label', { for: 'cfg-prefix' }, 'Prefijo de códigos'), cardPrefix),
         h('div', { className: 'field' }, h('label', { for: 'cfg-autosec' }, 'Intervalo auto-canto (seg)'), autoSec),
-        h('div', { className: 'field' }, h('label', { for: 'cfg-theme' }, 'Tema visual'), themeSelect),
         h('div', { className: 'field' }, h('label', { for: 'cfg-promo-qty' }, 'Cant. promoción'), promoQty),
         h('div', { className: 'field' }, h('label', { for: 'cfg-promo-total' }, 'Precio paquete (USD)'), promoTotal)
       ),
       h(
         'div',
         { style: 'display:flex;gap:1.25rem;flex-wrap:wrap;' },
-        h('label', { className: 'checkbox-row' }, freeCenter, 'Casilla central LIBRE (solo 75 bolas)'),
+        h('label', { className: 'checkbox-row' }, splitTie, 'Dividir premio monetario en empates'),
+        h('label', { className: 'checkbox-row' }, pauseOnWinner, 'Pausar auto-canto al registrar ganador'),
+        h('label', { className: 'checkbox-row' }, freeCenter, 'Casilla central LIBRE (75 bolas)'),
         h('label', { className: 'checkbox-row' }, promoEnabled, 'Activar promoción por paquete')
       ),
-      h('div', {}, h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Guardar configuración general'))
+      h('div', {}, h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Guardar reglas y ganadores'))
     )
   );
 
-  // --- 2. Selector y Editor de Patrones ---
+  // --- 3. Editor de Secuencia de Rondas y Premios ---
+  const roundsEditor = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, 'Secuencia de rondas y premios'),
+      h(
+        'button',
+        { type: 'button', className: 'btn btn-sm btn-blue-2d', onClick: () => actions.addRound() },
+        '+ Agregar ronda'
+      )
+    ),
+    h(
+      'div',
+      { style: 'display:flex;flex-direction:column;gap:0.75rem;' },
+      rounds.map((round, idx) =>
+        h(
+          'div',
+          { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.6rem;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);align-items:end;' },
+          h(
+            'div',
+            { className: 'field' },
+            h('label', {}, `Ronda ${idx + 1} — Nombre`),
+            h('input', {
+              className: 'input',
+              value: round.label,
+              onChange: (e) => actions.updateRound(idx, { label: e.target.value.trim() || `Ronda ${idx + 1}` }),
+            })
+          ),
+          h(
+            'div',
+            { className: 'field' },
+            h('label', {}, 'Patrón ganador'),
+            h(
+              'select',
+              {
+                className: 'select',
+                onChange: (e) => actions.updateRound(idx, { patternId: e.target.value }),
+              },
+              patterns.map((p) => h('option', { value: p.id, selected: p.id === round.patternId }, p.name))
+            )
+          ),
+          h(
+            'div',
+            { className: 'field' },
+            h('label', {}, 'Descripción del premio'),
+            h('input', {
+              className: 'input',
+              value: round.prizeLabel || '',
+              placeholder: 'Ej: Canasta / $100',
+              onChange: (e) => actions.updateRound(idx, { prizeLabel: e.target.value }),
+            })
+          ),
+          h(
+            'div',
+            { className: 'field' },
+            h('label', {}, 'Monto premio (USD)'),
+            h('input', {
+              className: 'input',
+              type: 'number',
+              min: '0',
+              step: '1',
+              value: String(round.prizeAmount || 0),
+              onChange: (e) => actions.updateRound(idx, { prizeAmount: Math.max(0, Number(e.target.value) || 0) }),
+            })
+          ),
+          h(
+            'div',
+            { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+            h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.selectRound(idx) }, idx === config.game.activeRoundIndex ? 'Activa' : 'Activar'),
+            rounds.length > 1
+              ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.deleteRound(idx) }, 'Eliminar')
+              : null
+          )
+        )
+      )
+    )
+  );
+
+  // --- 4. Selector y Editor de Patrones ---
   const patternSection = h(
     'section',
     { className: 'card' },
@@ -131,11 +415,7 @@ export function renderSettingsView({ state, actions }) {
             {},
             h('h3', {}, 'Editor de patrón personalizado (5×5)'),
             h('p', { style: 'color:var(--color-text-muted);font-size:0.88rem;margin:0.25rem 0 0.75rem;' }, 'Toca las casillas para dibujar tu figura propia (ej: inicial, corazón, cruz doble).'),
-            h(
-              'button',
-              { type: 'button', className: 'btn btn-sm btn-primary', onClick: () => actions.setActivePattern('personalizado') },
-              'Usar este patrón personalizado'
-            )
+            h('button', { type: 'button', className: 'btn btn-sm btn-primary', onClick: () => actions.setActivePattern('personalizado') }, 'Usar este patrón personalizado')
           ),
           h(
             'div',
@@ -160,7 +440,7 @@ export function renderSettingsView({ state, actions }) {
       : null
   );
 
-  // --- 3. Notificaciones gratuitas ---
+  // --- 5. Notificaciones gratuitas ---
   const ntfyEnabled = h('input', { type: 'checkbox', checked: Boolean(notifications.ntfy.enabled) });
   const ntfyTopic = h('input', { id: 'cfg-ntfy-topic', className: 'input', value: notifications.ntfy.topic, placeholder: 'mi-bingo-privado-a9f3c2' });
   const hookEnabled = h('input', { type: 'checkbox', checked: Boolean(notifications.backendWebhook.enabled) });
@@ -168,23 +448,7 @@ export function renderSettingsView({ state, actions }) {
   const tgViaBackend = h('input', { type: 'checkbox', checked: Boolean(notifications.backendWebhook.notifyTelegramViaBackend) });
   const emailViaBackend = h('input', { type: 'checkbox', checked: Boolean(notifications.backendWebhook.notifyEmailViaBackend) });
   const waTemplate = h('textarea', { id: 'cfg-wa-tpl', className: 'textarea' }, notifications.whatsapp.saleTemplate);
-
   const notifTestResult = h('div', { role: 'status', 'aria-live': 'polite' });
-
-  const saveNotif = (evt) => {
-    evt.preventDefault();
-    actions.updateNotificationsPatch({
-      whatsapp: { saleTemplate: waTemplate.value },
-      ntfy: { enabled: ntfyEnabled.checked, topic: ntfyTopic.value.trim() },
-      backendWebhook: {
-        enabled: hookEnabled.checked,
-        endpointUrl: hookUrl.value.trim(),
-        notifyTelegramViaBackend: tgViaBackend.checked,
-        notifyEmailViaBackend: emailViaBackend.checked,
-      },
-    });
-    showToast('Configuración de notificaciones guardada.', 'success');
-  };
 
   const notifCard = h(
     'section',
@@ -192,7 +456,23 @@ export function renderSettingsView({ state, actions }) {
     h('div', { className: 'card-header' }, h('h2', {}, 'Notificaciones gratuitas multicanal'), h('span', { className: 'badge badge-success' }, 'Cero secretos en navegador')),
     h(
       'form',
-      { onSubmit: saveNotif, style: 'display:flex;flex-direction:column;gap:1rem;' },
+      {
+        onSubmit: (evt) => {
+          evt.preventDefault();
+          actions.updateNotificationsPatch({
+            whatsapp: { saleTemplate: waTemplate.value },
+            ntfy: { enabled: ntfyEnabled.checked, topic: ntfyTopic.value.trim() },
+            backendWebhook: {
+              enabled: hookEnabled.checked,
+              endpointUrl: hookUrl.value.trim(),
+              notifyTelegramViaBackend: tgViaBackend.checked,
+              notifyEmailViaBackend: emailViaBackend.checked,
+            },
+          });
+          showToast('Configuración de notificaciones guardada.', 'success');
+        },
+        style: 'display:flex;flex-direction:column;gap:1rem;',
+      },
       h(
         'div',
         { className: 'form-grid' },
@@ -249,7 +529,7 @@ export function renderSettingsView({ state, actions }) {
     )
   );
 
-  // --- 4. Pasarelas Ecuador (solo enlaces y campos públicos) ---
+  // --- 6. Pasarelas Ecuador ---
   const ppEnabled = h('input', { type: 'checkbox', checked: Boolean(payments.payphone.enabled) });
   const ppLink = h('input', { id: 'cfg-pp-link', className: 'input', value: payments.payphone.paymentLink, placeholder: 'https://pay.payphonetodoesposible.com/...' });
   const nvEnabled = h('input', { type: 'checkbox', checked: Boolean(payments.nuvei.enabled) });
@@ -282,7 +562,7 @@ export function renderSettingsView({ state, actions }) {
     )
   );
 
-  // --- 5. Conexión en la Nube y Respaldos ---
+  // --- 7. Conexión en la Nube y Respaldos ---
   const cloudMode = h(
     'select',
     { id: 'cfg-cloud-mode', className: 'select' },
@@ -317,7 +597,7 @@ export function renderSettingsView({ state, actions }) {
             actions.updateConfigPatch({
               cloud: {
                 mode: cloudMode.value,
-                roomCode: roomCode.value.trim().toUpperCase() || 'SALA-01',
+                roomCode: roomCode.value.trim().toUpperCase() || 'LASALLE-01',
                 workerBaseUrl: workerUrl.value.trim(),
               },
             });
@@ -339,10 +619,10 @@ export function renderSettingsView({ state, actions }) {
         },
         'Probar Worker'
       ),
-      h('button', { type: 'button', className: 'btn', onClick: () => exportBackupJson(state) }, 'Descargar respaldo JSON')
+      h('button', { type: 'button', className: 'btn', onClick: () => exportBackupJson(state) }, 'Descargar respaldo completo JSON')
     ),
     healthStatus
   );
 
-  return h('div', { className: 'view-stack' }, generalCard, patternSection, notifCard, paymentsCard, cloudCard);
+  return h('div', { className: 'view-stack' }, brandCard, rulesCard, roundsEditor, patternSection, notifCard, paymentsCard, cloudCard);
 }

@@ -34,3 +34,14 @@
 - **Contexto:** Las reglas globales exigen botones azules 2D (`#0057B8` / `#004494`), transparencia de estado y prohibición total de simular cobros exitosos.
 - **Decisión:** Implementar `config/payments.config.js` y `services/payment.service.js` para enlaces comerciales o SDK con firma backend, mostrando "Pendiente de activar credenciales" cuando no están configuradas.
 - **Consecuencias:** Cumplimiento estricto de seguridad y cero confusión operativa.
+
+## ADR-006: Arquitectura Marca Blanca (Multi-Institución / Arrendable) y Política Configurable de Ganadores
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-21
+- **Contexto:** El usuario necesita que el juego sirva inicialmente para la **Unidad Educativa Fiscomisional Hermano Miguel "La Salle" — Tulcán, Ecuador** (organizado por el **Comité de Padres de Familia**), pero además pueda arrendarse fácilmente a otras instituciones cambiando logos, nombres, colores, rondas y reglas de ganadores.
+- **Decisión:**
+  1. Usar el escudo oficial descargado directamente del portal institucional verificado `https://lasalletulcan.edu.ec/` (`assets/images/logo-lasalle-tulcan.png`) en lugar de fabricar un logo falso.
+  2. Crear `data/tenant-presets.js` y `services/media.service.js` (subida segura solo PNG/JPG/WebP redimensionada en canvas a máx. 320px + exportación/importación de perfil `.json` de marca blanca).
+  3. Implementar `winnerPolicy` editable (`unico`, `empates` con división automática de premio monetario, `puestos` 1.º/2.º/3.º…) y editor completo de `roundSequence` con botón **"Siguiente ronda"**.
+  4. Incrementar `STORAGE_KEY` a `v2` y `CACHE_NAME` del Service Worker a `v2` para aplicar la nueva identidad inmediatamente en navegadores existentes.
+- **Consecuencias:** La aplicación queda lista para uso institucional inmediato y arrendamiento rápido a terceros sin tocar código.

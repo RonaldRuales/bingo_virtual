@@ -1,7 +1,7 @@
 /**
  * Service Worker para Bingo Virtual Pro (caché estático + receptor Web Push).
  */
-const CACHE_NAME = 'bingo-virtual-pro-v1';
+const CACHE_NAME = 'bingo-virtual-pro-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   './css/base.css',
   './css/components.css',
   './css/layout.css',
+  './assets/images/logo-lasalle-tulcan.png',
   './assets/images/emblema-bingo.jpg',
   './assets/images/hero-bingo.jpg',
 ];

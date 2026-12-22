@@ -1,13 +1,19 @@
 {
-  "name": "Bingo Virtual Pro",
-  "short_name": "Bingo Pro",
-  "description": "Plataforma configurable de bingo virtual (75 y 90 bolas), venta de cartones, pantalla TV y notificaciones.",
+  "name": "Bingo Virtual — U.E.F. Hermano Miguel La Salle Tulcán",
+  "short_name": "Bingo La Salle",
+  "description": "Plataforma configurable de bingo virtual (marca blanca multi-institución), venta de cartones, pantalla TV y notificaciones. Perfil inicial: Comité de Padres de Familia — Tulcán, Ecuador.",
   "lang": "es",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F8FAFC",
-  "theme_color": "#B91C1C",
+  "theme_color": "#1B2A59",
   "icons": [
+    {
+      "src": "./assets/images/logo-lasalle-tulcan.png",
+      "sizes": "270x270",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./assets/images/emblema-bingo.jpg",
       "sizes": "512x512",

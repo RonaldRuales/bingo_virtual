@@ -16,3 +16,13 @@
 ### Agregado
 - Flujo automático de despliegue en GitHub Pages (`.github/workflows/pages.yml`) empaquetando únicamente los archivos públicos del frontend (`_site/`) y archivo `.nojekyll`.
 - Vinculación del repositorio oficial `https://github.com/RonaldRuales/bingo_virtual` (rama `main`).
+
+## [1.1.0] - 2026-12-21
+### Agregado
+- Identidad institucional verificada de **U.E.F. Hermano Miguel "La Salle" — Tulcán, Ecuador** con su escudo oficial (`assets/images/logo-lasalle-tulcan.png`) y organizador **Comité de Padres de Familia**.
+- Tema visual **`lasalle-azul-dorado`** (azul marino `#1B2A59`, botones azules 2D `#0057B8`, dorado `#B45309`).
+- Soporte **marca blanca / arrendamiento multi-institución**: subida de logo principal y secundario (solo PNG/JPG/WebP, optimización automática en canvas), perfiles rápidos (`data/tenant-presets.js`) y exportación/importación de perfiles `.json`.
+- Logos y organizador integrados en cabecera, Inicio, **Pantalla TV** y cada **cartón digital/impreso**.
+- **Política configurable de ganadores**: `Solo 1 ganador por ronda`, `Permitir empates en la misma bolilla` (con división automática del premio monetario) y `Varios puestos (1.º, 2.º, 3.º…)`.
+- **Editor completo de secuencia de rondas y premios** en Configuración, botón **"Siguiente ronda"** en Locutor, botón **Quitar ganador** y listado completo de ganadores en Pantalla TV e Inicio.
+- Actualización de `STORAGE_KEY` y caché del Service Worker a `v2`.
