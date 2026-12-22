@@ -30,6 +30,7 @@ create table if not exists public.bingo_sellers (
   phone_masked text default '',
   quota integer not null default 0,
   commission_pct numeric(5, 2) not null default 0 check (commission_pct >= 0 and commission_pct <= 50),
+  prepaid_balance numeric(10, 2) not null default 0,
   status text not null check (status in ('activo', 'suspendido')) default 'activo',
   created_at timestamptz not null default now()
 );
@@ -44,12 +45,15 @@ create table if not exists public.bingo_sales (
   seller_name text default 'Venta directa (Comité)',
   channel text not null check (channel in ('fisico', 'virtual')) default 'virtual',
   quantity integer not null check (quantity >= 1),
+  official_qty integer not null default 0,
+  bonus_qty integer not null default 0,
   amount numeric(10, 2) not null check (amount >= 0),
   commission_pct numeric(5, 2) not null default 0,
   commission_amount numeric(10, 2) not null default 0,
   net_amount numeric(10, 2) not null default 0,
   payment_method text not null default 'Transferencia',
   payment_status text not null check (payment_status in ('reservado', 'pagado', 'anulado')) default 'reservado',
+  external_tx_ref text default '',
   cancel_reason text default '',
   cancelled_by text default '',
   cancelled_at timestamptz,
@@ -63,6 +67,10 @@ create table if not exists public.bingo_cards (
   variant text not null check (variant in ('75', '90')),
   seed bigint not null,
   free_center boolean not null default true,
+  card_type text not null check (card_type in ('oficial', 'bonus')) default 'oficial',
+  mascot_id text default '',
+  mascot_name text default '',
+  mascot_emoji text default '',
   signature text not null,
   unique (room_code, signature)
 );

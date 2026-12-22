@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS sellers (
   phone_masked TEXT DEFAULT '',
   quota INTEGER NOT NULL DEFAULT 0,
   commission_pct REAL NOT NULL CHECK (commission_pct >= 0 AND commission_pct <= 50) DEFAULT 0,
+  prepaid_balance REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL CHECK (status IN ('activo', 'suspendido')) DEFAULT 'activo',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -45,6 +46,8 @@ CREATE TABLE IF NOT EXISTS sales (
   seller_name TEXT DEFAULT 'Venta directa (Comité)',
   channel TEXT NOT NULL CHECK (channel IN ('fisico', 'virtual')) DEFAULT 'virtual',
   quantity INTEGER NOT NULL CHECK (quantity >= 1),
+  official_qty INTEGER NOT NULL DEFAULT 0,
+  bonus_qty INTEGER NOT NULL DEFAULT 0,
   amount REAL NOT NULL CHECK (amount >= 0),
   commission_pct REAL NOT NULL DEFAULT 0,
   commission_amount REAL NOT NULL DEFAULT 0,
@@ -70,6 +73,10 @@ CREATE TABLE IF NOT EXISTS cards (
   variant TEXT NOT NULL CHECK (variant IN ('75', '90')),
   seed INTEGER NOT NULL,
   free_center INTEGER NOT NULL DEFAULT 1,
+  card_type TEXT NOT NULL CHECK (card_type IN ('oficial', 'bonus')) DEFAULT 'oficial',
+  mascot_id TEXT DEFAULT '',
+  mascot_name TEXT DEFAULT '',
+  mascot_emoji TEXT DEFAULT '',
   signature TEXT NOT NULL,
   created_at TEXT NOT NULL,
   FOREIGN KEY (sale_id) REFERENCES sales(id)

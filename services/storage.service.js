@@ -129,14 +129,31 @@ export function exportBackupJson(state) {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Neutraliza fórmulas de hoja de cálculo (OWASP CSV Formula Injection)
+ * conservando números negativos/positivos legítimos.
+ */
+export function sanitizeCsvCell(val) {
+  const str = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(str) && !/^[+-]\d+(\.\d+)?$/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
+export function escapeCsvCell(val) {
+  return `"${sanitizeCsvCell(val).replace(/"/g, '""')}"`;
+}
+
 export function exportSalesCsv(sales, currencySymbol = '$') {
-  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Cartones', 'Monto Bruto', 'Comision %', 'Comision USD', 'Neto Comite', 'Estado', 'Metodo', 'Motivo Anulacion', 'Codigos'];
-  const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Oficiales', 'BONUS', 'Monto Bruto', 'Comision %', 'Comision USD', 'Neto Comite', 'Estado', 'Metodo', 'Ref. Comprobante', 'Motivo Anulacion', 'Codigos'];
   const rows = sales.map((s) => {
     const gross = Number(s.amount) || 0;
     const pct = Number(s.commissionPct) || 0;
     const comm = typeof s.commissionAmount === 'number' ? s.commissionAmount : Number((gross * (pct / 100)).toFixed(2));
     const net = Number((gross - comm).toFixed(2));
+    const officialCount = (s.cards || []).filter((c) => c.cardType !== 'bonus').length;
+    const bonusCount = (s.cards || []).filter((c) => c.cardType === 'bonus').length;
     return [
       s.id,
       s.createdAt,
@@ -145,19 +162,21 @@ export function exportSalesCsv(sales, currencySymbol = '$') {
       s.buyerPhone,
       s.sellerName || 'Sin asignar',
       s.channel || 'virtual',
-      s.cards.length,
+      officialCount,
+      bonusCount,
       `${currencySymbol}${gross.toFixed(2)}`,
       `${pct}%`,
       `${currencySymbol}${comm.toFixed(2)}`,
       `${currencySymbol}${net.toFixed(2)}`,
       s.status,
       s.paymentMethod,
+      s.externalTxRef || '',
       s.cancelReason || '',
-      s.cards.map((c) => c.code).join(' '),
-    ].map(escapeCsv).join(',');
+      (s.cards || []).map((c) => c.code).join(' '),
+    ].map(escapeCsvCell).join(',');
   });
 
-  const csv = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
+  const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

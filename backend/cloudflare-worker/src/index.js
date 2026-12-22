@@ -199,7 +199,8 @@ export default {
       const roomCode = verifyMatch[1].toUpperCase();
       const cardCode = verifyMatch[2].toUpperCase();
       const row = await env.DB.prepare(
-        `SELECT c.code, c.variant, c.seed, c.free_center, s.payment_status, s.seller_name, s.course
+        `SELECT c.code, c.variant, c.seed, c.free_center, c.card_type, c.mascot_id, c.mascot_name, c.mascot_emoji,
+                s.payment_status, s.seller_name, s.course
          FROM cards c
          JOIN sales s ON s.id = c.sale_id
          WHERE c.room_code = ?1 AND c.code = ?2`
@@ -215,6 +216,11 @@ export default {
           variant: row.variant,
           seed: row.seed,
           freeCenter: Boolean(row.free_center),
+          cardType: row.card_type || 'oficial',
+          bonusOnlyQuinas: row.card_type === 'bonus',
+          mascotId: row.mascot_id || '',
+          mascotName: row.mascot_name || '',
+          mascotEmoji: row.mascot_emoji || '',
           status: row.payment_status,
           eligibleToWin: row.payment_status === 'pagado',
           sellerName: row.seller_name,
@@ -367,11 +373,53 @@ export default {
       const id = String(b.id || '').slice(0, 32);
       const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
       const buyerName = String(b.buyerName || '').trim().slice(0, 120);
-      const quantity = Math.max(1, Math.min(200, Number(b.quantity) || 1));
+      const quantity = Math.max(1, Math.min(100, Math.floor(Number(b.quantity) || 1)));
+      const bonusQty = Math.max(0, Math.min(35, Math.floor(Number(b.bonusQty) || 0)));
       const amount = Math.max(0, Number(b.amount) || 0);
       const channel = b.channel === 'fisico' ? 'fisico' : 'virtual';
       const status = ['reservado', 'pagado'].includes(b.status) ? b.status : 'reservado';
+      const externalTxRef = String(b.externalTxRef || '').trim().toUpperCase().slice(0, 80);
       if (!id || !buyerName) return json({ ok: false, error: 'Datos de venta incompletos.' }, 422, cors);
+
+      // Validación autoritativa de precio unitario y cupo máximo de sala en D1
+      const roomRow = await env.DB.prepare(
+        `SELECT card_price, max_total_cards FROM rooms WHERE code = ?1`
+      ).bind(roomCode).first();
+      const unitPrice = roomRow && Number(roomRow.card_price) > 0 ? Number(roomRow.card_price) : 1.0;
+      const minExpectedAmount = Number((quantity * unitPrice).toFixed(2));
+      if (amount + 0.001 < minExpectedAmount) {
+        return json({
+          ok: false,
+          error: `Monto inválido: ${quantity} tabla(s) oficial(es) requieren al menos $${minExpectedAmount.toFixed(2)}.`,
+        }, 422, cors);
+      }
+      if (roomRow && Number(roomRow.max_total_cards) > 0) {
+        const capRow = await env.DB.prepare(
+          `SELECT COALESCE(SUM(CASE WHEN official_qty > 0 THEN official_qty ELSE quantity END), 0) AS used
+           FROM sales WHERE room_code = ?1 AND payment_status != 'anulado'`
+        ).bind(roomCode).first();
+        const usedCards = Number(capRow?.used) || 0;
+        const maxTotal = Number(roomRow.max_total_cards);
+        if (usedCards + quantity > maxTotal) {
+          return json({
+            ok: false,
+            error: `Cupo máximo alcanzado: quedan ${Math.max(0, maxTotal - usedCards)} tabla(s) disponible(s) de ${maxTotal}.`,
+          }, 409, cors);
+        }
+      }
+
+      // Control anti-fraude: bloquear comprobante bancario duplicado en la misma sala
+      if (externalTxRef) {
+        const dupRef = await env.DB.prepare(
+          `SELECT id FROM sales WHERE room_code = ?1 AND payment_status != 'anulado' AND UPPER(external_tx_ref) = ?2`
+        ).bind(roomCode, externalTxRef).first();
+        if (dupRef) {
+          return json({
+            ok: false,
+            error: `Comprobante duplicado: "${externalTxRef}" ya está registrado en la venta ${dupRef.id}.`,
+          }, 409, cors);
+        }
+      }
 
       // Cálculo autoritativo de comisión desde tabla sellers en servidor
       const sellerId = String(b.sellerId || '').trim().slice(0, 32);
@@ -393,21 +441,37 @@ export default {
 
       await env.DB.prepare(
         `INSERT INTO sales (id, room_code, buyer_name, buyer_phone_masked, course, seller_id, seller_name, channel,
-                            quantity, amount, commission_pct, commission_amount, net_amount, payment_method, payment_status, lopdp_consent, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 1, ?16)`
+                            quantity, official_qty, bonus_qty, amount, commission_pct, commission_amount, net_amount,
+                            payment_method, payment_status, lopdp_consent, external_tx_ref, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 1, ?18, ?19)`
       )
-        .bind(id, roomCode, buyerName, maskPhone(b.buyerPhone), String(b.course || '').slice(0, 60), sellerId, sellerName, channel, quantity, amount, commPct, commAmount, netAmount, String(b.paymentMethod || 'Transferencia').slice(0, 40), status, now)
+        .bind(id, roomCode, buyerName, maskPhone(b.buyerPhone), String(b.course || '').slice(0, 60), sellerId, sellerName, channel, quantity, quantity, bonusQty, amount, commPct, commAmount, netAmount, String(b.paymentMethod || 'Transferencia').slice(0, 40), status, externalTxRef, now)
         .run();
 
-      // Insertar cartones asociados si se envían
+      // Insertar cartones asociados (tope estricto: oficiales + bonus)
       if (Array.isArray(b.cards)) {
-        for (const c of b.cards.slice(0, 200)) {
+        const maxInsert = Math.min(135, quantity + bonusQty);
+        for (const c of b.cards.slice(0, maxInsert)) {
           if (!c?.code || !c?.signature) continue;
+          const cardType = c.cardType === 'bonus' ? 'bonus' : 'oficial';
           await env.DB.prepare(
-            `INSERT OR IGNORE INTO cards (code, sale_id, room_code, variant, seed, free_center, signature, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+            `INSERT OR IGNORE INTO cards (code, sale_id, room_code, variant, seed, free_center, card_type, mascot_id, mascot_name, mascot_emoji, signature, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
           )
-            .bind(String(c.code).toUpperCase().slice(0, 24), id, roomCode, c.variant === '90' ? '90' : '75', Number(c.seed) || 0, c.freeCenter === false ? 0 : 1, String(c.signature).slice(0, 240), now)
+            .bind(
+              String(c.code).toUpperCase().slice(0, 24),
+              id,
+              roomCode,
+              c.variant === '90' ? '90' : '75',
+              Number(c.seed) || 0,
+              c.freeCenter === false ? 0 : 1,
+              cardType,
+              cardType === 'bonus' ? '' : String(c.mascotId || '').slice(0, 24),
+              cardType === 'bonus' ? '' : String(c.mascotName || '').slice(0, 40),
+              cardType === 'bonus' ? '' : String(c.mascotEmoji || '').slice(0, 12),
+              String(c.signature).slice(0, 240),
+              now
+            )
             .run();
         }
       }

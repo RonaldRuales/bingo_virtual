@@ -170,6 +170,12 @@ export function syncSellerCommissionToCloud(cloudConfig, sellerId, commissionPct
 }
 
 export function syncSaleToCloud(cloudConfig, sale) {
+  const officialCount = typeof sale.officialQty === 'number'
+    ? sale.officialQty
+    : (sale.cards || []).filter((c) => c.cardType !== 'bonus').length || 1;
+  const bonusCount = typeof sale.bonusQty === 'number'
+    ? sale.bonusQty
+    : (sale.cards || []).filter((c) => c.cardType === 'bonus').length;
   return postCloudJson(cloudConfig, '/api/sales', {
     id: sale.id,
     roomCode: cloudConfig?.roomCode || 'LASALLE-01',
@@ -179,16 +185,22 @@ export function syncSaleToCloud(cloudConfig, sale) {
     sellerId: sale.sellerId || '',
     sellerName: sale.sellerName || 'Venta directa (Comité)',
     channel: sale.channel || 'virtual',
-    quantity: sale.cards?.length || 1,
+    quantity: officialCount,
+    bonusQty: bonusCount,
     amount: sale.amount,
     status: sale.status,
     paymentMethod: sale.paymentMethod,
+    externalTxRef: sale.externalTxRef || '',
     cards: (sale.cards || []).map((c) => ({
       code: c.code,
       variant: c.variant,
       seed: c.seed,
       freeCenter: c.freeCenter,
       signature: c.signature,
+      cardType: c.cardType === 'bonus' ? 'bonus' : 'oficial',
+      mascotId: c.mascot?.id || '',
+      mascotName: c.mascot?.name || '',
+      mascotEmoji: c.mascot?.emoji || '',
     })),
   });
 }

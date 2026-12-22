@@ -265,6 +265,53 @@ export function renderSellersView({ state, actions, runtime }) {
         )
   );
 
+  // --- Modal para recarga prepagada opcional ("Recargas" locales aliados) ---
+  const openPrepaidDialog = (seller) => {
+    const amtInput = h('input', {
+      id: 'prepaid-amount-input',
+      className: 'input',
+      type: 'number',
+      min: '1',
+      max: '5000',
+      step: '0.50',
+      value: '20',
+    });
+    const refInput = h('input', {
+      id: 'prepaid-ref-input',
+      className: 'input',
+      type: 'text',
+      placeholder: 'Ej: Depósito / Efectivo recibo #12',
+    });
+    openAppDialog({
+      title: `Acreditar recarga prepagada — ${seller.name}`,
+      bodyNodes: [
+        h('div', { className: 'notice' }, `Saldo prepagado actual: ${formatMoney(Number(seller.prepaidBalance) || 0, symbol)}. Al registrar ventas con este local, se descuenta automáticamente el valor neto tras comisión.`),
+        h('div', { className: 'field' }, h('label', { for: 'prepaid-amount-input' }, 'Monto de recarga (USD) *'), amtInput),
+        h('div', { className: 'field' }, h('label', { for: 'prepaid-ref-input' }, 'N.º comprobante o recibo'), refInput),
+      ],
+      footerButtons: [
+        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-success',
+            onClick: () => {
+              const val = Number(amtInput.value) || 0;
+              if (val <= 0) {
+                showToast('Ingresa un monto mayor a cero.', 'warning');
+                return;
+              }
+              document.getElementById('app-dialog').close();
+              actions.creditSellerPrepaid(seller.id, val, refInput.value.trim());
+            },
+          },
+          'Acreditar recarga'
+        ),
+      ],
+    });
+  };
+
   // --- Modal para ajustar % de comisión ---
   const openCommissionDialog = (seller) => {
     const pctInput = h('input', {
@@ -352,7 +399,10 @@ export function renderSellersView({ state, actions, runtime }) {
                   {},
                   h('td', {},
                     h('strong', {}, s.name),
-                    h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, `${s.id}${s.course ? ` • ${s.course}` : ''} • ${maskPhone(s.phone)}`)
+                    h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, `${s.id}${s.course ? ` • ${s.course}` : ''} • ${maskPhone(s.phone)}`),
+                    Number(s.prepaidBalance) > 0
+                      ? h('span', { className: 'badge badge-blue', style: 'margin-top:0.2rem;' }, `Prepago: ${formatMoney(s.prepaidBalance, symbol)}`)
+                      : null
                   ),
                   h('td', {}, h('div', {}, s.role), h('span', { className: 'badge badge-neutral' }, s.channel.toUpperCase())),
                   h('td', {},
@@ -374,6 +424,7 @@ export function renderSellersView({ state, actions, runtime }) {
                   h('td', {}, balanceBadge),
                   h('td', {},
                     h('div', { style: 'display:flex;gap:0.35rem;flex-wrap:wrap;' },
+                      h('button', { type: 'button', className: 'btn btn-sm btn-success', onClick: () => openPrepaidDialog(s) }, '+ Recarga'),
                       h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openCommissionDialog(s) }, '% Com.'),
                       h('button', {
                         type: 'button',

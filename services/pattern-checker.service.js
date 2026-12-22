@@ -198,18 +198,21 @@ export function evaluateCardPattern(card, drawnNumbers, patternId, customMatrix 
 /**
  * Busca todos los cartones pagados/activos que ya completaron el patrón o están a 1 número.
  */
-export function scanCardsStatus(sales, drawnNumbers, patternId, customMatrix = null) {
+export function scanCardsStatus(sales, drawnNumbers, patternId, customMatrix = null, bonusAllowedPatterns = null) {
   const winners = [];
   const nearWinners = [];
+  const allowBonus = !Array.isArray(bonusAllowedPatterns) || bonusAllowedPatterns.includes(patternId);
   for (const sale of sales) {
     if (sale.status === 'anulado') continue;
     for (const card of sale.cards || []) {
+      if (card.cardType === 'bonus' && !allowBonus) continue;
       const check = evaluateCardPattern(card, drawnNumbers, patternId, customMatrix);
       const entry = {
         saleId: sale.id,
         buyerName: sale.buyerName,
         paymentStatus: sale.status,
         cardCode: card.code,
+        cardType: card.cardType || 'oficial',
         ...check,
       };
       if (check.isWinner) winners.push(entry);

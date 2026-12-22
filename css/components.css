@@ -483,9 +483,15 @@
   border-radius: 4px;
 }
 
+.bingo-card-code.badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
 .bingo-grid-75 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background: #cbd5e1;
   gap: 1px;
 }
@@ -501,6 +507,7 @@
 
 .bingo-cell {
   aspect-ratio: 1 / 1;
+  min-width: 0;
   background: #ffffff;
   color: #111827;
   border: 0;

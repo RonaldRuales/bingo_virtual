@@ -3,6 +3,18 @@
  */
 import { getBallLetter75 } from '../config/app.config.js';
 
+const URL_ATTRS = new Set(['href', 'src', 'formaction', 'xlink:href']);
+
+function sanitizeUrlValue(raw) {
+  const cleaned = String(raw ?? '').replace(/[\u0000-\u001F\u007F\s]+/g, '');
+  if (!cleaned) return '';
+  const lower = cleaned.toLowerCase();
+  if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:text/html')) {
+    return '#';
+  }
+  return String(raw);
+}
+
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   if (attrs && typeof attrs === 'object') {
@@ -18,6 +30,8 @@ export function h(tag, attrs = {}, ...children) {
         el.addEventListener(key.slice(2).toLowerCase(), value);
       } else if (value === true) {
         el.setAttribute(key, '');
+      } else if (URL_ATTRS.has(key.toLowerCase())) {
+        el.setAttribute(key, sanitizeUrlValue(value));
       } else {
         el.setAttribute(key, String(value));
       }
@@ -58,6 +72,9 @@ export function formatDateTime(isoString) {
 export function showToast(message, type = 'info') {
   const region = document.getElementById('toast-region');
   if (!region) return;
+  while (region.children.length >= 3) {
+    region.firstElementChild.remove();
+  }
   const toast = h('div', { className: `toast is-${type}`, role: 'status' }, message);
   region.appendChild(toast);
   setTimeout(() => {
@@ -350,7 +367,7 @@ export function renderBingoCard({
   const mascotFooter = !isBonus && card.mascot
     ? h('div', { style: 'margin-top:0.45rem;padding-top:0.35rem;border-top:1px dashed var(--color-border);font-size:0.74rem;font-weight:700;color:var(--color-text-muted);text-align:center;' }, `Reintegro: ${card.mascot.emoji} ${card.mascot.name}`)
     : isBonus
-      ? h('div', { style: 'margin-top:0.45rem;padding:0.25rem 0.45rem;border-radius:4px;background:#FEF3C7;color:#92400E;font-size:0.7rem;font-weight:800;text-align:center;border:1px solid #F59E0B;' }, 'TABLA BONUS — SOLO QUINAS (NO PARTICIPA POR $90)')
+      ? h('div', { style: 'margin-top:0.45rem;padding:0.25rem 0.45rem;border-radius:4px;background:#FEF3C7;color:#92400E;font-size:0.7rem;font-weight:800;text-align:center;border:1px solid #F59E0B;' }, 'TABLA BONUS — SOLO QUINAS (NO PARTICIPA POR PREMIO MAYOR)')
       : null;
 
   const header = h(

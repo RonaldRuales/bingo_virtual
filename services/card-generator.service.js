@@ -3,7 +3,7 @@
  * - Bingo 75 bolas (matriz 5x5 columnas B-I-N-G-O, centro libre opcional)
  * - Bingo 90 bolas (matriz 3x9 con 5 números por fila y 15 números por cartón)
  */
-import { getMascotByRotation } from '../data/mascots.js';
+import { getMascotById, getMascotByRotation } from '../data/mascots.js';
 import { createSeededRng, generateCode, generateSeed32 } from './rng.service.js';
 
 function pickUniqueFromRange(rng, min, max, count) {
@@ -144,11 +144,13 @@ export function generateBingoCard({
  * Reconstruye un cartón a partir de un enlace compartido (código + variante + semilla).
  * Permite compartir cartones por WhatsApp con URL compacta y verificable.
  */
-export function reconstructCardFromParams({ code, variant = '75', freeCenter = true, seed }) {
+export function reconstructCardFromParams({ code, variant = '75', freeCenter = true, seed, cardType = 'oficial', mascotId = '' }) {
   const numericSeed = Number(seed);
   if (!Number.isFinite(numericSeed) || numericSeed < 0) return null;
   const is90 = String(variant) === '90';
   const grid = is90 ? buildGrid90FromSeed(numericSeed >>> 0) : buildGrid75FromSeed(numericSeed >>> 0, freeCenter);
+  const isBonus = cardType === 'bonus' || cardType === 'b';
+  const mascot = !isBonus && mascotId ? getMascotById(String(mascotId).trim()) : null;
   return {
     code: String(code || 'BNG-VERIF').toUpperCase().slice(0, 16),
     variant: is90 ? '90' : '75',
@@ -156,5 +158,7 @@ export function reconstructCardFromParams({ code, variant = '75', freeCenter = t
     seed: numericSeed >>> 0,
     grid,
     signature: cardSignature(grid),
+    cardType: isBonus ? 'bonus' : 'oficial',
+    mascot,
   };
 }

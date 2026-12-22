@@ -178,3 +178,23 @@
   - Explica los **8 módulos reales del sistema** en lenguaje sencillo (Inicio, Ventas, Vendedores, Imprimir PDF, Locutor, Jugador, Pantalla TV y Configuración + enlaces por rol).
   - Detalla **18 premios (`$200`) en 2 tandas**, **Mascota de Reintegro rotativa (5%)**, **combos `5+1 / 10+3 / 20+7`**, **tabla completa de referidos, comisiones (`0/10/15%`), beneficios por curso (`10%` sobre meta) y bono `$5`**.
   - Incluye **simulador financiero interactivo** (`100–1.500` tablas con `%` de comisión promedio y equilibrio real), plan de expansión (**Tulcán, Carchi, Tierra/Aire/Redes**), avisos gratis WhatsApp (**LOPDP**), estado honesto de seguridad actual vs. siguiente fase nube y checklist de aprobación 2026–2027.
+
+## [1.14.0] - 2026-12-22
+### Seguridad y Correcciones (Auditoría Playwright QA + 400 Tablas / 8 Locales Carchi)
+- **Prevención de CSV Formula Injection (OWASP):** agregados `sanitizeCsvCell` y `escapeCsvCell` en `services/storage.service.js` y aplicados en `exportSalesCsv`, `exportAuditReportCsv` y `exportPrintBatchCsv` (neutraliza fórmulas `=`, `+`, `-`, `@`, `\t`, `\r` preservando números negativos legítimos).
+- **Sanitización de URLs en `h()` (`js/ui-helpers.js`):** bloqueo defensivo de esquemas peligrosos (`javascript:`, `vbscript:`, `data:text/html`) en `href`, `src`, `formaction` y `xlink:href`.
+- **Integridad de enlaces compartibles y tablas `BONUS`:**
+  - `buildShareableCardUrl`, `buildShareableBundleUrl`, `reconstructCardFromParams` y `hydrateFromUrl` ahora conservan `cardType` (`oficial`/`bonus`) y `mascotId` en el enlace de WhatsApp.
+  - `scanCardsStatus` excluye tablas `BONUS` del radar de ganadores de Locutor en rondas no permitidas; `player.view.js` y `claimBingoFromPlayer` deshabilitan y bloquean reclamos de tablas `BONUS` fuera de quinas.
+  - Etiqueta de pie de tabla `BONUS` generalizada (`NO PARTICIPA POR PREMIO MAYOR`).
+- **Blindaje autoritativo del backend (`backend/cloudflare-worker/src/index.js`, `schema-d1.sql`, `supabase/schema.sql`):**
+  - Corregido `syncSaleToCloud` para enviar `officialQty` (sin sumar `BONUS`), `bonusQty`, `externalTxRef` y datos de `cardType`/`mascot`.
+  - Validación en servidor de precio mínimo (`amount >= quantity * card_price`, HTTP `422`), cupo máximo `max_total_cards` (HTTP `409`) y comprobante bancario único `external_tx_ref` (HTTP `409`), más tope de cartones por venta.
+  - Alineadas columnas `official_qty`, `bonus_qty`, `card_type`, `mascot_id`, `mascot_name`, `mascot_emoji` y `prepaid_balance` en D1 y Supabase; `/api/rooms/:room/verify/:card` retorna `cardType` y mascota.
+- **Corrección visual en vista compacta (`css/components.css`, `css/layout.css`):** `minmax(0, 1fr)` en `.bingo-grid-75`, `min-width: 0` en `.bingo-cell` y ajuste de `LIBRE` para evitar recorte de la columna `O` en tarjetas compactas (`scrollW === clientW`).
+- **Límite de notificaciones (`showToast`):** máximo 3 avisos simultáneos en pantalla durante ventas rápidas.
+- **Cupo de lote impreso (`registerPrintBatchAsSales`):** contabiliza solo tablas oficiales frente a `maxTotalCards`.
+### Agregado
+- **Comprobante bancario único anti-duplicado (`externalTxRef`)** en Punto de Venta (`js/views/pos.view.js` y `js/main.js`).
+- **Recuperación de tablas (`Recuperar tabla`)** en Vista Jugador por código `LST-XXXXXX` o últimos 4 dígitos del teléfono en la sesión local (sin exponer teléfonos).
+- **Recargas prepagadas opcionales (`+ Recarga`)** en **Vendedores** con descuento automático del neto tras comisión y registro en la bitácora de auditoría (`RECARGA_VENDEDOR`, `RECARGA_DESCONTADA`).

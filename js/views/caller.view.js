@@ -33,7 +33,10 @@ export function renderCallerView({ state, actions, runtime }) {
   const policy = config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true };
   const roundWinners = session.winners.filter((w) => Number(w.roundIndex) === roundIndex);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
-  const scan = scanCardsStatus(sales, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix);
+  const bonusAllowed = Array.isArray(config.game.bonusAllowedPatterns)
+    ? config.game.bonusAllowedPatterns
+    : ['quina-linea', 'linea-90'];
+  const scan = scanCardsStatus(sales, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix, bonusAllowed);
 
   const isRoundLocked = policy.mode === 'unico' && roundWinners.length >= 1;
   const isPuestosFull = policy.mode === 'puestos' && roundWinners.length >= (Number(policy.maxWinnersPerRound) || 3);

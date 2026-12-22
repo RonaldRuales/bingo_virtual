@@ -57,6 +57,13 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
     h('option', { value: 'Nuvei' }, 'Nuvei'),
     h('option', { value: 'Otro' }, 'Otro canal')
   );
+  const txRefInput = h('input', {
+    id: 'pos-tx-ref',
+    className: 'input',
+    type: 'text',
+    placeholder: 'Ej: TRF-0048291 (opcional)',
+    maxLength: 60,
+  });
 
   const consentCheck = h('input', { id: 'pos-lopdp-consent', type: 'checkbox', checked: true, required: true });
   const priceSummary = h('div', { className: 'notice is-success', role: 'status', 'aria-live': 'polite' });
@@ -135,6 +142,7 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
       commissionAmount: commAmount,
       status: statusSelect.value,
       paymentMethod: methodSelect.value,
+      externalTxRef: txRefInput.value.trim(),
     });
   };
 
@@ -166,7 +174,8 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
         h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
         h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect),
         h('div', { className: 'field' }, h('label', { for: 'pos-seller' }, 'Responsable / Vendedor'), sellerSelect, h('small', {}, 'Control de arqueo en la pestaña Vendedores.')),
-        h('div', { className: 'field' }, h('label', { for: 'pos-channel' }, 'Canal de venta'), channelSelect)
+        h('div', { className: 'field' }, h('label', { for: 'pos-channel' }, 'Canal de venta'), channelSelect),
+        h('div', { className: 'field' }, h('label', { for: 'pos-tx-ref' }, 'N.º comprobante (anti-duplicado)'), txRefInput, h('small', {}, 'Bloquea si ya fue usado en otra venta activa.'))
       ),
       h(
         'label',
@@ -368,7 +377,7 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
                       );
                     })()
                   ),
-                  h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.paymentMethod)),
+                  h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, `${sale.paymentMethod}${sale.externalTxRef ? ` • Ref: ${sale.externalTxRef}` : ''}`)),
                   h('td', {}, h('span', { className: `badge ${badgeClass}` }, sale.status.toUpperCase())),
                   h(
                     'td',

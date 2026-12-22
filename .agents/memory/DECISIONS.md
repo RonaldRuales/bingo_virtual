@@ -66,3 +66,14 @@
   2. Asignar las **20 mascotas de reintegro** mediante rotación determinista (`índice % 20`) — nunca azar ciego — y otorgar el reintegro como tabla `BONUS` del próximo viernes o crédito `$1` (`$0` salida de efectivo).
   3. Enmascarar nombres (`maskPublicName`: `"María P."`) en todos los avisos grupales de WhatsApp y enviar notificaciones individuales privadas vía `wa.me` (`$0/mes`).
 - **Consecuencias:** Cero publicidad engañosa, riesgo financiero de reintegro controlado al 5% sin efectivo, cumplimiento LOPDP Ecuador y mayor retención semanal.
+
+## ADR-009: Hardening OWASP/ISO 27001, Recargas Prepagadas y Recuperación de Tablas
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** La auditoría de seguridad con Playwright (400 tablas oficiales + 8 locales QA de Carchi) y la revisión del backend detectaron riesgos de *CSV Formula Injection*, falta de validación autoritativa de precio/cupo/comprobante único en `POST /api/sales`, pérdida de metadatos `BONUS`/mascota en enlaces `?tablas=` y necesidad de recargas prepagadas y recuperación rápida de tabla.
+- **Decisión:**
+  1. Neutralizar fórmulas de hoja de cálculo (`sanitizeCsvCell` / `escapeCsvCell`) en todas las exportaciones CSV y bloquear esquemas peligrosos (`javascript:`, `vbscript:`, `data:text/html`) en `h()`.
+  2. Validar en `POST /api/sales` precio unitario mínimo (`422`), cupo `max_total_cards` (`409`) y unicidad de comprobante bancario `external_tx_ref` (`409`), además de alinear D1 y Supabase con `official_qty`, `bonus_qty`, `card_type`, `mascot_*` y `prepaid_balance`.
+  3. Preservar `cardType` y `mascotId` en URLs compartibles (`buildShareableBundleUrl` / `buildShareableCardUrl`) y bloquear `BONUS` fuera de quinas tanto en radar de Locutor como en vista Jugador.
+  4. Mantener los datos de prueba (8 vendedores Carchi, 400 ventas) estrictamente aislados en pruebas Playwright efímeras, respetando la Regla 01 (cero datos ficticios en producción).
+- **Consecuencias:** Sistema validado con Playwright (0 errores, 0 hallazgos), resistente a manipulación de precios/comprobantes/CSV/XSS y listo para despliegue real en Cloudflare en cuanto el usuario cargue su cuenta y secretos.

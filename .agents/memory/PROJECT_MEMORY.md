@@ -3,7 +3,7 @@
 ## Estado Verificado
 - **Fecha de creación:** 2026-12-21
 - **Ubicación:** `C:\Users\Ronald\Downloads\proyectos_ia\bingo-virtual`
-- **Entorno local detectado:** Windows PowerShell 5.1, `git 2.56.1.windows.1`. Node.js/npm y Python no están instalados en el PATH del sistema.
+- **Entorno local detectado:** Windows PowerShell 5.1, `git 2.56.1.windows.1`, **Node.js LTS `v26.15.1`**, **`uv`/`uvx` `0.14.0`**, **Google Chrome** instalado (pruebas reales Playwright QA ejecutadas desde carpeta aislada fuera del repo).
 - **Imágenes originales generadas en `assets/images/`:**
   - `hero-bingo.jpg` (632.6 KB)
   - `patrones-bingo.jpg` (414.9 KB)
@@ -108,3 +108,9 @@
 
 ## Actualización 2026-12-22 (v1.13.1 — Presentación Completa al Comité de Padres)
 - Creada [presentacion-completa-comite-lasalle.html](../../docs/presentacion-completa-comite-lasalle.html) (10 diapositivas, separada del resumen ejecutivo de 7 diapositivas) detallando los 8 módulos reales del sistema, 18 premios, combos `5+1/10+3/20+7`, Mascota rotativa (5%), **tabla completa de referidos/comisiones/beneficios por curso**, simulador de ganancias con `%` de comisión, expansión Tulcán/Carchi, avisos gratis WA (LOPDP) y seguridad actual vs. hoja de ruta nube.
+
+## Actualización 2026-12-22 (v1.14.0 — Auditoría Playwright QA, Hardening ISO/OWASP, Recargas y Recuperación)
+- **Pruebas reales Playwright (Chrome headless, datos efímeros solo QA — cero datos falsos en producción):** 8 vendedores/locales de Carchi (`0/10/15%`), **400 tablas oficiales + 115 BONUS = 515 cartones**, 0 errores de consola/HTTP, 0 códigos/firmas duplicados, rotación exacta **20/20 mascotas** (20 tablas c/u), **18 premios = `$200.00`**, bloqueo `BONUS` en Mayor `$90`, avisos WA sin teléfonos (LOPDP), recuperación por últimos 4 dígitos, recarga prepagada y `playerBundleCards = 4`.
+- **Prueba real de API Cloudflare Worker (`src/index.js`):** `GET /api/sales` sin llave `401`, precio manipulado (`10 × $0.01`) `422`, venta combo válida `201`, comprobante duplicado `409`, exceso de cupo `max_total_cards` `409`, `seller` intentando `reset` `401`.
+- **Vulnerabilidades y fallos corregidos:** CSV Formula Injection (`sanitizeCsvCell`), sanitización URL en `h()`, `cardType`/`mascotId` preservados en enlaces `?tablas=` y `?codigo=`, `scanCardsStatus` y vista Jugador bloqueando `BONUS` fuera de quinas, `syncSaleToCloud` enviando `officialQty`, `externalTxRef` único anti-duplicado, recargas prepagadas opcionales (`+ Recarga`), tope de 3 toasts y corrección CSS `minmax(0, 1fr)` en tarjetas compactas.
+- **Pendiente externo:** desplegar Cloudflare Worker + D1 con cuenta del usuario (reemplazar `database_id` en `wrangler.toml`, configurar `ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`, `ALLOWED_ORIGINS`) y activar credenciales reales de PayPhone/Nuvei.

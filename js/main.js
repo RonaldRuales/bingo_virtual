@@ -13,7 +13,7 @@ import {
 import { dispatchOperationalNotification } from '../services/notification.service.js';
 import { evaluateCardPattern } from '../services/pattern-checker.service.js';
 import { generateCode, secureShuffle } from '../services/rng.service.js';
-import { appendAudit, loadState, saveState, subscribeUpdates } from '../services/storage.service.js';
+import { appendAudit, escapeCsvCell, loadState, saveState, subscribeUpdates } from '../services/storage.service.js';
 import { playBingoFanfare, playDrawSound, speakAnnouncement, speakBall } from '../services/voice.service.js';
 import { clearEl, h, showToast } from './ui-helpers.js';
 import { renderCallerView } from './views/caller.view.js';
@@ -164,7 +164,17 @@ const actions = {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   },
 
-  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod }) {
+  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod, externalTxRef = '' }) {
+    const cleanRef = String(externalTxRef || '').trim().toUpperCase();
+    if (cleanRef) {
+      const dupRefSale = state.sales.find(
+        (s) => s.status !== 'anulado' && s.externalTxRef && String(s.externalTxRef).trim().toUpperCase() === cleanRef
+      );
+      if (dupRefSale) {
+        showToast(`Alerta anti-fraude: el comprobante "${cleanRef}" ya fue registrado en la venta ${dupRefSale.id}.`, 'danger');
+        return;
+      }
+    }
     const existingCodes = new Set();
     const existingSigs = new Set();
     let totalActiveCards = 0;
@@ -237,8 +247,18 @@ const actions = {
       netAmount: netAmt,
       status,
       paymentMethod,
+      externalTxRef: cleanRef,
       cards,
     };
+
+    // Si el vendedor tiene saldo prepagado ("Recargas") activo, descontar el neto tras comisión
+    if (sellerId) {
+      const sellerObj = (state.sellers || []).find((x) => x.id === sellerId);
+      if (sellerObj && typeof sellerObj.prepaidBalance === 'number' && sellerObj.prepaidBalance > 0) {
+        sellerObj.prepaidBalance = Number(Math.max(0, sellerObj.prepaidBalance - netAmt).toFixed(2));
+        appendAudit(state, 'RECARGA_DESCONTADA', `${sellerObj.id} — ${sellerObj.name}: -${state.config.brand.currencySymbol}${netAmt.toFixed(2)} (saldo ${state.config.brand.currencySymbol}${sellerObj.prepaidBalance.toFixed(2)})`);
+      }
+    }
 
     state.sales.unshift(sale);
     const commLog = pct > 0 ? `, com ${pct}% ${state.config.brand.currencySymbol}${commAmt.toFixed(2)}` : '';
@@ -308,6 +328,16 @@ const actions = {
     showToast(`Comisión de ${seller.name} actualizada a ${comm}%.`, 'success');
   },
 
+  creditSellerPrepaid(sellerId, amount, reference = '') {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    const val = Number(amount) || 0;
+    if (!seller || val <= 0) return;
+    seller.prepaidBalance = Number(((Number(seller.prepaidBalance) || 0) + val).toFixed(2));
+    appendAudit(state, 'RECARGA_VENDEDOR', `${seller.id} — ${seller.name}: +${state.config.brand.currencySymbol}${val.toFixed(2)}${reference ? ` (ref: ${reference})` : ''} • saldo ${state.config.brand.currencySymbol}${seller.prepaidBalance.toFixed(2)}`);
+    persistAndRender();
+    showToast(`Recarga acreditada a ${seller.name}. Saldo: ${state.config.brand.currencySymbol}${seller.prepaidBalance.toFixed(2)}.`, 'success');
+  },
+
   toggleSellerStatus(sellerId) {
     const seller = (state.sellers || []).find((s) => s.id === sellerId);
     if (!seller) return;
@@ -345,19 +375,19 @@ const actions = {
 
   exportAuditReportCsv() {
     const sym = state.config.brand.currencySymbol || '$';
-    const headers = ['ID Vendedor', 'Nombre', 'Rol', 'Canal', 'Curso / Sector', 'Cupo', 'Comision %', 'Pagadas', 'Reservadas', 'Anuladas', 'Bruto Vendido', 'Comision USD', 'Neto Esperado', 'Entregado', 'Saldo'];
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['ID Vendedor', 'Nombre', 'Rol', 'Canal', 'Curso / Sector', 'Cupo', 'Comision %', 'Prepago USD', 'Pagadas', 'Reservadas', 'Anuladas', 'Bruto Vendido', 'Comision USD', 'Neto Esperado', 'Entregado', 'Saldo'];
     const rows = (state.sellers || []).map((s) => {
       const sum = computeSellerSummary(s, state.sales, state.settlements || []);
       return [
         s.id, s.name, s.role, s.channel, s.course, s.quota, `${sum.commissionPct}%`,
+        `${sym}${(Number(s.prepaidBalance) || 0).toFixed(2)}`,
         sum.paidCards, sum.reservedCards, sum.cancelledCards,
         `${sym}${sum.grossAmount.toFixed(2)}`, `${sym}${sum.commissionAmount.toFixed(2)}`,
         `${sym}${sum.expectedAmount.toFixed(2)}`, `${sym}${sum.deliveredAmount.toFixed(2)}`,
         `${sym}${sum.balance.toFixed(2)}`,
-      ].map(esc).join(',');
+      ].map(escapeCsvCell).join(',');
     });
-    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -703,6 +733,7 @@ const actions = {
   loadPlayerCardByCode(code) {
     const clean = code.toUpperCase();
     for (const s of state.sales) {
+      if (s.status === 'anulado') continue;
       const found = (s.cards || []).find((c) => c.code.toUpperCase() === clean);
       if (found) {
         if (!state.playerCards.some((x) => x.code === found.code)) {
@@ -714,6 +745,40 @@ const actions = {
       }
     }
     showToast(`No se encontró el cartón ${clean} en esta sesión local. Usa el enlace completo recibido por WhatsApp.`, 'warning');
+  },
+
+  recoverPlayerCards(query) {
+    const raw = String(query || '').trim();
+    if (raw.length < 3) {
+      showToast('Escribe tu código LST-XXXXXX o los últimos 4 dígitos de tu celular.', 'warning');
+      return;
+    }
+    const qUpper = raw.toUpperCase();
+    const digits = raw.replace(/\D/g, '');
+    const isPhoneSuffix = digits.length >= 4 && digits.length === raw.replace(/[\s\-()]/g, '').length;
+    let recovered = 0;
+
+    for (const s of state.sales) {
+      if (s.status === 'anulado') continue;
+      const phoneDigits = String(s.buyerPhone || '').replace(/\D/g, '');
+      const matchPhone = isPhoneSuffix && phoneDigits.length >= 4 && phoneDigits.endsWith(digits.slice(-4));
+      const matchCode = (s.cards || []).some((c) => c.code.toUpperCase() === qUpper);
+      if (matchCode || matchPhone) {
+        for (const c of s.cards || []) {
+          if (!state.playerCards.some((x) => x.code === c.code)) {
+            state.playerCards.push(c);
+            recovered += 1;
+          }
+        }
+      }
+    }
+    if (recovered > 0) {
+      if (state.playerCards.length >= 4) runtime.playerCompactMode = true;
+      persistAndRender();
+      showToast(`Se recuperaron ${recovered} tabla(s) activa(s) en tu pantalla.`, 'success');
+    } else {
+      showToast('No encontramos tablas activas con ese dato en esta sesión local. Solicita tu enlace de respaldo al Comité o tu vendedor.', 'warning');
+    }
   },
 
   addDemoPracticeCard() {
@@ -819,6 +884,13 @@ const actions = {
   },
 
   claimBingoFromPlayer(card) {
+    const bonusAllowed = Array.isArray(state.config.game.bonusAllowedPatterns)
+      ? state.config.game.bonusAllowedPatterns
+      : ['quina-linea', 'linea-90'];
+    if (card?.cardType === 'bonus' && !bonusAllowed.includes(state.config.game.activePatternId)) {
+      showToast('Esta tabla BONUS participa únicamente en rondas de Quinas.', 'warning');
+      return;
+    }
     const res = evaluateCardPattern(card, state.session.drawnNumbers, state.config.game.activePatternId, state.config.game.customPatternMatrix);
     if (!res.isWinner) return;
     playBingoFanfare();
@@ -896,7 +968,9 @@ const actions = {
 
   registerPrintBatchAsSales() {
     if (runtime.printBatch.length === 0) return;
-    const activeCount = state.sales.filter((s) => s.status !== 'anulado').reduce((sum, s) => sum + (s.cards?.length || 0), 0);
+    const activeCount = state.sales
+      .filter((s) => s.status !== 'anulado')
+      .reduce((sum, s) => sum + (s.cards || []).filter((c) => c.cardType !== 'bonus').length, 0);
     const maxTotal = Number(state.config.game.maxTotalCards) || 0;
     if (maxTotal > 0 && activeCount + runtime.printBatch.length > maxTotal) {
       showToast(`El lote excede el cupo máximo de ${maxTotal} tablas (disponibles: ${Math.max(0, maxTotal - activeCount)}).`, 'warning');
@@ -928,17 +1002,17 @@ const actions = {
   },
 
   exportPrintBatchCsv(cards) {
-    const headers = ['N', 'Codigo', 'Variante', 'Semilla', 'Curso/Lote', 'Comprador'];
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['N', 'Codigo', 'Tipo', 'Variante', 'Semilla', 'Curso/Lote', 'Comprador'];
     const rows = cards.map((c, idx) => [
       idx + 1,
       c.code,
+      c.cardType === 'bonus' ? 'BONUS' : 'OFICIAL',
       c.variant,
       c.seed,
       c.course || runtime.printConfig.courseTag || '',
       c.buyerName || '',
-    ].map(esc).join(','));
-    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    ].map(escapeCsvCell).join(','));
+    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1073,13 +1147,15 @@ function hydrateFromUrl() {
     const entries = bundleParam.split(',').slice(0, 30);
     let loadedCount = 0;
     for (const raw of entries) {
-      const [bCode, bVar, bLibre, bSeed] = raw.split('~');
+      const [bCode, bVar, bLibre, bSeed, bType, bMascot] = raw.split('~');
       if (!bCode || !bSeed) continue;
       const reconstructed = reconstructCardFromParams({
         code: bCode,
         variant: bVar || state.config.game.variant,
         freeCenter: bLibre !== '0',
         seed: bSeed,
+        cardType: bType === 'b' ? 'bonus' : 'oficial',
+        mascotId: bMascot || '',
       });
       if (reconstructed && !state.playerCards.some((c) => c.code === reconstructed.code)) {
         state.playerCards.push(reconstructed);
@@ -1100,6 +1176,8 @@ function hydrateFromUrl() {
       variant: params.get('var') || state.config.game.variant,
       freeCenter: params.get('libre') !== '0',
       seed,
+      cardType: params.get('tipo') === 'b' ? 'bonus' : 'oficial',
+      mascotId: params.get('masc') || '',
     });
     if (reconstructed && !state.playerCards.some((c) => c.code === reconstructed.code)) {
       state.playerCards.unshift(reconstructed);

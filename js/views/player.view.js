@@ -7,6 +7,10 @@ export function renderPlayerView({ state, actions, runtime }) {
   const { config, session, playerCards } = state;
   const maxBalls = config.game.variant === '90' ? 90 : 75;
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
+  const bonusAllowed = Array.isArray(config.game.bonusAllowedPatterns)
+    ? config.game.bonusAllowedPatterns
+    : ['quina-linea', 'linea-90'];
+  const isBonusAllowedNow = bonusAllowed.includes(activePattern.id);
 
   // Combinar bolillas oficiales (si vienen de la sala) + bolillas anotadas por el propio jugador (para TikTok/FB Live)
   const localBalls = runtime.playerLocalBalls || [];
@@ -17,15 +21,19 @@ export function renderPlayerView({ state, actions, runtime }) {
     id: 'player-lookup-code',
     className: 'input',
     type: 'text',
-    placeholder: 'Código de tu tabla (ej: LST-XXXXXX)',
-    style: 'max-width:250px;',
+    placeholder: 'Código LST-XXXXXX o últ. 4 dígitos cel.',
+    style: 'max-width:320px;min-width:255px;',
   });
 
   const handleLoadCode = (evt) => {
     evt.preventDefault();
-    const code = codeLookup.value.trim().toUpperCase();
-    if (!code) return;
-    actions.loadPlayerCardByCode(code);
+    const raw = codeLookup.value.trim();
+    if (!raw) return;
+    if (/^[A-Za-z]{2,5}-/.test(raw)) {
+      actions.loadPlayerCardByCode(raw.toUpperCase());
+    } else {
+      actions.recoverPlayerCards(raw);
+    }
     codeLookup.value = '';
   };
 
@@ -95,9 +103,9 @@ export function renderPlayerView({ state, actions, runtime }) {
       h(
         'form',
         { onSubmit: handleLoadCode, style: 'display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;' },
-        h('label', { for: 'player-lookup-code', className: 'sr-only' }, 'Buscar tabla por código'),
+        h('label', { for: 'player-lookup-code', className: 'sr-only' }, 'Buscar o recuperar tabla por código o últimos 4 dígitos del teléfono'),
         codeLookup,
-        h('button', { type: 'submit', className: 'btn btn-blue-2d btn-sm' }, 'Cargar tabla'),
+        h('button', { type: 'submit', className: 'btn btn-blue-2d btn-sm' }, 'Recuperar tabla'),
         h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.addDemoPracticeCard() }, '+ Tabla de práctica')
       ),
       h(
@@ -240,7 +248,12 @@ export function renderPlayerView({ state, actions, runtime }) {
           'section',
           { className: `cards-gallery ${runtime.playerCompactMode ? 'is-compact' : ''}`, 'aria-label': 'Tablas activas del jugador' },
           sorted.map(({ card, effectiveMarks, evalRes }) => {
+            const blockedBonus = card.cardType === 'bonus' && !isBonusAllowedNow;
             const handleClaim = () => {
+              if (blockedBonus) {
+                showToast(`La tabla ${card.code} es BONUS (SOLO QUINAS) y no participa en ${activePattern.name}.`, 'warning');
+                return;
+              }
               if (evalRes.isWinner) {
                 actions.claimBingoFromPlayer(card);
                 openAppDialog({
@@ -258,25 +271,27 @@ export function renderPlayerView({ state, actions, runtime }) {
               'div',
               {
                 className: 'card',
-                style: `display:flex;flex-direction:column;gap:0.6rem;align-items:center;width:100%;max-width:${runtime.playerCompactMode ? '300px' : '420px'};padding:${runtime.playerCompactMode ? '0.6rem' : '1rem'};${evalRes.isWinner ? 'border:2.5px solid #047857;' : evalRes.missing === 1 ? 'border:2px solid #d97706;' : ''}`,
+                style: `display:flex;flex-direction:column;gap:0.6rem;align-items:center;width:100%;max-width:${runtime.playerCompactMode ? '300px' : '420px'};padding:${runtime.playerCompactMode ? '0.6rem' : '1rem'};${!blockedBonus && evalRes.isWinner ? 'border:2.5px solid #047857;' : !blockedBonus && evalRes.missing === 1 ? 'border:2px solid #d97706;' : ''}`,
               },
               renderBingoCard({
                 card,
                 brand: config.brand,
                 markedSet: effectiveMarks,
-                winningCells: evalRes.isWinner ? evalRes.winningCells : [],
+                winningCells: !blockedBonus && evalRes.isWinner ? evalRes.winningCells : [],
                 interactive: true,
                 onToggleCell: (num) => actions.togglePlayerMark(card.code, num),
               }),
               h(
                 'div',
                 { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;justify-content:center;width:100%;' },
-                evalRes.isWinner
-                  ? h('span', { className: 'badge badge-success' }, '¡BINGO!')
-                  : evalRes.missing === 1
-                    ? h('span', { className: 'badge badge-warning' }, '¡Te falta 1!')
-                    : h('span', { className: 'badge badge-neutral' }, `${evalRes.matched}/${evalRes.required}`),
-                h('button', { type: 'button', className: 'btn btn-primary btn-sm', onClick: handleClaim }, '¡BINGO!'),
+                blockedBonus
+                  ? h('span', { className: 'badge badge-warning' }, 'BONUS: Solo Quinas')
+                  : evalRes.isWinner
+                    ? h('span', { className: 'badge badge-success' }, '¡BINGO!')
+                    : evalRes.missing === 1
+                      ? h('span', { className: 'badge badge-warning' }, '¡Te falta 1!')
+                      : h('span', { className: 'badge badge-neutral' }, `${evalRes.matched}/${evalRes.required}`),
+                h('button', { type: 'button', className: 'btn btn-primary btn-sm', disabled: blockedBonus, onClick: handleClaim }, blockedBonus ? 'Solo Quinas' : '¡BINGO!'),
                 h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.removePlayerCard(card.code) }, 'Quitar')
               )
             );

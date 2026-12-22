@@ -34,20 +34,26 @@ export function buildShareableCardUrl(card, baseUrl = '') {
     libre: card.freeCenter ? '1' : '0',
     sem: String(card.seed),
   });
+  if (card.cardType === 'bonus') params.set('tipo', 'b');
+  if (card.mascot?.id) params.set('masc', card.mascot.id);
   return `${origin}?${params.toString()}`;
 }
 
 /**
  * Construye UN SOLO enlace mágico que abre todas las tablas de una compra
  * (ej. 4 o 10 cartones simultáneos en el celular del jugador).
- * Formato compacto: codigo~variante~libre~semilla separados por coma.
+ * Formato compacto: codigo~variante~libre~semilla~tipo~mascota separados por coma.
  */
 export function buildShareableBundleUrl(cards = [], baseUrl = '') {
   if (!Array.isArray(cards) || cards.length === 0) return '';
   if (cards.length === 1) return buildShareableCardUrl(cards[0], baseUrl);
   const origin = baseUrl || (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
   const packed = cards
-    .map((c) => `${c.code}~${c.variant}~${c.freeCenter ? '1' : '0'}~${c.seed}`)
+    .map((c) => {
+      const t = c.cardType === 'bonus' ? 'b' : 'o';
+      const m = c.cardType === 'bonus' ? '' : (c.mascot?.id || '');
+      return `${c.code}~${c.variant}~${c.freeCenter ? '1' : '0'}~${c.seed}~${t}~${m}`;
+    })
     .join(',');
   const params = new URLSearchParams({
     vista: 'jugador',
