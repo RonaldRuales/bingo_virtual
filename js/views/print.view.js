@@ -71,6 +71,17 @@ export function renderPrintView({ state, actions, runtime }) {
     placeholder: 'Ej: Lote 5.º EGB A (opcional)',
     onInput: (e) => actions.updatePrintConfig({ courseTag: e.target.value }, false),
   });
+  const activeSellers = (state.sellers || []).filter((s) => s.status === 'activo');
+  const printSellerSelect = h(
+    'select',
+    {
+      id: 'print-seller',
+      className: 'select',
+      onChange: (e) => actions.updatePrintConfig({ sellerId: e.target.value }, false),
+    },
+    h('option', { value: '' }, 'Sin asignar (Comité)'),
+    activeSellers.map((s) => h('option', { value: s.id, selected: cfg.sellerId === s.id }, `${s.name} (${s.course || s.role})`))
+  );
   const showBuyerLines = h('input', {
     type: 'checkbox',
     checked: Boolean(cfg.showBuyerLines),
@@ -117,6 +128,9 @@ export function renderPrintView({ state, actions, runtime }) {
         : null,
       cfg.source === 'batch'
         ? h('div', { className: 'field' }, h('label', { for: 'print-course-tag' }, 'Etiqueta de lote / curso'), courseTagInput)
+        : null,
+      cfg.source === 'batch'
+        ? h('div', { className: 'field' }, h('label', { for: 'print-seller' }, 'Responsable del lote impreso'), printSellerSelect)
         : null
     ),
     h(

@@ -35,7 +35,9 @@ export function createInitialState() {
       winners: [], // { roundIndex, patternName, cardCode, buyerName, verifiedAt }
     },
     sales: [], // Ventas reales creadas por el organizador (cero datos inventados)
-    auditLog: [], // Bitácora operativa ISO 9001
+    sellers: [], // Registro de vendedores/responsables físicos y virtuales
+    settlements: [], // Entregas de dinero / arqueos recibidos por Tesorería
+    auditLog: [], // Bitácora operativa inmutable ISO 9001
     playerCards: [], // Cartones cargados en la vista de jugador
   };
 }
@@ -128,7 +130,7 @@ export function exportBackupJson(state) {
 }
 
 export function exportSalesCsv(sales, currencySymbol = '$') {
-  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Codigos'];
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Motivo Anulacion', 'Codigos'];
   const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
   const rows = sales.map((s) => [
     s.id,
@@ -136,10 +138,13 @@ export function exportSalesCsv(sales, currencySymbol = '$') {
     s.buyerName,
     s.course || '',
     s.buyerPhone,
+    s.sellerName || 'Sin asignar',
+    s.channel || 'virtual',
     s.cards.length,
     `${currencySymbol}${Number(s.amount).toFixed(2)}`,
     s.status,
     s.paymentMethod,
+    s.cancelReason || '',
     s.cards.map((c) => c.code).join(' '),
   ].map(escapeCsv).join(','));
 

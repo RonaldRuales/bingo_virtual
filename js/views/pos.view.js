@@ -5,11 +5,12 @@ import { exportSalesCsv } from '../../services/storage.service.js';
 import { formatDateTime, formatMoney, h, openAppDialog, renderBingoCard, showToast } from '../ui-helpers.js';
 
 export function renderPosView({ state, actions }) {
-  const { config, payments, notifications, sales } = state;
+  const { config, payments, notifications, sales, sellers = [] } = state;
   const symbol = config.brand.currencySymbol;
   const payphoneStatus = getPayphoneStatus(payments);
   const nuveiStatus = getNuveiStatus(payments);
   const schedule = getScheduleStatus(config.game.schedule);
+  const activeSellers = sellers.filter((s) => s.status === 'activo');
 
   const activeCardsCount = sales.filter((s) => s.status !== 'anulado').reduce((sum, s) => sum + (s.cards?.length || 0), 0);
   const maxTotalCards = Number(config.game.maxTotalCards) || 0;
@@ -18,6 +19,18 @@ export function renderPosView({ state, actions }) {
   const nameInput = h('input', { id: 'pos-buyer-name', className: 'input', type: 'text', required: true, placeholder: 'Nombre y apellido del comprador' });
   const courseInput = h('input', { id: 'pos-course', className: 'input', type: 'text', placeholder: 'Ej: 5.º EGB A (opcional)' });
   const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
+  const sellerSelect = h(
+    'select',
+    { id: 'pos-seller', className: 'select' },
+    h('option', { value: '' }, 'Venta directa (Comité / Admin)'),
+    activeSellers.map((s) => h('option', { value: s.id }, `${s.name} (${s.course || s.role})`))
+  );
+  const channelSelect = h(
+    'select',
+    { id: 'pos-channel', className: 'select' },
+    h('option', { value: 'virtual' }, 'Virtual (WhatsApp / Digital)'),
+    h('option', { value: 'fisico' }, 'Físico (Papel / Presencial)')
+  );
   const qtyInput = h('input', {
     id: 'pos-qty',
     className: 'input',
@@ -67,10 +80,14 @@ export function renderPosView({ state, actions }) {
       return;
     }
     const calc = calculateSaleTotal(qtyInput.value, config.game);
+    const chosenSeller = sellers.find((s) => s.id === sellerSelect.value);
     actions.createSale({
       buyerName,
       course: courseInput.value.trim(),
       buyerPhone: phoneInput.value.trim(),
+      sellerId: chosenSeller ? chosenSeller.id : '',
+      sellerName: chosenSeller ? chosenSeller.name : 'Venta directa (Comité)',
+      channel: channelSelect.value,
       quantity: calc.quantity,
       amount: calc.total,
       status: statusSelect.value,
@@ -104,7 +121,9 @@ export function renderPosView({ state, actions }) {
         h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el código y enlace de su tabla.')),
         h('div', { className: 'field' }, h('label', { for: 'pos-qty' }, 'Cantidad de cartones'), qtyInput, h('small', {}, config.game.bundlePromo?.enabled ? config.game.bundlePromo.label : `Precio unitario ${formatMoney(config.game.cardPrice, symbol)}`)),
         h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
-        h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect)
+        h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect),
+        h('div', { className: 'field' }, h('label', { for: 'pos-seller' }, 'Responsable / Vendedor'), sellerSelect, h('small', {}, 'Control de arqueo en la pestaña Vendedores.')),
+        h('div', { className: 'field' }, h('label', { for: 'pos-channel' }, 'Canal de venta'), channelSelect)
       ),
       h(
         'label',
@@ -269,6 +288,7 @@ export function renderPosView({ state, actions }) {
                 {},
                 h('th', {}, 'Venta / Fecha'),
                 h('th', {}, 'Jugador'),
+                h('th', {}, 'Responsable'),
                 h('th', {}, 'Cartones'),
                 h('th', {}, 'Monto'),
                 h('th', {}, 'Estado'),
@@ -287,6 +307,7 @@ export function renderPosView({ state, actions }) {
                   {},
                   h('td', {}, h('strong', {}, sale.id), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatDateTime(sale.createdAt))),
                   h('td', {}, h('strong', {}, sale.buyerName), sale.course ? h('div', { style: 'font-size:0.78rem;font-weight:700;color:var(--color-primary);' }, sale.course) : null, sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
+                  h('td', {}, h('div', { style: 'font-size:0.86rem;font-weight:700;' }, sale.sellerName || 'Sin asignar'), h('span', { className: 'badge badge-neutral' }, (sale.channel || 'virtual').toUpperCase())),
                   h('td', {}, `${sale.cards.length} `, h('code', {}, sale.cards.map((c) => c.code).slice(0, 2).join(', ') + (sale.cards.length > 2 ? '…' : ''))),
                   h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.paymentMethod)),
                   h('td', {}, h('span', { className: `badge ${badgeClass}` }, sale.status.toUpperCase())),
@@ -313,7 +334,48 @@ export function renderPosView({ state, actions }) {
                         ? h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'pagado') }, 'Marcar pagado')
                         : null,
                       sale.status !== 'anulado'
-                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'anulado') }, 'Anular')
+                        ? h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'btn btn-sm',
+                              onClick: () => {
+                                const reasonInput = h('input', { id: 'cancel-reason-input', className: 'input', required: true, placeholder: 'Ej: error de digitación / devolución autorizada' });
+                                const authInput = h('input', { id: 'cancel-auth-input', className: 'input', required: true, placeholder: 'Nombre de quien autoriza (ej. Tesorera)' });
+                                openAppDialog({
+                                  title: `Anular venta ${sale.id} (Auditable)`,
+                                  bodyNodes: [
+                                    h('div', { className: 'notice is-warning' }, 'Por control anti-fraude, ninguna venta se borra del historial. Debe registrarse el motivo y quién autoriza la anulación.'),
+                                    h('div', { className: 'field' }, h('label', { for: 'cancel-reason-input' }, 'Motivo de anulación *'), reasonInput),
+                                    h('div', { className: 'field' }, h('label', { for: 'cancel-auth-input' }, 'Autorizado por *'), authInput),
+                                  ],
+                                  footerButtons: [
+                                    h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+                                    h(
+                                      'button',
+                                      {
+                                        type: 'button',
+                                        className: 'btn btn-danger',
+                                        onClick: () => {
+                                          if (!reasonInput.value.trim() || !authInput.value.trim()) {
+                                            showToast('Debes escribir el motivo y quién autoriza.', 'warning');
+                                            return;
+                                          }
+                                          document.getElementById('app-dialog').close();
+                                          actions.updateSaleStatus(sale.id, 'anulado', {
+                                            cancelReason: reasonInput.value.trim(),
+                                            cancelledBy: authInput.value.trim(),
+                                          });
+                                        },
+                                      },
+                                      'Confirmar anulación'
+                                    ),
+                                  ],
+                                });
+                              },
+                            },
+                            'Anular'
+                          )
                         : null
                     )
                   )

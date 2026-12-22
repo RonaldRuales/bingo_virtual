@@ -50,3 +50,8 @@
 ## Actualización 2026-12-21 (v1.5.0 — Generador de Tablas Imprimibles / PDF A4)
 - Nueva vista **Imprimir PDF** con 1/2/4/6/8 tablas por hoja A4, orientación vertical/horizontal, líneas de corte, datos del comprador y pie de sorteo.
 - Lotes 100% únicos verificados contra `existingCodes` y `existingSignatures`, registrables en Ventas para verificación instantánea por código en el Panel de Locutor.
+
+## Actualización 2026-12-21 (v1.6.0 — Control de Vendedores, Arqueo y Auditoría Anti-Fraude)
+- Nueva vista **Vendedores** con registro de responsables físicos/virtuales, conciliación automática de caja (`settlements`), alertas de anulaciones y bitácora filtrable exportable a CSV.
+- Anulaciones con motivo y autorizador obligatorio; cero borrado físico de ventas o entregas.
+- Pendiente para blindaje total multi-usuario en la nube: desplegar backend Cloudflare Workers + D1 con roles autenticados (Administrador / Tesorero / Vendedor) para que la bitácora sea 100% centralizada e inalterable desde el navegador del vendedor.

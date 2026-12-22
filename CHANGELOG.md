@@ -55,3 +55,13 @@
 - Diseño configurable: **1, 2, 4 (2×2), 6 (2×3) u 8 (2×4) tablas por hoja**, orientación **Vertical u Horizontal**, borde punteado de corte, líneas para anotar comprador/curso y pie con valor y horario del sorteo.
 - Garantía de **cero tablas duplicadas** (verificación de código único + firma exacta de sus 25/15 casillas contra las tablas existentes).
 - Opción **Registrar lote en Ventas (para verificar)** que permite validar cualquier tabla impresa desde el Panel de Locutor con solo digitar su código `LST-XXXXXX`, y exportación de códigos a CSV.
+
+## [1.6.0] - 2026-12-21
+### Agregado
+- Nueva pestaña **Vendedores** (`js/views/sellers.view.js`) para control interno y prevención de fraudes:
+  - Registro de responsables (delegados de curso, Comité de Padres, vendedores físicos, virtuales y Tesorería) con canal autorizado, cupo de tablas y teléfonos enmascarados (LOPDP).
+  - Conciliación automática de caja por vendedor: tablas pagadas, reservadas, anuladas, monto esperado, entregado a Tesorería y saldo pendiente/sobrante con alertas de revisión.
+  - Registro de entregas de dinero / arqueos (`settlements`) con medio, comprobante y quién recibe.
+  - **Bitácora de Auditoría** con filtro por acción y exportación CSV para rendición de cuentas.
+- Selector de **Responsable / Vendedor** y **Canal (`fisico`/`virtual`)** en **Ventas** y en **Imprimir PDF**.
+- **Anulación auditable obligatoria**: al anular una venta se exige motivo y quién autoriza; ninguna venta ni entrega se borra del historial.

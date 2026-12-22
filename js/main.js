@@ -12,12 +12,14 @@ import { renderDashboardView } from './views/dashboard.view.js';
 import { renderPlayerView } from './views/player.view.js';
 import { renderPosView } from './views/pos.view.js';
 import { renderPrintView } from './views/print.view.js';
+import { computeSellerSummary, renderSellersView } from './views/sellers.view.js';
 import { renderSettingsView } from './views/settings.view.js';
 import { renderTvView } from './views/tv.view.js';
 
 const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'ventas', label: 'Ventas' },
+  { id: 'vendedores', label: 'Vendedores' },
   { id: 'imprimir', label: 'Imprimir PDF' },
   { id: 'locutor', label: 'Locutor' },
   { id: 'jugador', label: 'Jugador' },
@@ -34,6 +36,7 @@ const runtime = {
   playerAutoMark: true,
   manualMarksByCard: new Map(),
   cloudStatus: { connected: false, mode: 'local', message: 'Modo local activo' },
+  auditFilter: 'todas',
   printBatch: [],
   printConfig: {
     source: 'batch',
@@ -41,6 +44,7 @@ const runtime = {
     orientation: 'portrait',
     quantity: 8,
     courseTag: '',
+    sellerId: '',
     showBuyerLines: true,
     showCutLines: true,
     showEventFooter: true,
@@ -127,7 +131,7 @@ const actions = {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   },
 
-  createSale({ buyerName, buyerPhone, course = '', quantity, amount, status, paymentMethod }) {
+  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, amount, status, paymentMethod }) {
     const existingCodes = new Set();
     const existingSigs = new Set();
     let totalActiveCards = 0;
@@ -164,6 +168,9 @@ const actions = {
       buyerName,
       buyerPhone,
       course: String(course || '').trim(),
+      sellerId: sellerId || '',
+      sellerName: sellerName || 'Venta directa (Comité)',
+      channel: channel === 'fisico' ? 'fisico' : 'virtual',
       amount: Number(amount),
       status,
       paymentMethod,
@@ -171,7 +178,7 @@ const actions = {
     };
 
     state.sales.unshift(sale);
-    appendAudit(state, 'VENTA_CREADA', `${sale.id} (${cards.length} cartón/es, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)})`);
+    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${cards.length} tabla/s, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)})`);
     persistAndRender();
     showToast(`Venta ${sale.id} creada con ${cards.length} cartón(es) único(s).`, 'success');
 
@@ -185,13 +192,91 @@ const actions = {
     }
   },
 
-  updateSaleStatus(saleId, newStatus) {
+  updateSaleStatus(saleId, newStatus, meta = {}) {
     const sale = state.sales.find((s) => s.id === saleId);
     if (!sale) return;
     sale.status = newStatus;
-    appendAudit(state, 'VENTA_ESTADO', `${sale.id} -> ${newStatus}`);
+    if (newStatus === 'anulado') {
+      sale.cancelReason = String(meta.cancelReason || 'Sin motivo').trim();
+      sale.cancelledBy = String(meta.cancelledBy || 'Admin').trim();
+      sale.cancelledAt = new Date().toISOString();
+      appendAudit(state, 'VENTA_ANULADA', `${sale.id} (${sale.sellerName || 'Sin asignar'}) — Motivo: ${sale.cancelReason} • Autorizó: ${sale.cancelledBy}`);
+    } else {
+      appendAudit(state, 'VENTA_ESTADO', `${sale.id} -> ${newStatus}`);
+    }
     persistAndRender();
     showToast(`Venta ${sale.id} actualizada a "${newStatus}".`, 'success');
+  },
+
+  createSeller({ name, role, channel, course, phone, quota }) {
+    if (!Array.isArray(state.sellers)) state.sellers = [];
+    const seller = {
+      id: generateCode('VND', 4),
+      name,
+      role,
+      channel,
+      course,
+      phone,
+      quota,
+      status: 'activo',
+      createdAt: new Date().toISOString(),
+    };
+    state.sellers.unshift(seller);
+    appendAudit(state, 'VENDEDOR_CREADO', `${seller.id} — ${seller.name} (${seller.role}, ${seller.channel}, cupo ${seller.quota})`);
+    persistAndRender();
+    showToast(`Responsable ${seller.name} (${seller.id}) registrado.`, 'success');
+  },
+
+  toggleSellerStatus(sellerId) {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    seller.status = seller.status === 'activo' ? 'suspendido' : 'activo';
+    appendAudit(state, seller.status === 'activo' ? 'VENDEDOR_REACTIVADO' : 'VENDEDOR_SUSPENDIDO', `${seller.id} — ${seller.name}`);
+    persistAndRender();
+    showToast(`Estado de ${seller.name}: ${seller.status}.`, 'info');
+  },
+
+  createSettlement({ sellerId, amount, method, reference, receivedBy }) {
+    if (!Array.isArray(state.settlements)) state.settlements = [];
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    const entry = {
+      id: generateCode('ARQ', 5),
+      sellerId: seller.id,
+      sellerName: seller.name,
+      amount: Number(amount),
+      method,
+      reference,
+      receivedBy,
+      createdAt: new Date().toISOString(),
+    };
+    state.settlements.unshift(entry);
+    appendAudit(state, 'ENTREGA_CAJA', `${entry.id} — ${seller.name} entregó ${state.config.brand.currencySymbol}${entry.amount.toFixed(2)} (${method}${reference ? `, ref: ${reference}` : ''}) a ${receivedBy}`);
+    persistAndRender();
+    showToast(`Entrega ${entry.id} registrada correctamente.`, 'success');
+  },
+
+  setAuditFilter(filter) {
+    runtime.auditFilter = filter || 'todas';
+    render();
+  },
+
+  exportAuditReportCsv() {
+    const sym = state.config.brand.currencySymbol || '$';
+    const headers = ['ID Vendedor', 'Nombre', 'Rol', 'Canal', 'Curso', 'Cupo', 'Pagadas', 'Reservadas', 'Anuladas', 'Esperado', 'Entregado', 'Saldo'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = (state.sellers || []).map((s) => {
+      const sum = computeSellerSummary(s, state.sales, state.settlements || []);
+      return [s.id, s.name, s.role, s.channel, s.course, s.quota, sum.paidCards, sum.reservedCards, sum.cancelledCards, `${sym}${sum.expectedAmount.toFixed(2)}`, `${sym}${sum.deliveredAmount.toFixed(2)}`, `${sym}${sum.balance.toFixed(2)}`].map(esc).join(',');
+    });
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `auditoria-vendedores-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
 
   drawNextBall() {
@@ -561,19 +646,23 @@ const actions = {
       return;
     }
     const label = runtime.printConfig.courseTag?.trim() || 'Lote impreso (por asignar)';
+    const chosenSeller = (state.sellers || []).find((s) => s.id === runtime.printConfig.sellerId);
     const sale = {
       id: generateCode('IMP', 5),
       createdAt: new Date().toISOString(),
       buyerName: label,
       buyerPhone: '',
       course: runtime.printConfig.courseTag?.trim() || '',
+      sellerId: chosenSeller ? chosenSeller.id : '',
+      sellerName: chosenSeller ? chosenSeller.name : 'Venta directa (Comité)',
+      channel: 'fisico',
       amount: Number((runtime.printBatch.length * Number(state.config.game.cardPrice || 0)).toFixed(2)),
       status: 'reservado',
       paymentMethod: 'Impreso / En efectivo',
       cards: [...runtime.printBatch],
     };
     state.sales.unshift(sale);
-    appendAudit(state, 'LOTE_IMPRESO_REGISTRADO', `${sale.id} (${sale.cards.length} tablas para ${label})`);
+    appendAudit(state, 'LOTE_IMPRESO_REGISTRADO', `${sale.id} • ${sale.sellerName} (${sale.cards.length} tablas físicas para ${label})`);
     runtime.printBatch = [];
     runtime.printConfig.source = 'sales';
     persistAndRender();
@@ -671,6 +760,9 @@ function render() {
     case 'ventas':
       viewNode = renderPosView({ state, actions });
       break;
+    case 'vendedores':
+      viewNode = renderSellersView({ state, actions, runtime });
+      break;
     case 'imprimir':
       viewNode = renderPrintView({ state, actions, runtime });
       break;
@@ -724,6 +816,9 @@ subscribeUpdates((payload) => {
   state.sales = latest.sales;
   state.payments = latest.payments;
   state.notifications = latest.notifications;
+  state.sellers = latest.sellers || [];
+  state.settlements = latest.settlements || [];
+  state.auditLog = latest.auditLog || [];
   render();
 });
 
