@@ -16,7 +16,7 @@ import { computeSellerSummary, renderSellersView } from './views/sellers.view.js
 import { renderSettingsView } from './views/settings.view.js';
 import { renderTvView } from './views/tv.view.js';
 
-const NAV_ITEMS = [
+const ALL_NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'ventas', label: 'Ventas' },
   { id: 'vendedores', label: 'Vendedores' },
@@ -27,9 +27,26 @@ const NAV_ITEMS = [
   { id: 'config', label: 'Configuración' },
 ];
 
+function getVisibleNavItems(roleMode) {
+  if (roleMode === 'jugador') {
+    return [
+      { id: 'jugador', label: 'Mis cartones' },
+      { id: 'tv', label: 'Ver en vivo' },
+    ];
+  }
+  if (roleMode === 'vendedor') {
+    return [
+      { id: 'ventas', label: 'Vender cartones' },
+      { id: 'tv', label: 'Ver en vivo' },
+    ];
+  }
+  return ALL_NAV_ITEMS;
+}
+
 const state = loadState();
 
 const runtime = {
+  roleMode: 'admin', // 'admin' | 'jugador' | 'vendedor'
   activeView: 'inicio',
   autoDrawActive: false,
   autoDrawTimer: null,
@@ -119,7 +136,10 @@ function persistAndRender() {
 
 const actions = {
   navigate(viewId) {
-    if (!NAV_ITEMS.some((i) => i.id === viewId)) viewId = 'inicio';
+    const allowed = getVisibleNavItems(runtime.roleMode);
+    if (!allowed.some((i) => i.id === viewId)) {
+      viewId = allowed[0].id;
+    }
     runtime.activeView = viewId;
     if (viewId !== 'locutor' && viewId !== 'tv' && runtime.autoDrawActive) {
       stopAutoDraw();
@@ -791,7 +811,7 @@ function renderHeader() {
   const nav = document.getElementById('main-nav');
   if (!nav) return;
   clearEl(nav);
-  for (const item of NAV_ITEMS) {
+  for (const item of getVisibleNavItems(runtime.roleMode)) {
     nav.appendChild(
       h(
         'button',
@@ -814,10 +834,13 @@ function render() {
   if (!main) return;
   clearEl(main);
 
+  const adminLink = document.getElementById('admin-access-link');
+  if (adminLink) adminLink.hidden = runtime.roleMode === 'admin';
+
   let viewNode;
   switch (runtime.activeView) {
     case 'ventas':
-      viewNode = renderPosView({ state, actions });
+      viewNode = renderPosView({ state, actions, simplifiedSellerMode: runtime.roleMode === 'vendedor' });
       break;
     case 'vendedores':
       viewNode = renderSellersView({ state, actions, runtime });
@@ -832,7 +855,7 @@ function render() {
       viewNode = renderPlayerView({ state, actions, runtime });
       break;
     case 'tv':
-      viewNode = renderTvView({ state, actions });
+      viewNode = renderTvView({ state, actions, roleMode: runtime.roleMode });
       break;
     case 'config':
       viewNode = renderSettingsView({ state, actions });
@@ -846,7 +869,23 @@ function render() {
 function hydrateFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const view = params.get('vista');
-  if (view && NAV_ITEMS.some((n) => n.id === view)) {
+  const modo = params.get('modo');
+
+  if (modo === 'admin') {
+    runtime.roleMode = 'admin';
+  } else if (view === 'jugador') {
+    runtime.roleMode = 'jugador';
+    runtime.activeView = 'jugador';
+  } else if (view === 'vendedor') {
+    runtime.roleMode = 'vendedor';
+    runtime.activeView = 'ventas';
+  } else if (view === 'tv' && params.get('sala')) {
+    runtime.roleMode = 'jugador';
+    runtime.activeView = 'tv';
+  }
+
+  const allowed = getVisibleNavItems(runtime.roleMode);
+  if (view && allowed.some((n) => n.id === view)) {
     runtime.activeView = view;
   }
 
@@ -863,6 +902,7 @@ function hydrateFromUrl() {
       state.playerCards.unshift(reconstructed);
       saveState(state);
     }
+    runtime.roleMode = 'jugador';
     runtime.activeView = 'jugador';
   }
 }

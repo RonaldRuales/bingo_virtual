@@ -55,6 +55,8 @@ export function buildRoomInviteUrl({ roomCode = 'LASALLE-01', view = 'jugador', 
 export function buildSocialShareData({ config, session, notificationsConfig, view = 'jugador' }) {
   const roomCode = session?.roomCode || config?.cloud?.roomCode || 'LASALLE-01';
   const url = buildRoomInviteUrl({ roomCode, view });
+  const sellerUrl = buildRoomInviteUrl({ roomCode, view: 'vendedor' });
+  const tvUrl = buildRoomInviteUrl({ roomCode, view: 'tv' });
   const tpl =
     notificationsConfig?.whatsapp?.inviteTemplate ||
     '¡Participa en {marca}! {organizador}\nSala: {sala}\nConéctate aquí: {enlace}';
@@ -72,6 +74,8 @@ export function buildSocialShareData({ config, session, notificationsConfig, vie
 
   return {
     url,
+    sellerUrl,
+    tvUrl,
     text,
     whatsappUrl: `https://wa.me/?text=${encodedText}`,
     facebookUrl: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,

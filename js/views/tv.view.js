@@ -3,7 +3,7 @@ import { getPatternById } from '../../data/patterns.js';
 import { buildSocialShareData } from '../../services/notification.service.js';
 import { formatMoney, h, openShareRoomDialog, renderCallerBoard, renderHeroBall, renderPatternMini } from '../ui-helpers.js';
 
-export function renderTvView({ state, actions }) {
+export function renderTvView({ state, actions, roleMode = 'admin' }) {
   const { config, session } = state;
   const maxBalls = config.game.variant === '90' ? 90 : 75;
   const activeRound = getActiveRound(config.game);
@@ -62,22 +62,28 @@ export function renderTvView({ state, actions }) {
         'div',
         { className: 'no-print', style: 'display:flex;gap:0.5rem;flex-wrap:wrap;' },
         h('button', { type: 'button', className: 'btn btn-blue-2d', onClick: toggleFullscreen }, 'Pantalla completa'),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-success',
-            onClick: () =>
-              openShareRoomDialog({
-                shareData: buildSocialShareData({ config, session, notificationsConfig: state.notifications, view: 'jugador' }),
-                roomCode: session.roomCode,
-                brandName: config.brand.name,
-              }),
-          },
-          'QR / Invitar'
-        ),
-        h('button', { type: 'button', className: 'btn', onClick: () => actions.drawNextBall(), disabled: session.drawnNumbers.length >= maxBalls }, 'Cantar bolilla'),
-        h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('locutor') }, 'Volver a locutor')
+        roleMode === 'admin'
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-success',
+                onClick: () =>
+                  openShareRoomDialog({
+                    shareData: buildSocialShareData({ config, session, notificationsConfig: state.notifications, view: 'jugador' }),
+                    roomCode: session.roomCode,
+                    brandName: config.brand.name,
+                  }),
+              },
+              'QR / Invitar'
+            )
+          : null,
+        roleMode === 'admin'
+          ? h('button', { type: 'button', className: 'btn', onClick: () => actions.drawNextBall(), disabled: session.drawnNumbers.length >= maxBalls }, 'Cantar bolilla')
+          : null,
+        roleMode === 'admin'
+          ? h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('locutor') }, 'Volver a locutor')
+          : h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('jugador') }, 'Ir a mis cartones')
       )
     ),
     h(

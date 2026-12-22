@@ -157,6 +157,47 @@ export function openShareRoomDialog({ shareData, roomCode, brandName }) {
       ),
       h(
         'div',
+        { style: 'display:flex;flex-direction:column;gap:0.45rem;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface-alt);' },
+        h('strong', { style: 'font-size:0.86rem;' }, 'Enlaces con panel sencillo (sin configuraciones):'),
+        h(
+          'div',
+          { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-sm btn-blue-2d',
+              onClick: async () => {
+                try {
+                  await navigator.clipboard.writeText(shareData.sellerUrl || shareData.url);
+                  showToast('Enlace sencillo para Vendedores copiado.', 'success');
+                } catch {
+                  showToast(shareData.sellerUrl || shareData.url, 'info');
+                }
+              },
+            },
+            'Copiar link Vendedores'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-sm',
+              onClick: async () => {
+                try {
+                  await navigator.clipboard.writeText(shareData.tvUrl || shareData.url);
+                  showToast('Enlace solo Pantalla TV copiado.', 'success');
+                } catch {
+                  showToast(shareData.tvUrl || shareData.url, 'info');
+                }
+              },
+            },
+            'Copiar link Pantalla TV'
+          )
+        )
+      ),
+      h(
+        'div',
         { style: 'display:flex;flex-direction:column;align-items:center;gap:0.4rem;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:#ffffff;' },
         h('img', {
           src: shareData.qrImageUrl,

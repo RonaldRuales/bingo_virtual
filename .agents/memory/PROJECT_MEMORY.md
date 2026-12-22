@@ -58,3 +58,7 @@
 
 ## Actualización 2026-12-21 (v1.7.0 — Marcado Manual de Bolillas Físicas para TikTok/Facebook Live)
 - Tablero 1–75 / 1–90 interactivo en Locutor con ingreso rápido por teclado, deshacer última bolilla y sincronización inmediata hacia Pantalla TV y auditoría.
+
+## Actualización 2026-12-21 (v1.8.0 — Paneles Sencillos para Jugadores y Vendedores)
+- Navegación filtrada por rol mediante URL (`jugador`, `vendedor`, `tv`, `admin`), ocultando Configuraciones, Locutor, Vendedores e Imprimir PDF en los enlaces compartidos.
+- Pendiente para control de acceso criptográfico real: autenticación con roles en backend (Cloudflare Workers / Supabase Auth).

@@ -4,7 +4,7 @@ import { getScheduleStatus } from '../../services/schedule.service.js';
 import { exportSalesCsv } from '../../services/storage.service.js';
 import { formatDateTime, formatMoney, h, openAppDialog, renderBingoCard, showToast } from '../ui-helpers.js';
 
-export function renderPosView({ state, actions }) {
+export function renderPosView({ state, actions, simplifiedSellerMode = false }) {
   const { config, payments, notifications, sales, sellers = [] } = state;
   const symbol = config.brand.currencySymbol;
   const payphoneStatus = getPayphoneStatus(payments);
@@ -136,8 +136,12 @@ export function renderPosView({ state, actions }) {
         'div',
         { style: 'display:flex;gap:0.75rem;flex-wrap:wrap;' },
         h('button', { type: 'submit', className: 'btn btn-blue-2d btn-lg' }, 'Generar y registrar venta'),
-        h('button', { type: 'button', className: 'btn', onClick: () => exportSalesCsv(sales, symbol), disabled: sales.length === 0 }, 'Exportar ventas (CSV)'),
-        h('button', { type: 'button', className: 'btn', onClick: () => window.print(), disabled: sales.length === 0 }, 'Imprimir vista')
+        !simplifiedSellerMode
+          ? h('button', { type: 'button', className: 'btn', onClick: () => exportSalesCsv(sales, symbol), disabled: sales.length === 0 }, 'Exportar ventas (CSV)')
+          : null,
+        !simplifiedSellerMode
+          ? h('button', { type: 'button', className: 'btn', onClick: () => window.print(), disabled: sales.length === 0 }, 'Imprimir vista')
+          : null
       )
     )
   );
@@ -330,10 +334,10 @@ export function renderPosView({ state, actions }) {
                             'WhatsApp'
                           )
                         : null,
-                      sale.status === 'reservado'
+                      !simplifiedSellerMode && sale.status === 'reservado'
                         ? h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'pagado') }, 'Marcar pagado')
                         : null,
-                      sale.status !== 'anulado'
+                      !simplifiedSellerMode && sale.status !== 'anulado'
                         ? h(
                             'button',
                             {
@@ -420,5 +424,8 @@ export function renderPosView({ state, actions }) {
         )
       : null;
 
+  if (simplifiedSellerMode) {
+    return h('div', { className: 'view-stack' }, formCard, salesListCard);
+  }
   return h('div', { className: 'view-stack' }, formCard, rankingCard, gatewaysCard, salesListCard);
 }

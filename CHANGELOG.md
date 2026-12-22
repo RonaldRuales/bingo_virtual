@@ -73,3 +73,12 @@
   - Recuadro de **ingreso rápido por teclado** (ej. escribir `52` o `G52` + `Enter`).
   - Botón **Deshacer última** para corregir un clic equivocado en vivo sin reiniciar el tablero.
   - Registro automático en la **Bitácora de Auditoría** (`BOLILLA_FISICA_MARCADA`, `BOLILLA_DESMARCADA`, `BOLILLA_DESHECHA`).
+
+## [1.8.0] - 2026-12-21
+### Agregado
+- **Paneles sencillos por rol** sin mostrar configuraciones ni herramientas administrativas:
+  - **Modo Jugador** (`?vista=jugador&sala=...` o enlace de cartón): solo muestra **Mis cartones** y **Ver en vivo (TV)**.
+  - **Modo Vendedor** (`?vista=vendedor&sala=...`): solo muestra **Vender cartones** (sin botones de anular, exportar, cambiar precios ni configuración) y **Ver en vivo (TV)**.
+  - **Modo Pantalla TV espectadores** (`?vista=tv&sala=...`): sin botones de locutor ni QR administrativo.
+- Enlace discreto **Acceso organizador** en el pie de página para regresar al panel completo (`?modo=admin`).
+- Botones **Copiar link Vendedores** y **Copiar link Pantalla TV** dentro de **Compartir sala / QR**.
