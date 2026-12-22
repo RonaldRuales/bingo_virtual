@@ -163,3 +163,11 @@
   - **Cola privada `wa.me` por comprador** para avisar a cada jugador si ganó premio, ganó reintegro por mascota o agradecer su participación.
 - **Actualizados** `config/app.config.js` (`$1.00` / 6 rondas = `$200`), `services/storage.service.js` (`v4`), `sw.js` (`v4`), `docs/presentacion-bingo-lasalle.html`, `docs/flyers-bingo-lasalle.html` y `docs/video-promo-bingo-lasalle.html`.
 - Regenerados los dos PNG oficiales (`assets/images/flyer-vertical-9x16-lasalle.png` y `assets/images/flyer-cuadrado-1x1-lasalle.png`) con **U.E. Particular “La Salle” (2026–2027)**, combos `5+1 / 10+3 / 20+7 BONUS (solo quinas)`, **Mascota de Reintegro rotativa (5%)** y **avisos gratis WhatsApp**.
+
+## [1.13.0] - 2026-12-22
+### Cambiado
+- **Propuesta 2 aplicada en todo el sistema (`18 premios = $200.00 USD exactos` en 2 tandas corridas):**
+  - **Tanda 1 (9 premios):** 5 Quinas rápidas (`$5` c/u = `$25`) + 4 Esquinas #1 (`$5`) + Cruz Central (`$10`) + Letra X (`$10`) + Letra L (`$10`).
+  - **Tanda 2 (9 premios):** 5 Quinas rápidas (`$5` c/u = `$25`) + 4 Esquinas #2 (`$5`) + Marco Externo (`$10`) + Consuelo 2 Líneas (`$10`) + **Premio Mayor Tabla Completa (`$90` colegiatura o efectivo externos)**.
+  - Tablas **`BONUS`** ajustadas a `bonusAllowedPatterns: ['quina-linea', 'linea-90']` (únicamente quinas de `$5`).
+  - Actualizados `config/app.config.js`, `services/storage.service.js` (`v5`), `sw.js` (`v5`), presentación de 7 diapositivas, flyers HTML/PNG y video promocional.

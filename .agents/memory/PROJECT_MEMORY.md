@@ -101,3 +101,7 @@
 - Creado catálogo rotativo de **20 mascotas (`data/mascots.js`)** asignadas con `índice % 20` (exactamente 5%, imposible repetir 200 caballos) + sorteo CSPRNG en Locutor (reintegro en tabla `BONUS` / crédito `$1`, `$0` salida de efectivo).
 - Agregado **Centro de Notificaciones Gratis WhatsApp (`wa.me` + Grupo WA)** cumpliendo **LOPDP Ecuador** (`maskPublicName`: solo primer nombre e inicial en avisos grupales; avisos privados 1 a 1 de premio, reintegro o agradecimiento).
 - Alineados `config/app.config.js` (`$1.00`, 6 rondas = `$200`), `presentacion-bingo-lasalle.html`, `flyers-bingo-lasalle.html`, `video-promo-bingo-lasalle.html` y ambos PNG oficiales (`flyer-vertical-9x16-lasalle.png`, `flyer-cuadrado-1x1-lasalle.png`); cachés subidas a `v4`.
+
+## Actualización 2026-12-22 (v1.13.0 — Propuesta 2: 18 Premios = $200 en 2 Tandas)
+- Aplicada la secuencia oficial de **18 premios = `$200.00 USD`**: 10 Quinas `$5` (`$50`) + 2×4 Esquinas `$5` (`$10`) + Cruz/X/L/Marco/2 Líneas `$10` c/u (`$50`) + **Premio Mayor Tabla Completa `$90`**.
+- `bonusAllowedPatterns` restringido exclusivamente a `['quina-linea', 'linea-90']`. Cachés subidas a `v5` y sincronizados presentación, flyers HTML/PNG y video promo.

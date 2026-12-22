@@ -196,7 +196,7 @@
         <div class="field">
           <label for="optScenario">Escenario de premios</label>
           <select id="optScenario">
-            <option value="A">$200 — Mayor $90 (6 premios) ★</option>
+            <option value="A">$200 — 18 premios (Mayor $90) ★</option>
             <option value="B">$200 — Mayor $50 (12 premios desde $3)</option>
             <option value="C">$250 — Mayor $90 ampliado (6 premios)</option>
           </select>
@@ -261,10 +261,10 @@
     const SCENARIOS = {
       A: {
         mayorNum: 90, mayorStr: '$90', sub: '1 Colegiatura o Efectivo',
-        countText: '6 premios en 1 sola noche', detail: '$15 · $15 · $20 · $25 · $35 · $90', totalStr: '$200 USD',
+        countText: '18 premios en 1 sola noche', detail: '10 Quinas $5 · 2 Esq. $5 · Cruz/X/L/Marco/2L $10 · $90', totalStr: '$200 USD',
         bars: [
-          { lbl: 'Quina 1', val: 15 }, { lbl: 'Quina 2', val: 15 }, { lbl: '4 Esquinas', val: 20 },
-          { lbl: 'Cruz / X', val: 25 }, { lbl: 'Marco', val: 35 }, { lbl: 'Colegiatura', val: 90, gold: true },
+          { lbl: '10 Quinas ($5)', val: 50 }, { lbl: '2 Esquinas ($5)', val: 10 }, { lbl: 'Cruz Central', val: 10 },
+          { lbl: 'Letra X / L', val: 20 }, { lbl: 'Marco + 2L', val: 20 }, { lbl: 'Colegiatura', val: 90, gold: true },
         ],
       },
       B: {
