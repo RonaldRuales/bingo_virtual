@@ -127,3 +127,9 @@
   - Durable Object (`bingo-room-do.js`) con acciones `mark`, `unmark`, `undo`, `round`, `draw` y `reset`.
   - Worker API (`index.js`) con autenticación por **3 roles** (`ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`), cálculo autoritativo de comisiones en servidor, verificación pública segura (`/api/rooms/:room/verify/:card`), endpoints `/api/sellers`, `/api/sales`, `/api/sales/:id/status`, `/api/settlements` y `/api/audit`.
   - Cliente real `services/cloud-adapter.service.js` con clave temporal de operador almacenada **solo en `sessionStorage`** (nunca en código ni `localStorage`) y controles completos en **Configuración**.
+
+## [1.11.1] - 2026-12-22
+### Agregado
+- **Estudio generador de video promocional (15s y 30s)** en formato vertical `9:16` (`1080×1920`, 30 fps): `docs/video-promo-bingo-lasalle.html`.
+  - Animaciones *motion graphics* sobre `<canvas>` usando el escudo oficial de La Salle Tulcán, los fondos editoriales del proyecto, contador animado (`$90` o `$50`), barras de premios, combos `$1 / $3 / $5`, regla de efectivo para externos y Plan de Trabajo del Comité de Padres.
+  - Música alegre libre de derechos sintetizada con `Web Audio API` (opcional) y grabación/descarga real en `.mp4` / `.webm` mediante `MediaRecorder` desde `localhost:8080` o GitHub Pages.

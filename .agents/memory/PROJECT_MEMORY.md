@@ -84,3 +84,7 @@
 - Agregado soporte completo de **comisiones (%)** y locales aliados/cantones en **Vendedores**, **Punto de Venta** y CSVs (cálculo automático `bruto − comisión = neto a entregar`).
 - Actualizado el stack **Cloudflare Workers + Durable Objects + D1** y el esquema alternativo **Supabase SQL** con todas las tablas y columnas (`sellers`, `sales`, `cards`, `settlements`, `draw_history`, `winners`, `audit_logs`), roles criptográficos (`ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`) y sincronización real desde `services/cloud-adapter.service.js` usando `sessionStorage`.
 - **Pendiente externo:** desplegar el Worker con cuenta Cloudflare del usuario (`wrangler d1 create`, reemplazar `database_id` en `wrangler.toml`, configurar secretos y `ALLOWED_ORIGINS`, y activar modo `cloudflare` en Configuración).
+
+## Actualización 2026-12-22 (v1.11.1 — Video Promocional Vertical 15s y 30s)
+- Creado [video-promo-bingo-lasalle.html](../../docs/video-promo-bingo-lasalle.html): estudio interactivo que reproduce y graba videos verticales `9:16` (`1080×1920`) de **15 segundos** y **30 segundos** con audio opcional (`Web Audio API`) y descarga real `.mp4`/`.webm` vía `MediaRecorder`.
+- No se pudo generar un `.mp4` pre-renderizado en este equipo porque `ffmpeg` y `node` no están instalados en el PATH.

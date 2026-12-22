@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video Promocional (15s y 30s) — Bingo Virtual La Salle Tulcán</title>
+  <style>
+    :root {
+      --navy: #1B2A59;
+      --blue: #0057B8;
+      --blue-hover: #004494;
+      --gold: #F59E0B;
+      --bg: #EEF2F7;
+      --surface: #FFFFFF;
+      --ink: #111827;
+      --muted: #4B5563;
+      --border: #D1D5DB;
+      --success: #047857;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; }
+    .brand img { width: 38px; height: 38px; object-fit: contain; }
+    .brand h1 { margin: 0; font-size: 1.05rem; color: var(--navy); font-weight: 800; }
+    .brand p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+
+    .layout {
+      max-width: 1180px;
+      margin: 1.25rem auto 2.5rem;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: minmax(290px, 380px) minmax(300px, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+    .player-card, .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      box-shadow: 0 10px 26px rgba(17, 24, 39, 0.07);
+    }
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background: var(--navy);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--navy);
+      position: relative;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .timeline {
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar {
+      flex: 1;
+      height: 6px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.55rem 0.95rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #FFFFFF; }
+    .btn:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #2563EB;
+      outline-offset: 2px;
+    }
+
+    h2 { margin: 0 0 0.75rem; font-size: 1.05rem; color: var(--navy); font-weight: 800; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin-bottom: 0.28rem;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: #FFFFFF;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+      cursor: pointer;
+    }
+    .notice {
+      background: #EFF6FF;
+      border-left: 4px solid var(--blue);
+      color: #1E3A8A;
+      padding: 0.7rem 0.9rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.82rem;
+      margin-top: 1rem;
+    }
+    .notice.ok { background: #ECFDF5; border-left-color: var(--success); color: #064E3B; }
+    .storyboard {
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.55rem;
+    }
+    .scene-item {
+      border: 1px solid #E5E7EB;
+      border-left: 4px solid var(--gold);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.83rem;
+      background: #F9FAFB;
+    }
+    .scene-item strong { color: var(--navy); }
+    .dl-box { margin-top: 0.75rem; }
+    .dl-box a {
+      display: inline-block;
+      margin-top: 0.4rem;
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .player-card { max-width: 420px; margin: 0 auto; width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../assets/images/logo-lasalle-tulcan.png" width="38" height="38" alt="Escudo U.E.F. Hermano Miguel La Salle Tulcán" />
+      <div>
+        <h1>Generador de Video Promocional (15s y 30s)</h1>
+        <p>U.E.F. Hermano Miguel “La Salle” — Tulcán · Formato vertical 9:16 para WhatsApp, TikTok y Reels</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Vista previa y exportación -->
+    <section class="player-card" aria-label="Reproductor y grabador de video">
+      <div class="canvas-wrap">
+        <canvas id="stage" width="1080" height="1920"></canvas>
+      </div>
+      <div class="timeline">
+        <span id="timeLabel">0.0s</span>
+        <div class="bar"><div class="bar-fill" id="progressBar"></div></div>
+        <span id="durLabel">15.0s</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnPlay">▶ Reproducir</button>
+        <button type="button" class="btn" id="btnStop">■ Detener</button>
+        <button type="button" class="btn btn-success" id="btnExport">● Grabar y descargar video</button>
+      </div>
+      <div class="dl-box" id="dlBox" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Configuración y guión -->
+    <section class="panel-card">
+      <h2>Personaliza tu video promocional</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="optDuration">Duración</label>
+          <select id="optDuration">
+            <option value="15">15 segundos (Estados WA / Stories)</option>
+            <option value="30">30 segundos (TikTok / FB / Grupos WA)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optScenario">Escenario de premios</label>
+          <select id="optScenario">
+            <option value="A">$200 — Mayor $90 (6 premios) ★</option>
+            <option value="B">$200 — Mayor $50 (12 premios desde $3)</option>
+            <option value="C">$250 — Mayor $90 ampliado (6 premios)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optPhone">WhatsApp de pedidos</label>
+          <input id="optPhone" type="text" placeholder="Ej: 099 123 4567" />
+        </div>
+        <div class="field">
+          <label for="optDate">Horario del sorteo</label>
+          <input id="optDate" type="text" value="Viernes 19:00 (hora Ecuador)" />
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input id="optAudio" type="checkbox" checked />
+        Incluir música y efectos alegres (Web Audio API — libre de derechos)
+      </label>
+
+      <div class="notice" id="exportNotice">
+        <strong>Cómo descargar el archivo de video:</strong> Abre esta página desde <code>http://localhost:8080/docs/video-promo-bingo-lasalle.html</code> (usando <code>iniciar-bingo-local.ps1</code>) o desde tu URL de GitHub Pages y pulsa <strong>Grabar y descargar video</strong>. El navegador grabará en tiempo real a <strong>1080×1920</strong> (<code>.mp4</code> o <code>.webm</code> según compatibilidad de Chrome/Edge) listo para subir a WhatsApp o TikTok.
+      </div>
+
+      <h2 style="margin-top:1.25rem;">Guión escena por escena</h2>
+      <div class="storyboard" id="storyboard"></div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+
+    const optDuration = document.getElementById('optDuration');
+    const optScenario = document.getElementById('optScenario');
+    const optPhone = document.getElementById('optPhone');
+    const optDate = document.getElementById('optDate');
+    const optAudio = document.getElementById('optAudio');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnStop = document.getElementById('btnStop');
+    const btnExport = document.getElementById('btnExport');
+    const timeLabel = document.getElementById('timeLabel');
+    const durLabel = document.getElementById('durLabel');
+    const progressBar = document.getElementById('progressBar');
+    const storyboardEl = document.getElementById('storyboard');
+    const dlBox = document.getElementById('dlBox');
+
+    const SCENARIOS = {
+      A: {
+        mayorNum: 90,
+        mayorStr: '$90',
+        sub: '1 Colegiatura o Efectivo',
+        countText: '6 premios en 1 sola noche',
+        detail: '$15 · $15 · $20 · $25 · $35 · $90',
+        totalStr: '$200 USD',
+        bars: [
+          { lbl: 'Quina 1', val: 15 },
+          { lbl: 'Quina 2', val: 15 },
+          { lbl: '4 Esquinas', val: 20 },
+          { lbl: 'Cruz / X', val: 25 },
+          { lbl: 'Marco', val: 35 },
+          { lbl: 'Colegiatura', val: 90, gold: true },
+        ],
+      },
+      B: {
+        mayorNum: 50,
+        mayorStr: '$50',
+        sub: 'Premio Mayor (Abono o Efectivo)',
+        countText: '12 premios desde $3',
+        detail: '5 yapas de $3 · $10 · $15 · $20 · $25 · $30 · $35 · $50',
+        totalStr: '$200 USD',
+        bars: [
+          { lbl: '5 Yapas ($3)', val: 15 },
+          { lbl: 'Esquinas', val: 10 },
+          { lbl: 'Cruz / X', val: 15 },
+          { lbl: 'Letra L', val: 20 },
+          { lbl: 'Marco + Doble', val: 55 },
+          { lbl: 'Mayor', val: 50, gold: true },
+        ],
+      },
+      C: {
+        mayorNum: 90,
+        mayorStr: '$90',
+        sub: '1 Colegiatura o Efectivo',
+        countText: '6 premios ampliados',
+        detail: '$20 · $25 · $30 · $35 · $50 · $90',
+        totalStr: '$250 USD',
+        bars: [
+          { lbl: 'Quina 1', val: 20 },
+          { lbl: 'Quina 2', val: 25 },
+          { lbl: '4 Esquinas', val: 30 },
+          { lbl: 'Marco', val: 35 },
+          { lbl: 'Letra L / T', val: 50 },
+          { lbl: 'Colegiatura', val: 90, gold: true },
+        ],
+      },
+    };
+
+    const assets = { bgV: null, bgS: null, logo: null };
+    let rafId = null;
+    let isPlaying = false;
+    let isRecording = false;
+    let startTimeMs = 0;
+    let mediaRecorder = null;
+    let audioCtx = null;
+    let audioDest = null;
+
+    function loadImg(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function ensureAssets() {
+      if (!assets.bgV) assets.bgV = await loadImg('../assets/images/flyer-fondo-vertical.jpg');
+      if (!assets.bgS) assets.bgS = await loadImg('../assets/images/flyer-fondo-cuadrado.jpg');
+      if (!assets.logo) assets.logo = await loadImg('../assets/images/logo-lasalle-tulcan.png');
+    }
+
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawCoverZoom(img, zoom = 1.0, offsetY = 0) {
+      if (!img) {
+        ctx.fillStyle = '#1B2A59';
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+      const ir = img.width / img.height;
+      const cr = W / H;
+      let dw, dh;
+      if (ir > cr) { dh = H * zoom; dw = dh * ir; }
+      else { dw = W * zoom; dh = dw / ir; }
+      const dx = (W - dw) / 2;
+      const dy = (H - dh) / 2 + offsetY;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function drawScrim(topAlpha = 0.72, midAlpha = 0.62, botAlpha = 0.88) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, `rgba(15,26,58,${topAlpha})`);
+      g.addColorStop(0.55, `rgba(15,26,58,${midAlpha})`);
+      g.addColorStop(0.78, `rgba(15,26,58,0.22)`);
+      g.addColorStop(1, `rgba(15,26,58,${botAlpha})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawLogoCircle(cx, cy, r, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#F59E0B';
+      ctx.stroke();
+      if (assets.logo) {
+        const s = r * 1.56;
+        ctx.drawImage(assets.logo, cx - s / 2, cy - s / 2, s, s);
+      }
+      ctx.restore();
+    }
+
+    function drawParticles(t) {
+      ctx.save();
+      for (let i = 0; i < 20; i++) {
+        const px = ((i * 197 + t * 28 * (i % 2 === 0 ? 1 : -1)) % W + W) % W;
+        const py = ((i * 313 + t * 42) % (H * 0.72));
+        const r = 2 + (i % 4) * 1.8;
+        ctx.globalAlpha = 0.14 + 0.12 * Math.sin(t * 2.4 + i);
+        ctx.fillStyle = '#FCD34D';
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function updateStoryboard() {
+      const dur = Number(optDuration.value);
+      const sc = SCENARIOS[optScenario.value];
+      durLabel.textContent = `${dur.toFixed(1)}s`;
+      const items = dur === 15
+        ? [
+            ['0.0 – 3.5s · Gancho institucional', `Escudo La Salle Tulcán + “Gran Bingo Virtual Solidario”.`],
+            ['3.5 – 8.0s · Premio mayor 90 a 1', `Contador animado hasta ${sc.mayorStr} (${sc.sub}). Externos reciben efectivo.`],
+            ['8.0 – 11.5s · Premios + precio', `${sc.countText} (${sc.totalStr}) y botón azul “TABLA A $1.00 USD”.`],
+            ['11.5 – 15.0s · Llamado a la acción', `Sorteo ${optDate.value || 'Viernes 19:00'} + WhatsApp + Plan de Trabajo voluntario.`],
+          ]
+        : [
+            ['0.0 – 4.5s · Apertura oficial', `Escudo La Salle Tulcán, Comité de Padres y título animado.`],
+            ['4.5 – 9.5s · Gancho emocional', `“Por solo $1.00 USD...” contador hasta ${sc.mayorStr} (colegiatura o efectivo).`],
+            ['9.5 – 14.5s · Barras de premios', `Animación de los ${sc.countText} sumando ${sc.totalStr}.`],
+            ['14.5 – 20.0s · Combos $1 / $3 / $5', `3 tarjetas animadas + “Todas tus tablas en 1 solo link WA”.`],
+            ['20.0 – 25.0s · Tulcán y Carchi', `Abierto a familia, amigos y todo Carchi. Premio por transferencia bancaria.`],
+            ['25.0 – 30.0s · Cierre y ética', `Ventas L–V (18:00), Sorteo ${optDate.value || 'Viernes 19:00'} y WhatsApp.`],
+          ];
+      storyboardEl.textContent = '';
+      for (const [title, desc] of items) {
+        const div = document.createElement('div');
+        div.className = 'scene-item';
+        const st = document.createElement('strong');
+        st.textContent = title + ': ';
+        div.appendChild(st);
+        div.appendChild(document.createTextNode(desc));
+        storyboardEl.appendChild(div);
+      }
+    }
+
+    function drawFrame(t) {
+      const dur = Number(optDuration.value);
+      const sc = SCENARIOS[optScenario.value];
+      const phone = optPhone.value.trim();
+      const dateTxt = optDate.value.trim() || 'Viernes 19:00 (hora Ecuador)';
+      const pct = clamp(t / dur);
+
+      // Fondo animado estilo Ken Burns
+      const zoom = 1.0 + pct * 0.08;
+      drawCoverZoom(assets.bgV, zoom, 0);
+      drawScrim(0.74, 0.58, 0.88);
+      drawParticles(t);
+
+      // Barra de progreso superior dorada
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(0, 0, W, 12);
+      ctx.fillStyle = '#FCD34D';
+      ctx.fillRect(0, 0, W * pct, 12);
+
+      ctx.textAlign = 'center';
+
+      // --- VERSIÓN 15 SEGUNDOS ---
+      if (dur === 15) {
+        if (t < 3.5) {
+          const p = easeOut(t / 0.85);
+          drawLogoCircle(540, 520 - (1 - p) * 50, 130, p);
+          ctx.save(); ctx.globalAlpha = easeOut((t - 0.35) / 0.7);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 32px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 725);
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 28px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Tulcán • Organiza: Comité de Padres de Familia', 540, 776);
+          ctx.restore();
+
+          ctx.save(); ctx.globalAlpha = easeOut((t - 0.75) / 0.8);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 104px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('GRAN BINGO', 540, 945);
+          ctx.fillStyle = '#FCD34D'; ctx.fillText('VIRTUAL SOLIDARIO', 540, 1056);
+          ctx.restore();
+        } else if (t < 8.0) {
+          const lt = t - 3.5;
+          const p = easeOut(lt / 0.65);
+          const countVal = Math.round(sc.mayorNum * easeOut((lt - 0.2) / 1.4));
+          drawLogoCircle(540, 210, 78, 1);
+          ctx.save(); ctx.globalAlpha = p;
+          ctx.fillStyle = '#FDE68A'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('POR SOLO $1.00 USD PUEDES GANAR', 540, 420);
+          roundRect(96, 488, 888, 430, 32);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+          ctx.lineWidth = 6; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          ctx.fillStyle = '#FDE68A'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('PREMIO MAYOR', 540, 560);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 205px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`$${countVal}`, 540, 748);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.sub, 540, 845);
+          ctx.restore();
+
+          ctx.save(); ctx.globalAlpha = easeOut((lt - 1.1) / 0.7);
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 32px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Si ganas desde fuera del colegio,', 540, 1020);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('recibes el valor exacto en efectivo', 540, 1070);
+          ctx.restore();
+        } else if (t < 11.5) {
+          const lt = t - 8.0;
+          const p = easeOut(lt / 0.6);
+          drawLogoCircle(540, 210, 78, 1);
+          ctx.save(); ctx.globalAlpha = p;
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.countText.toUpperCase(), 540, 420);
+          roundRect(80, 480, 920, 210, 24);
+          ctx.fillStyle = 'rgba(15,26,58,0.78)'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,211,77,0.75)'; ctx.stroke();
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.detail, 540, 565);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`Total en premios: ${sc.totalStr}`, 540, 642);
+          ctx.restore();
+
+          const pb = easeOut((lt - 0.5) / 0.6);
+          ctx.save();
+          ctx.globalAlpha = pb;
+          roundRect(96, 760 + (1 - pb) * 40, 888, 190, 24);
+          ctx.fillStyle = '#0057B8'; ctx.fill();
+          ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 66px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('TABLA A $1.00 USD', 540, 850 + (1 - pb) * 40);
+          ctx.fillStyle = '#DBEAFE'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Combo Trío 3×$3  •  Familiar 5×$5', 540, 916 + (1 - pb) * 40);
+          ctx.restore();
+        } else {
+          drawClosingScene(t - 11.5, sc, phone, dateTxt);
+        }
+      } else {
+        // --- VERSIÓN 30 SEGUNDOS (6 escenas) ---
+        if (t < 4.5) {
+          const p = easeOut(t / 0.9);
+          drawLogoCircle(540, 500 - (1 - p) * 40, 136, p);
+          ctx.save(); ctx.globalAlpha = easeOut((t - 0.4) / 0.8);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 710);
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 30px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Tulcán, Carchi • Comité de Padres de Familia', 540, 764);
+          ctx.restore();
+          ctx.save(); ctx.globalAlpha = easeOut((t - 1.0) / 0.8);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 108px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('GRAN BINGO', 540, 940);
+          ctx.fillStyle = '#FCD34D'; ctx.fillText('VIRTUAL SOLIDARIO', 540, 1054);
+          ctx.restore();
+        } else if (t < 9.5) {
+          const lt = t - 4.5;
+          const countVal = Math.round(sc.mayorNum * easeOut((lt - 0.25) / 1.5));
+          drawLogoCircle(540, 210, 76, 1);
+          ctx.fillStyle = '#FDE68A'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('POR SOLO $1.00 USD PUEDES GANAR', 540, 412);
+          roundRect(96, 480, 888, 430, 32);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+          ctx.lineWidth = 6; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          ctx.fillStyle = '#FDE68A'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('PREMIO MAYOR', 540, 554);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 205px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`$${countVal}`, 540, 740);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.sub, 540, 838);
+          ctx.save(); ctx.globalAlpha = easeOut((lt - 1.2) / 0.8);
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 33px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Ganadores externos al colegio reciben', 540, 1015);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 36px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('el equivalente exacto en efectivo', 540, 1068);
+          ctx.restore();
+        } else if (t < 14.5) {
+          const lt = t - 9.5;
+          drawLogoCircle(540, 195, 72, 1);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 56px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.countText.toUpperCase(), 540, 360);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 36px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`Total garantizado: ${sc.totalStr}`, 540, 418);
+
+          const maxV = Math.max(...sc.bars.map((b) => b.val));
+          sc.bars.forEach((b, i) => {
+            const p = easeOut((lt - i * 0.25) / 0.7);
+            const y = 500 + i * 116;
+            roundRect(80, y, 920, 92, 16);
+            ctx.fillStyle = 'rgba(15,26,58,0.72)'; ctx.fill();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FFFFFF'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(b.lbl, 118, y + 57);
+            const barW = 460 * (b.val / maxV) * p;
+            roundRect(380, y + 26, Math.max(12, barW), 40, 10);
+            ctx.fillStyle = b.gold ? '#F59E0B' : '#0057B8'; ctx.fill();
+            ctx.textAlign = 'right';
+            ctx.fillStyle = b.gold ? '#FCD34D' : '#FFFFFF'; ctx.font = '900 36px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(`$${b.val}`, 960, y + 58);
+          });
+          ctx.textAlign = 'center';
+        } else if (t < 20.0) {
+          const lt = t - 14.5;
+          drawLogoCircle(540, 195, 72, 1);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 60px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('ARMA TU COMBO', 540, 368);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Más oportunidades de ganar en 1 solo link', 540, 424);
+
+          const combos = [
+            { tag: 'INDIVIDUAL', price: '$1', desc: '1 tabla digital o impresa', feat: false },
+            { tag: 'COMBO TRÍO', price: '$3', desc: '3 tablas en un solo enlace', feat: false },
+            { tag: 'COMBO FAMILIAR ★', price: '$5', desc: '5 tablas juntas (Recomendado)', feat: true },
+          ];
+          combos.forEach((c, i) => {
+            const p = easeOut((lt - i * 0.35) / 0.65);
+            const y = 500 + i * 210 + (1 - p) * 50;
+            ctx.save(); ctx.globalAlpha = p;
+            roundRect(96, y, 888, 174, 24);
+            ctx.fillStyle = c.feat ? '#FFFBEB' : '#FFFFFF'; ctx.fill();
+            if (c.feat) { ctx.lineWidth = 7; ctx.strokeStyle = '#F59E0B'; ctx.stroke(); }
+            ctx.textAlign = 'left';
+            ctx.fillStyle = c.feat ? '#B45309' : '#0057B8'; ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.tag, 146, y + 66);
+            ctx.fillStyle = '#4B5563'; ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.desc, 146, y + 122);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1B2A59'; ctx.font = '900 94px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.price, 938, y + 118);
+            ctx.restore();
+          });
+          ctx.textAlign = 'center';
+        } else if (t < 25.0) {
+          const lt = t - 20.0;
+          drawLogoCircle(540, 210, 76, 1);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 62px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('TULCÁN Y TODO CARCHI', 540, 412);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('¡Juega desde cualquier lugar!', 540, 472);
+
+          const lines = [
+            'Abierto a familias, abuelos y amigos',
+            'Tablas digitales o impresas (PDF A4)',
+            'Código único verificable en vivo',
+            'Premios pagados por transferencia',
+          ];
+          lines.forEach((txt, i) => {
+            const p = easeOut((lt - i * 0.35) / 0.6);
+            const y = 570 + i * 140;
+            ctx.save(); ctx.globalAlpha = p;
+            roundRect(92, y, 896, 108, 18);
+            ctx.fillStyle = 'rgba(15,26,58,0.82)'; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(252,211,77,0.6)'; ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FCD34D'; ctx.font = '900 40px "Segoe UI", Arial, sans-serif';
+            ctx.fillText('✓', 136, y + 69);
+            ctx.fillStyle = '#FFFFFF'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(txt, 198, y + 68);
+            ctx.restore();
+          });
+          ctx.textAlign = 'center';
+        } else {
+          drawClosingScene(t - 25.0, sc, phone, dateTxt);
+        }
+      }
+    }
+
+    function drawClosingScene(lt, sc, phone, dateTxt) {
+      const p = easeOut(lt / 0.6);
+      drawLogoCircle(540, 290, 105, p);
+      ctx.save(); ctx.globalAlpha = p;
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 66px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('¡PARTICIPA ESTE VIERNES!', 540, 488);
+      ctx.fillStyle = '#FCD34D'; ctx.font = '800 40px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(`Sorteo en vivo: ${dateTxt}`, 540, 560);
+      ctx.fillStyle = '#E2E8F0'; ctx.font = '600 32px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Ventas: Lunes a viernes (cierre 18:00)', 540, 616);
+
+      roundRect(84, 710, 912, 180, 24);
+      ctx.fillStyle = '#0057B8'; ctx.fill();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 48px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(phone ? `WhatsApp: ${phone}` : 'Pide tu tabla por WhatsApp', 540, 796);
+      ctx.fillStyle = '#DBEAFE'; ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(`Tabla $1.00 • Premio Mayor ${sc.mayorStr}`, 540, 852);
+
+      roundRect(84, 1660, 912, 152, 18);
+      ctx.fillStyle = 'rgba(15,26,58,0.88)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(252,211,77,0.5)'; ctx.stroke();
+      ctx.fillStyle = '#CBD5E1'; ctx.font = '600 24px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Participación 100% voluntaria • Fondo para el Plan de Trabajo', 540, 1726);
+      ctx.fillText('del Comité de Padres en beneficio directo de los estudiantes.', 540, 1766);
+      ctx.restore();
+    }
+
+    function startAudioTrack(durSec, forRecording = false) {
+      if (!optAudio.checked) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.08;
+      gain.connect(audioCtx.destination);
+      let stream = null;
+      if (forRecording && audioCtx.createMediaStreamDestination) {
+        audioDest = audioCtx.createMediaStreamDestination();
+        gain.connect(audioDest);
+        stream = audioDest.stream;
+      }
+      // Acorde suave alegre y pulso rítmico sin derechos de autor
+      const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
+      const now = audioCtx.currentTime;
+      const step = 0.5;
+      for (let t = 0; t < durSec; t += step) {
+        const osc = audioCtx.createOscillator();
+        const eg = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = notes[Math.floor(t / step) % notes.length];
+        eg.gain.setValueAtTime(0.001, now + t);
+        eg.gain.exponentialRampToValueAtTime(0.6, now + t + 0.05);
+        eg.gain.exponentialRampToValueAtTime(0.001, now + t + step * 0.92);
+        osc.connect(eg);
+        eg.connect(gain);
+        osc.start(now + t);
+        osc.stop(now + t + step);
+      }
+      return stream;
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch {}
+        audioCtx = null;
+        audioDest = null;
+      }
+      btnPlay.disabled = false;
+      btnExport.disabled = false;
+    }
+
+    async function runLoop(record = false) {
+      await ensureAssets();
+      stopPlayback();
+      dlBox.textContent = '';
+      const dur = Number(optDuration.value);
+      isPlaying = true;
+      isRecording = record;
+      btnPlay.disabled = true;
+      btnExport.disabled = true;
+
+      let audioStream = null;
+      try { audioStream = startAudioTrack(dur, record); } catch {}
+
+      if (record) {
+        try {
+          const canvasStream = canvas.captureStream(30);
+          if (audioStream) {
+            for (const tr of audioStream.getAudioTracks()) canvasStream.addTrack(tr);
+          }
+          const candidates = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+          const mimeType = candidates.find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+          const chunks = [];
+          mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : undefined);
+          mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            if (chunks.length === 0) return;
+            const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const filename = `video-bingo-lasalle-${dur}s-${optScenario.value}.${ext}`;
+            const msg = document.createElement('div');
+            msg.className = 'notice ok';
+            msg.textContent = `¡Video listo (${(blob.size / 1024 / 1024).toFixed(2)} MB, .${ext})! `;
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.textContent = `Descargar ${filename}`;
+            msg.appendChild(link);
+            dlBox.textContent = '';
+            dlBox.appendChild(msg);
+            link.click();
+            isRecording = false;
+          };
+          mediaRecorder.start();
+          dlBox.textContent = `Grabando video (${dur}s)... no cierres esta pestaña.`;
+        } catch (err) {
+          dlBox.textContent = 'Para grabar y descargar el archivo, abre esta página desde http://localhost:8080 o GitHub Pages.';
+          stopPlayback();
+          return;
+        }
+      }
+
+      startTimeMs = performance.now();
+      function tick(now) {
+        if (!isPlaying) return;
+        const elapsed = (now - startTimeMs) / 1000;
+        const t = Math.min(dur, elapsed);
+        drawFrame(t);
+        timeLabel.textContent = `${t.toFixed(1)}s`;
+        progressBar.style.width = `${(t / dur) * 100}%`;
+        if (elapsed >= dur) {
+          stopPlayback();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    btnPlay.addEventListener('click', () => runLoop(false));
+    btnExport.addEventListener('click', () => runLoop(true));
+    btnStop.addEventListener('click', stopPlayback);
+    [optDuration, optScenario, optPhone, optDate].forEach((el) => {
+      el.addEventListener('input', () => {
+        updateStoryboard();
+        if (!isPlaying) drawFrame(Math.min(Number(optDuration.value) * 0.35, 5.2));
+      });
+    });
+
+    (async () => {
+      await ensureAssets();
+      updateStoryboard();
+      drawFrame(5.2);
+    })();
+  </script>
+</body>
+</html>
