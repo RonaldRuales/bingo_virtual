@@ -116,3 +116,14 @@
   - `assets/images/flyer-cuadrado-1x1-lasalle.png` (**1080×1080** para Feed Facebook, Instagram y grupos de WhatsApp, destacando Combos `$1 / $3 / $5`).
   - Fondos base limpios (`assets/images/flyer-fondo-vertical.jpg` y `assets/images/flyer-fondo-cuadrado.jpg`).
 - **Estudio editable de flyers** (`docs/flyers-bingo-lasalle.html`) para personalizar número de WhatsApp, fecha y escenario de premios (`$200 Mayor $90`, `$200 Mayor $50 / 12 premios`, `$250`) y descargar en PNG desde `localhost:8080` o GitHub Pages.
+
+## [1.11.0] - 2026-12-22
+### Agregado
+- **Comisiones automáticas (%) para puestos de venta en Tulcán y cantones de Carchi**:
+  - Módulo **Vendedores** (`js/views/sellers.view.js`) ampliado con tipos de responsable (*Restaurante / Local aliado*, *Papelería / Tienda*, *Promotor cantón Carchi*), campo **% de comisión** con botones rápidos (`0%`, `10%`, `15%`), editor rápido de comisión, cálculo automático en arqueo (**Vendido bruto − Comisión = Neto a entregar a Tesorería**) y exportación CSV completa.
+  - **Punto de Venta** (`js/views/pos.view.js` y `services/storage.service.js`) ahora muestra la comisión y el neto del Comité en tiempo real al seleccionar un vendedor comisionista e incluye ambas columnas en el CSV de ventas.
+- **Integración completa de backend en la nube (Cloudflare Workers + Durable Objects + D1 + Supabase SQL)**:
+  - Esquemas `backend/cloudflare-worker/schema-d1.sql` y `backend/supabase/schema.sql` actualizados con `sellers`, `settlements`, `audit_logs`, comisiones, cursos, canal físico/virtual, anulaciones auditables y bolillas manuales.
+  - Durable Object (`bingo-room-do.js`) con acciones `mark`, `unmark`, `undo`, `round`, `draw` y `reset`.
+  - Worker API (`index.js`) con autenticación por **3 roles** (`ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`), cálculo autoritativo de comisiones en servidor, verificación pública segura (`/api/rooms/:room/verify/:card`), endpoints `/api/sellers`, `/api/sales`, `/api/sales/:id/status`, `/api/settlements` y `/api/audit`.
+  - Cliente real `services/cloud-adapter.service.js` con clave temporal de operador almacenada **solo en `sessionStorage`** (nunca en código ni `localStorage`) y controles completos en **Configuración**.

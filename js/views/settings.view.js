@@ -1,7 +1,7 @@
 import { getPatternsByVariant } from '../../data/patterns.js';
 import { TENANT_PRESETS } from '../../data/tenant-presets.js';
 import { THEMES } from '../../data/themes.js';
-import { testCloudHealth } from '../../services/cloud-adapter.service.js';
+import { clearSessionApiKey, getSessionApiKey, setSessionApiKey, testCloudHealth } from '../../services/cloud-adapter.service.js';
 import { exportBrandProfileJson, isSafeImageUrl, processLogoFile } from '../../services/media.service.js';
 import { dispatchOperationalNotification, requestBrowserNotificationPermission } from '../../services/notification.service.js';
 import { exportBackupJson } from '../../services/storage.service.js';
@@ -655,18 +655,31 @@ export function renderSettingsView({ state, actions }) {
   );
   const workerUrl = h('input', { id: 'cfg-worker-url', className: 'input', value: config.cloud.workerBaseUrl, placeholder: 'https://bingo-virtual-api.tu-subdominio.workers.dev' });
   const roomCode = h('input', { id: 'cfg-room-code', className: 'input', value: config.cloud.roomCode });
+  const sessionKeyInput = h('input', {
+    id: 'cfg-session-key',
+    className: 'input',
+    type: 'password',
+    value: getSessionApiKey(),
+    placeholder: 'Clave ADMIN / TREASURER / SELLER (solo sesión)',
+    autocomplete: 'off',
+  });
+  const supabaseUrl = h('input', { id: 'cfg-sb-url', className: 'input', value: config.cloud.supabaseUrl || '', placeholder: 'https://tu-proyecto.supabase.co' });
+  const supabaseAnon = h('input', { id: 'cfg-sb-anon', className: 'input', value: config.cloud.supabaseAnonKey || '', placeholder: 'Solo clave pública anon (nunca service_role)' });
   const healthStatus = h('div', { role: 'status', 'aria-live': 'polite' });
 
   const cloudCard = h(
     'section',
     { className: 'card' },
-    h('div', { className: 'card-header' }, h('h2', {}, 'Nube en tiempo real y respaldos JSON')),
+    h('div', { className: 'card-header' }, h('h2', {}, 'Nube en tiempo real y respaldos JSON'), h('span', { className: 'badge badge-success' }, getSessionApiKey() ? 'Clave de sesión activa' : 'Modo local / lectura')),
     h(
       'div',
       { className: 'form-grid', style: 'margin-bottom:1rem;' },
       h('div', { className: 'field' }, h('label', { for: 'cfg-cloud-mode' }, 'Modo de sincronización'), cloudMode),
       h('div', { className: 'field' }, h('label', { for: 'cfg-room-code' }, 'Código de sala'), roomCode),
-      h('div', { className: 'field' }, h('label', { for: 'cfg-worker-url' }, 'URL del Worker (Cloudflare)'), workerUrl)
+      h('div', { className: 'field' }, h('label', { for: 'cfg-worker-url' }, 'URL del Worker (Cloudflare)'), workerUrl),
+      h('div', { className: 'field' }, h('label', { for: 'cfg-session-key' }, 'Clave de operador (solo esta pestaña)'), sessionKeyInput, h('small', {}, 'Se guarda en sessionStorage y se borra al cerrar el navegador. Nunca se sube a GitHub.')),
+      h('div', { className: 'field' }, h('label', { for: 'cfg-sb-url' }, 'Supabase URL (alternativa)'), supabaseUrl),
+      h('div', { className: 'field' }, h('label', { for: 'cfg-sb-anon' }, 'Supabase Anon Key (pública)'), supabaseAnon)
     ),
     h(
       'div',
@@ -677,17 +690,33 @@ export function renderSettingsView({ state, actions }) {
           type: 'button',
           className: 'btn btn-blue-2d',
           onClick: () => {
+            setSessionApiKey(sessionKeyInput.value);
             actions.updateConfigPatch({
               cloud: {
                 mode: cloudMode.value,
                 roomCode: roomCode.value.trim().toUpperCase() || 'LASALLE-01',
                 workerBaseUrl: workerUrl.value.trim(),
+                supabaseUrl: supabaseUrl.value.trim(),
+                supabaseAnonKey: supabaseAnon.value.trim(),
               },
             });
-            showToast('Configuración de nube guardada.', 'success');
+            showToast('Configuración de nube y clave de sesión guardadas.', 'success');
           },
         },
         'Guardar conexión'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'btn',
+          onClick: () => {
+            clearSessionApiKey();
+            sessionKeyInput.value = '';
+            showToast('Clave temporal eliminada de esta pestaña.', 'info');
+          },
+        },
+        'Limpiar clave'
       ),
       h(
         'button',

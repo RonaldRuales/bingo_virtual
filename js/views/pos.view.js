@@ -23,7 +23,11 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
     'select',
     { id: 'pos-seller', className: 'select' },
     h('option', { value: '' }, 'Venta directa (Comité / Admin)'),
-    activeSellers.map((s) => h('option', { value: s.id }, `${s.name} (${s.course || s.role})`))
+    activeSellers.map((s) => {
+      const pct = Number(s.commissionPct) || 0;
+      const commTag = pct > 0 ? ` • ${pct}%` : '';
+      return h('option', { value: s.id }, `${s.name} (${s.course || s.role}${commTag})`);
+    })
   );
   const channelSelect = h(
     'select',
@@ -59,12 +63,20 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
 
   const updateTotalPreview = () => {
     const calc = calculateSaleTotal(qtyInput.value, config.game);
+    const chosenSeller = sellers.find((s) => s.id === sellerSelect.value);
+    const pct = Math.max(0, Math.min(30, Number(chosenSeller?.commissionPct) || 0));
+    const commAmt = Number((calc.total * (pct / 100)).toFixed(2));
+    const netAmt = Number((calc.total - commAmt).toFixed(2));
+    const commNote = pct > 0
+      ? ` | Comisión ${pct}%: ${formatMoney(commAmt, symbol)} • Neto Comité: ${formatMoney(netAmt, symbol)}`
+      : '';
     priceSummary.textContent =
       calc.savings > 0
-        ? `Total a cobrar: ${formatMoney(calc.total, symbol)} por ${calc.quantity} cartón(es) — Ahorro por promoción: ${formatMoney(calc.savings, symbol)}.`
-        : `Total a cobrar: ${formatMoney(calc.total, symbol)} (${calc.quantity} × ${formatMoney(calc.unitPrice, symbol)}).`;
+        ? `Total a cobrar: ${formatMoney(calc.total, symbol)} por ${calc.quantity} cartón(es) — Ahorro por promoción: ${formatMoney(calc.savings, symbol)}.${commNote}`
+        : `Total a cobrar: ${formatMoney(calc.total, symbol)} (${calc.quantity} × ${formatMoney(calc.unitPrice, symbol)}).${commNote}`;
   };
   qtyInput.addEventListener('input', updateTotalPreview);
+  sellerSelect.addEventListener('change', updateTotalPreview);
   updateTotalPreview();
 
   const handleSaleSubmit = (evt) => {
@@ -81,6 +93,8 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
     }
     const calc = calculateSaleTotal(qtyInput.value, config.game);
     const chosenSeller = sellers.find((s) => s.id === sellerSelect.value);
+    const commPct = Math.max(0, Math.min(30, Number(chosenSeller?.commissionPct) || 0));
+    const commAmount = Number((calc.total * (commPct / 100)).toFixed(2));
     actions.createSale({
       buyerName,
       course: courseInput.value.trim(),
@@ -90,6 +104,8 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
       channel: channelSelect.value,
       quantity: calc.quantity,
       amount: calc.total,
+      commissionPct: commPct,
+      commissionAmount: commAmount,
       status: statusSelect.value,
       paymentMethod: methodSelect.value,
     });

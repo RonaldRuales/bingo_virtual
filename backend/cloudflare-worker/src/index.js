@@ -1,11 +1,15 @@
 /**
- * Cloudflare Worker API + WebSocket para Bingo Virtual Pro.
+ * Cloudflare Worker API + WebSocket para Bingo Virtual Pro (v1.11.0).
  *
- * Seguridad:
+ * Seguridad (ISO/IEC 27001 / LOPDP Ecuador):
  * - CORS restringido a orígenes explícitos (ALLOWED_ORIGINS).
- * - Endpoints administrativos protegidos con Authorization: Bearer <ADMIN_API_KEY>.
- * - Secretos de Telegram / Resend / ntfy leídos exclusivamente desde `env` (nunca en código).
- * - Consultas D1 siempre parametrizadas (.bind).
+ * - Autenticación por roles con comparación en tiempo constante:
+ *   • ADMIN_API_KEY     -> rol 'admin' (acceso total)
+ *   • TREASURER_API_KEY -> rol 'treasurer' (ventas, anulaciones, vendedores, arqueos, auditoría)
+ *   • SELLER_API_KEY    -> rol 'seller' (solo registrar ventas y listar vendedores activos)
+ * - Secretos de Telegram / Resend / ntfy / Meta leídos exclusivamente desde `env`.
+ * - Consultas D1 siempre parametrizadas (.bind) y comisiones calculadas en el servidor.
+ * - Cero borrado físico de ventas ni arqueos (solo anulaciones auditables).
  */
 export { BingoRoomDO } from './bingo-room-do.js';
 
@@ -42,11 +46,38 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-function isAdminAuthorized(request, env) {
-  if (!env.ADMIN_API_KEY) return false;
+function getAuthRole(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
-  return Boolean(match && timingSafeEqual(match[1], env.ADMIN_API_KEY));
+  if (!match) return null;
+  const token = match[1];
+  if (env.ADMIN_API_KEY && timingSafeEqual(token, env.ADMIN_API_KEY)) return 'admin';
+  if (env.TREASURER_API_KEY && timingSafeEqual(token, env.TREASURER_API_KEY)) return 'treasurer';
+  if (env.SELLER_API_KEY && timingSafeEqual(token, env.SELLER_API_KEY)) return 'seller';
+  return null;
+}
+
+function hasRole(role, allowedRoles) {
+  return Boolean(role && allowedRoles.includes(role));
+}
+
+function maskPhone(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  if (d.length <= 4) return d;
+  return `${'*'.repeat(Math.max(0, d.length - 4))}${d.slice(-4)}`;
+}
+
+async function logAudit(env, roomCode, actorRole, action, detail) {
+  try {
+    await env.DB.prepare(
+      `INSERT INTO audit_logs (room_code, actor_role, action, detail, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5)`
+    )
+      .bind(roomCode || null, actorRole || 'system', String(action).slice(0, 64), String(detail).slice(0, 500), new Date().toISOString())
+      .run();
+  } catch {
+    // No interrumpir respuesta si D1 audit aún no existe
+  }
 }
 
 async function sendTelegramNotification(env, text) {
@@ -93,16 +124,6 @@ async function sendNtfyNotification(env, { title, message }) {
   return { channel: 'ntfy', ok: resp.ok, status: resp.status };
 }
 
-/**
- * Envío oficial de plantillas Utility por WhatsApp Cloud API (Meta).
- * Permite notificar aunque el comprador NO esté conectado a la web:
- * - confirmacion_tabla_bingo: [nombre, codigoTabla, enlaceCarton]
- * - inicio_juego_bingo: [nombreEvento, enlaceEnVivo]
- * - ganador_bingo: [nombreGanador, codigoTabla, premioOPatron]
- *
- * Costo oficial Meta para Ecuador (+593): ~$0.0113 USD por mensaje utility entregado.
- * Los secretos WHATSAPP_CLOUD_TOKEN y WHATSAPP_PHONE_NUMBER_ID viven SOLO en el Worker.
- */
 async function sendWhatsAppCloudTemplate(env, { toPhone, templateName, params = [] }) {
   if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return { channel: 'whatsapp_cloud', ok: false, detail: 'Secretos de Meta WhatsApp Cloud API no configurados' };
@@ -149,17 +170,17 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
+    const role = getAuthRole(request, env);
 
     if (path === '/api/health') {
-      return json({ status: 'ok', service: 'Bingo Virtual Pro API', time: new Date().toISOString() }, 200, cors);
+      return json({ status: 'ok', service: 'Bingo Virtual Pro API', version: '1.11.0', time: new Date().toISOString() }, 200, cors);
     }
 
     // WebSocket público de sala: /ws/room/:roomCode
     const wsMatch = path.match(/^\/ws\/room\/([A-Za-z0-9_-]{2,32})$/);
     if (wsMatch) {
       const roomCode = wsMatch[1].toUpperCase();
-      const id = env.BINGO_ROOMS.idFromName(roomCode);
-      const stub = env.BINGO_ROOMS.get(id);
+      const stub = env.BINGO_ROOMS.get(env.BINGO_ROOMS.idFromName(roomCode));
       return stub.fetch(`https://room.internal/ws?room=${encodeURIComponent(roomCode)}`, request);
     }
 
@@ -172,34 +193,64 @@ export default {
       return new Response(resp.body, { status: resp.status, headers: { 'Content-Type': 'application/json', ...cors } });
     }
 
-    // Acciones administrativas sobre sala: draw / reset
-    const actionMatch = path.match(/^\/api\/rooms\/([A-Za-z0-9_-]{2,32})\/(draw|reset)$/);
+    // Verificación pública segura de tabla (sin exponer teléfonos) para validar premios en el Live
+    const verifyMatch = path.match(/^\/api\/rooms\/([A-Za-z0-9_-]{2,32})\/verify\/([A-Za-z0-9_-]{3,24})$/);
+    if (verifyMatch && request.method === 'GET') {
+      const roomCode = verifyMatch[1].toUpperCase();
+      const cardCode = verifyMatch[2].toUpperCase();
+      const row = await env.DB.prepare(
+        `SELECT c.code, c.variant, c.seed, c.free_center, s.payment_status, s.seller_name, s.course
+         FROM cards c
+         JOIN sales s ON s.id = c.sale_id
+         WHERE c.room_code = ?1 AND c.code = ?2`
+      )
+        .bind(roomCode, cardCode)
+        .first();
+      if (!row) return json({ ok: false, found: false, error: 'Tabla no registrada en esta sala.' }, 404, cors);
+      return json({
+        ok: true,
+        found: true,
+        card: {
+          code: row.code,
+          variant: row.variant,
+          seed: row.seed,
+          freeCenter: Boolean(row.free_center),
+          status: row.payment_status,
+          eligibleToWin: row.payment_status === 'pagado',
+          sellerName: row.seller_name,
+          course: row.course,
+        },
+      }, 200, cors);
+    }
+
+    // Acciones administrativas de sala: draw / mark / unmark / undo / round / reset
+    const actionMatch = path.match(/^\/api\/rooms\/([A-Za-z0-9_-]{2,32})\/(draw|mark|unmark|undo|round|reset)$/);
     if (actionMatch && request.method === 'POST') {
-      if (!isAdminAuthorized(request, env)) {
-        return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      if (!hasRole(role, ['admin'])) {
+        return json({ ok: false, error: 'Solo el administrador/locutor puede modificar el bolillero.' }, 401, cors);
       }
       const [, rawCode, action] = actionMatch;
       const roomCode = rawCode.toUpperCase();
+      const bodyText = await request.text();
       const stub = env.BINGO_ROOMS.get(env.BINGO_ROOMS.idFromName(roomCode));
       const resp = await stub.fetch(`https://room.internal/${action}?room=${encodeURIComponent(roomCode)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: request.body,
+        body: bodyText || '{}',
       });
+      if (resp.ok) {
+        await logAudit(env, roomCode, role, `SALA_${action.toUpperCase()}`, bodyText ? bodyText.slice(0, 120) : 'ok');
+      }
       return new Response(resp.body, { status: resp.status, headers: { 'Content-Type': 'application/json', ...cors } });
     }
 
-    // Despachador de notificaciones (requiere Bearer ADMIN_API_KEY)
+    // Despachador de notificaciones (admin o tesorería)
     if (path === '/api/notify' && request.method === 'POST') {
-      if (!isAdminAuthorized(request, env)) {
+      if (!hasRole(role, ['admin', 'treasurer'])) {
         return json({ ok: false, error: 'No autorizado.' }, 401, cors);
       }
       let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ ok: false, error: 'JSON inválido.' }, 400, cors);
-      }
+      try { body = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
       const title = String(body.title || 'Bingo Virtual Pro').slice(0, 120);
       const message = String(body.message || '').slice(0, 1500);
       const channels = body.channels || {};
@@ -215,7 +266,7 @@ export default {
 
     // Envío oficial WhatsApp Cloud API (tabla pagada, inicio viernes 19:00 o ganador)
     if (path === '/api/whatsapp/send-template' && request.method === 'POST') {
-      if (!isAdminAuthorized(request, env)) {
+      if (!hasRole(role, ['admin', 'treasurer'])) {
         return json({ ok: false, error: 'No autorizado.' }, 401, cors);
       }
       let b;
@@ -228,31 +279,207 @@ export default {
       return json({ ok: result.ok, result }, result.ok ? 200 : 400, cors);
     }
 
-    // Registrar venta en D1 (parametrizado)
+    // --- VENDEDORES / LOCALES ALIADOS ---
+    if (path === '/api/sellers' && request.method === 'GET') {
+      if (!hasRole(role, ['admin', 'treasurer', 'seller'])) {
+        return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      }
+      const roomCode = String(url.searchParams.get('roomCode') || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const { results } = await env.DB.prepare(
+        `SELECT id, room_code, name, role, channel, course_or_sector, phone_masked, quota, commission_pct, status, created_at
+         FROM sellers WHERE room_code = ?1 ORDER BY created_at DESC`
+      )
+        .bind(roomCode)
+        .all();
+      return json({ ok: true, sellers: results || [] }, 200, cors);
+    }
+
+    if (path === '/api/sellers' && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) {
+        return json({ ok: false, error: 'Solo admin o tesorería puede crear vendedores.' }, 401, cors);
+      }
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const id = String(b.id || '').trim().slice(0, 32);
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const name = String(b.name || '').trim().slice(0, 120);
+      if (!id || !name) return json({ ok: false, error: 'ID y nombre obligatorios.' }, 422, cors);
+
+      const channel = ['fisico', 'virtual', 'ambos'].includes(b.channel) ? b.channel : 'ambos';
+      const commPct = Math.max(0, Math.min(30, Number(b.commissionPct) || 0));
+      const quota = Math.max(0, Math.min(5000, Math.floor(Number(b.quota) || 0)));
+      const now = new Date().toISOString();
+
+      await env.DB.prepare(
+        `INSERT INTO sellers (id, room_code, name, role, channel, course_or_sector, phone_masked, quota, commission_pct, status, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'activo', ?10, ?10)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name,
+           role = excluded.role,
+           channel = excluded.channel,
+           course_or_sector = excluded.course_or_sector,
+           quota = excluded.quota,
+           commission_pct = excluded.commission_pct,
+           updated_at = excluded.updated_at`
+      )
+        .bind(id, roomCode, name, String(b.role || 'Delegado de curso').slice(0, 60), channel, String(b.course || b.sector || '').slice(0, 80), maskPhone(b.phone), quota, commPct, now)
+        .run();
+
+      await logAudit(env, roomCode, role, 'VENDEDOR_GUARDADO', `${id} — ${name} (${channel}, ${commPct}%)`);
+      return json({ ok: true, id }, 201, cors);
+    }
+
+    const sellerCommMatch = path.match(/^\/api\/sellers\/([A-Za-z0-9_-]{3,32})\/commission$/);
+    if (sellerCommMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const commPct = Math.max(0, Math.min(30, Number(b.commissionPct) || 0));
+      const sellerId = sellerCommMatch[1];
+      await env.DB.prepare(`UPDATE sellers SET commission_pct = ?1, updated_at = ?2 WHERE id = ?3`)
+        .bind(commPct, new Date().toISOString(), sellerId)
+        .run();
+      await logAudit(env, String(b.roomCode || '').toUpperCase(), role, 'VENDEDOR_COMISION', `${sellerId} -> ${commPct}%`);
+      return json({ ok: true, sellerId, commissionPct: commPct }, 200, cors);
+    }
+
+    // --- VENTAS (CON CÁLCULO AUTORITATIVO DE COMISIÓN EN SERVIDOR) ---
+    if (path === '/api/sales' && request.method === 'GET') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const roomCode = String(url.searchParams.get('roomCode') || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const { results } = await env.DB.prepare(
+        `SELECT id, room_code, buyer_name, buyer_phone_masked, course, seller_id, seller_name, channel, quantity, amount,
+                commission_pct, commission_amount, net_amount, payment_method, payment_status, cancel_reason, cancelled_by, created_at
+         FROM sales WHERE room_code = ?1 ORDER BY created_at DESC LIMIT 500`
+      )
+        .bind(roomCode)
+        .all();
+      return json({ ok: true, sales: results || [] }, 200, cors);
+    }
+
     if (path === '/api/sales' && request.method === 'POST') {
-      if (!isAdminAuthorized(request, env)) {
+      if (!hasRole(role, ['admin', 'treasurer', 'seller'])) {
         return json({ ok: false, error: 'No autorizado.' }, 401, cors);
       }
       let b;
       try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+
       const id = String(b.id || '').slice(0, 32);
-      const roomCode = String(b.roomCode || 'SALA-01').toUpperCase().slice(0, 32);
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
       const buyerName = String(b.buyerName || '').trim().slice(0, 120);
-      const quantity = Math.max(1, Math.min(50, Number(b.quantity) || 1));
+      const quantity = Math.max(1, Math.min(200, Number(b.quantity) || 1));
       const amount = Math.max(0, Number(b.amount) || 0);
+      const channel = b.channel === 'fisico' ? 'fisico' : 'virtual';
+      const status = ['reservado', 'pagado'].includes(b.status) ? b.status : 'reservado';
       if (!id || !buyerName) return json({ ok: false, error: 'Datos de venta incompletos.' }, 422, cors);
 
+      // Cálculo autoritativo de comisión desde tabla sellers en servidor
+      const sellerId = String(b.sellerId || '').trim().slice(0, 32);
+      let sellerName = String(b.sellerName || 'Venta directa (Comité)').slice(0, 120);
+      let commPct = 0;
+      if (sellerId) {
+        const sellerRow = await env.DB.prepare(`SELECT name, commission_pct, status FROM sellers WHERE id = ?1`).bind(sellerId).first();
+        if (sellerRow) {
+          if (sellerRow.status === 'suspendido') {
+            return json({ ok: false, error: 'El vendedor seleccionado se encuentra suspendido.' }, 403, cors);
+          }
+          sellerName = sellerRow.name;
+          commPct = Math.max(0, Math.min(30, Number(sellerRow.commission_pct) || 0));
+        }
+      }
+      const commAmount = Number((amount * (commPct / 100)).toFixed(2));
+      const netAmount = Number((amount - commAmount).toFixed(2));
       const now = new Date().toISOString();
+
       await env.DB.prepare(
-        `INSERT INTO sales (id, room_code, buyer_name, quantity, amount, payment_method, payment_status, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+        `INSERT INTO sales (id, room_code, buyer_name, buyer_phone_masked, course, seller_id, seller_name, channel,
+                            quantity, amount, commission_pct, commission_amount, net_amount, payment_method, payment_status, lopdp_consent, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 1, ?16)`
       )
-        .bind(id, roomCode, buyerName, quantity, amount, String(b.paymentMethod || 'Otro').slice(0, 40), String(b.status || 'reservado'), now)
+        .bind(id, roomCode, buyerName, maskPhone(b.buyerPhone), String(b.course || '').slice(0, 60), sellerId, sellerName, channel, quantity, amount, commPct, commAmount, netAmount, String(b.paymentMethod || 'Transferencia').slice(0, 40), status, now)
         .run();
 
+      // Insertar cartones asociados si se envían
+      if (Array.isArray(b.cards)) {
+        for (const c of b.cards.slice(0, 200)) {
+          if (!c?.code || !c?.signature) continue;
+          await env.DB.prepare(
+            `INSERT OR IGNORE INTO cards (code, sale_id, room_code, variant, seed, free_center, signature, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+          )
+            .bind(String(c.code).toUpperCase().slice(0, 24), id, roomCode, c.variant === '90' ? '90' : '75', Number(c.seed) || 0, c.freeCenter === false ? 0 : 1, String(c.signature).slice(0, 240), now)
+            .run();
+        }
+      }
+
+      await logAudit(env, roomCode, role, 'VENTA_CREADA', `${id} • ${sellerName} [${channel}] ${quantity} tabla(s) $${amount.toFixed(2)} (com $${commAmount.toFixed(2)})`);
+      return json({ ok: true, id, commissionPct: commPct, commissionAmount: commAmount, netAmount }, 201, cors);
+    }
+
+    const saleStatusMatch = path.match(/^\/api\/sales\/([A-Za-z0-9_-]{3,32})\/status$/);
+    if (saleStatusMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) {
+        return json({ ok: false, error: 'Solo admin o tesorería puede cambiar el estado o anular ventas.' }, 401, cors);
+      }
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const saleId = saleStatusMatch[1];
+      const status = String(b.status || '');
+      if (!['reservado', 'pagado', 'anulado'].includes(status)) {
+        return json({ ok: false, error: 'Estado inválido.' }, 422, cors);
+      }
+      if (status === 'anulado') {
+        const reason = String(b.cancelReason || '').trim().slice(0, 240);
+        const by = String(b.cancelledBy || '').trim().slice(0, 80);
+        if (!reason || !by) return json({ ok: false, error: 'Motivo y autorizador obligatorios para anular.' }, 422, cors);
+        await env.DB.prepare(
+          `UPDATE sales SET payment_status = 'anulado', cancel_reason = ?1, cancelled_by = ?2, cancelled_at = ?3 WHERE id = ?4`
+        )
+          .bind(reason, by, new Date().toISOString(), saleId)
+          .run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), role, 'VENTA_ANULADA', `${saleId} — ${reason} (autorizó: ${by})`);
+      } else {
+        await env.DB.prepare(`UPDATE sales SET payment_status = ?1 WHERE id = ?2`).bind(status, saleId).run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), role, 'VENTA_ESTADO', `${saleId} -> ${status}`);
+      }
+      return json({ ok: true, id: saleId, status }, 200, cors);
+    }
+
+    // --- ENTREGAS DE CAJA / ARQUEOS ---
+    if (path === '/api/settlements' && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const id = String(b.id || '').slice(0, 32);
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const sellerId = String(b.sellerId || '').slice(0, 32);
+      const sellerName = String(b.sellerName || '').slice(0, 120);
+      const amount = Number(b.amount) || 0;
+      const receivedBy = String(b.receivedBy || '').trim().slice(0, 80);
+      if (!id || !sellerId || !(amount > 0) || !receivedBy) {
+        return json({ ok: false, error: 'Datos de entrega incompletos.' }, 422, cors);
+      }
+      await env.DB.prepare(
+        `INSERT INTO settlements (id, room_code, seller_id, seller_name, amount, method, reference, received_by, note, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`
+      )
+        .bind(id, roomCode, sellerId, sellerName, amount, String(b.method || 'Efectivo').slice(0, 40), String(b.reference || '').slice(0, 80), receivedBy, String(b.note || '').slice(0, 200), new Date().toISOString())
+        .run();
+      await logAudit(env, roomCode, role, 'ENTREGA_CAJA', `${id} — ${sellerName} $${amount.toFixed(2)} a ${receivedBy}`);
       return json({ ok: true, id }, 201, cors);
     }
 
-    return json({ ok: false, error: 'Recurso no encontrado.' }, 404, cors);
+    // --- BITÁCORA DE AUDITORÍA ---
+    if (path === '/api/audit' && request.method === 'GET') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const roomCode = String(url.searchParams.get('roomCode') || '').toUpperCase().slice(0, 32);
+      const stmt = roomCode
+        ? env.DB.prepare(`SELECT id, room_code, actor_role, action, detail, created_at FROM audit_logs WHERE room_code = ?1 ORDER BY id DESC LIMIT 150`).bind(roomCode)
+        : env.DB.prepare(`SELECT id, room_code, actor_role, action, detail, created_at FROM audit_logs ORDER BY id DESC LIMIT 150`);
+      const { results } = await stmt.all();
+      return json({ ok: true, logs: results || [] }, 200, cors);
+    }
+
+    return json({ ok: false, error: 'Ruta no encontrada.' }, 404, cors);
   },
 };

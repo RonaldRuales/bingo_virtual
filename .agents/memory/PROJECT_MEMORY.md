@@ -79,3 +79,8 @@
 ## Actualización 2026-12-22 (v1.10.3 — Flyers Publicitarios 9:16 y 1:1 + Generador Editable)
 - Creados dos flyers PNG finales (`assets/images/flyer-vertical-9x16-lasalle.png` y `assets/images/flyer-cuadrado-1x1-lasalle.png`) con escudo oficial, fondos editoriales propios (`flyer-fondo-vertical.jpg`, `flyer-fondo-cuadrado.jpg`) y contraste revisado visualmente.
 - Agregado el estudio editable [flyers-bingo-lasalle.html](../../docs/flyers-bingo-lasalle.html) para insertar el WhatsApp real, cambiar fecha/escenario de premios y exportar PNG (`1080×1920` / `1080×1080`).
+
+## Actualización 2026-12-22 (v1.11.0 — Comisiones Tulcán/Carchi + Backend Nube Completo)
+- Agregado soporte completo de **comisiones (%)** y locales aliados/cantones en **Vendedores**, **Punto de Venta** y CSVs (cálculo automático `bruto − comisión = neto a entregar`).
+- Actualizado el stack **Cloudflare Workers + Durable Objects + D1** y el esquema alternativo **Supabase SQL** con todas las tablas y columnas (`sellers`, `sales`, `cards`, `settlements`, `draw_history`, `winners`, `audit_logs`), roles criptográficos (`ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`) y sincronización real desde `services/cloud-adapter.service.js` usando `sessionStorage`.
+- **Pendiente externo:** desplegar el Worker con cuenta Cloudflare del usuario (`wrangler d1 create`, reemplazar `database_id` en `wrangler.toml`, configurar secretos y `ALLOWED_ORIGINS`, y activar modo `cloudflare` en Configuración).

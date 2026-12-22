@@ -1,7 +1,7 @@
 /**
  * Service Worker para Bingo Virtual Pro (caché estático + receptor Web Push).
  */
-const CACHE_NAME = 'bingo-virtual-pro-v2';
+const CACHE_NAME = 'bingo-virtual-pro-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',

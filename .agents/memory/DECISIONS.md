@@ -45,3 +45,14 @@
   3. Implementar `winnerPolicy` editable (`unico`, `empates` con división automática de premio monetario, `puestos` 1.º/2.º/3.º…) y editor completo de `roundSequence` con botón **"Siguiente ronda"**.
   4. Incrementar `STORAGE_KEY` a `v2` y `CACHE_NAME` del Service Worker a `v2` para aplicar la nueva identidad inmediatamente en navegadores existentes.
 - **Consecuencias:** La aplicación queda lista para uso institucional inmediato y arrendamiento rápido a terceros sin tocar código.
+
+## ADR-007: Comisiones en Vendedores, Roles en Cloudflare Worker y Clave de Operador en `sessionStorage`
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** Para expandir la venta a restaurantes, papelerías y promotores en cantones de Carchi (con premios por transferencia bancaria), se requiere controlar comisiones por vendedor (`0%`, `10%`, `15%`, `20%`) y sincronizar ventas, arqueos y bolillas manuales en la nube sin exponer secretos privados en el navegador.
+- **Decisión:**
+  1. Calcular `commission_amount` y `net_amount` tanto en cliente (previsualización) como de forma **autoritativa en el Worker** leyendo `commission_pct` desde la tabla `sellers` en D1.
+  2. Separar permisos del Worker con 3 llaves configuradas como *Secrets* (`ADMIN_API_KEY`, `TREASURER_API_KEY`, `SELLER_API_KEY`) comparadas con `timingSafeEqual`.
+  3. Guardar la clave temporal de sesión únicamente en `sessionStorage` (nunca en `localStorage`, `.env` versionado ni código frontend).
+  4. Mantener la regla anti-fraude de cero borrado físico (`DELETE` prohibido; solo `anulado` con motivo y autorizador).
+- **Consecuencias:** Seguridad ISO/IEC 27001 / LOPDP preservada, arqueos exactos por local/cantón y backend listo para despliegue gratuito en Cloudflare.

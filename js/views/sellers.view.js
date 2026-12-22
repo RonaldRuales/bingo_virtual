@@ -1,4 +1,4 @@
-import { formatDateTime, formatMoney, h, showToast } from '../ui-helpers.js';
+import { formatDateTime, formatMoney, h, openAppDialog, showToast } from '../ui-helpers.js';
 
 function maskPhone(phone) {
   const d = String(phone || '').replace(/\D/g, '');
@@ -18,7 +18,17 @@ export function computeSellerSummary(seller, sales, settlements) {
   const reservedCards = reservedSales.reduce((a, s) => a + (s.cards?.length || 0), 0);
   const cancelledCards = cancelledSales.reduce((a, s) => a + (s.cards?.length || 0), 0);
 
-  const expectedAmount = paidSales.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  const commissionPct = Math.max(0, Math.min(50, Number(seller.commissionPct) || 0));
+  const grossAmount = paidSales.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  const commissionAmount = paidSales.reduce((a, s) => {
+    const saleGross = Number(s.amount) || 0;
+    const salePct = typeof s.commissionPct === 'number' ? s.commissionPct : commissionPct;
+    const saleComm = typeof s.commissionAmount === 'number'
+      ? s.commissionAmount
+      : Number((saleGross * (salePct / 100)).toFixed(2));
+    return a + saleComm;
+  }, 0);
+  const expectedAmount = Number((grossAmount - commissionAmount).toFixed(2));
   const deliveredAmount = settlements
     .filter((t) => t.sellerId === seller.id)
     .reduce((a, t) => a + (Number(t.amount) || 0), 0);
@@ -29,7 +39,10 @@ export function computeSellerSummary(seller, sales, settlements) {
     paidCards,
     reservedCards,
     cancelledCards,
-    expectedAmount: Number(expectedAmount.toFixed(2)),
+    commissionPct,
+    grossAmount: Number(grossAmount.toFixed(2)),
+    commissionAmount: Number(commissionAmount.toFixed(2)),
+    expectedAmount,
     deliveredAmount: Number(deliveredAmount.toFixed(2)),
     balance,
   };
@@ -39,10 +52,22 @@ export function renderSellersView({ state, actions, runtime }) {
   const { config, sales, sellers = [], settlements = [], auditLog = [] } = state;
   const symbol = config.brand.currencySymbol || '$';
 
-  // --- Totales generales de caja y control ---
-  const totalPaidExpected = sales
-    .filter((s) => s.status === 'pagado')
-    .reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  // --- Totales generales de caja, comisiones y control ---
+  let totalGrossPaid = 0;
+  let totalCommissions = 0;
+  for (const s of sales) {
+    if (s.status !== 'pagado') continue;
+    const amt = Number(s.amount) || 0;
+    totalGrossPaid += amt;
+    if (typeof s.commissionAmount === 'number') {
+      totalCommissions += s.commissionAmount;
+    } else if (s.sellerId) {
+      const sl = sellers.find((x) => x.id === s.sellerId);
+      const pct = Math.max(0, Math.min(50, Number(sl?.commissionPct) || 0));
+      totalCommissions += Number((amt * (pct / 100)).toFixed(2));
+    }
+  }
+  const totalPaidExpected = Number((totalGrossPaid - totalCommissions).toFixed(2));
   const totalDelivered = settlements.reduce((a, t) => a + (Number(t.amount) || 0), 0);
   const totalPendingCash = Number((totalPaidExpected - totalDelivered).toFixed(2));
   const totalCancelled = sales.filter((s) => s.status === 'anulado').length;
@@ -50,27 +75,27 @@ export function renderSellersView({ state, actions, runtime }) {
 
   const stats = h(
     'section',
-    { className: 'stats-grid', 'aria-label': 'Resumen de control interno y caja' },
+    { className: 'stats-grid', 'aria-label': 'Resumen de control interno, comisiones y caja' },
     h(
       'div',
       { className: 'stat-card is-blue' },
-      h('span', { className: 'stat-label' }, 'Vendedores registrados'),
+      h('span', { className: 'stat-label' }, 'Puntos y vendedores'),
       h('span', { className: 'stat-value' }, String(sellers.length)),
-      h('span', { className: 'stat-hint' }, `${sellers.filter((s) => s.status === 'activo').length} activo(s)`)
+      h('span', { className: 'stat-hint' }, `${sellers.filter((s) => s.status === 'activo').length} activo(s) • Tulcán y Carchi`)
     ),
     h(
       'div',
       { className: 'stat-card is-green' },
       h('span', { className: 'stat-label' }, 'Entregado a Tesorería'),
       h('span', { className: 'stat-value' }, formatMoney(totalDelivered, symbol)),
-      h('span', { className: 'stat-hint' }, `${settlements.length} entrega(s) con respaldo`)
+      h('span', { className: 'stat-hint' }, `${settlements.length} entrega(s) • Comisiones: ${formatMoney(totalCommissions, symbol)}`)
     ),
     h(
       'div',
       { className: `stat-card ${totalPendingCash > 0 ? 'is-gold' : 'is-green'}` },
-      h('span', { className: 'stat-label' }, 'Por rendir (pagadas)'),
+      h('span', { className: 'stat-label' }, 'Neto por rendir'),
       h('span', { className: 'stat-value' }, formatMoney(totalPendingCash, symbol)),
-      h('span', { className: 'stat-hint' }, `Esperado total: ${formatMoney(totalPaidExpected, symbol)}`)
+      h('span', { className: 'stat-hint' }, `Bruto: ${formatMoney(totalGrossPaid, symbol)} • Esperado neto: ${formatMoney(totalPaidExpected, symbol)}`)
     ),
     h(
       'div',
@@ -81,14 +106,16 @@ export function renderSellersView({ state, actions, runtime }) {
     )
   );
 
-  // --- Formulario de alta de vendedor / responsable ---
-  const sName = h('input', { id: 'sel-name', className: 'input', required: true, placeholder: 'Nombre y apellido del responsable' });
+  // --- Formulario de alta de vendedor / local aliado ---
+  const sName = h('input', { id: 'sel-name', className: 'input', required: true, placeholder: 'Nombre del responsable o local' });
   const sRole = h(
     'select',
     { id: 'sel-role', className: 'select' },
     h('option', { value: 'Delegado de curso' }, 'Delegado de curso'),
+    h('option', { value: 'Restaurante / Local aliado' }, 'Restaurante / Local aliado'),
+    h('option', { value: 'Papelería / Tienda' }, 'Papelería / Tienda'),
+    h('option', { value: 'Promotor cantón Carchi' }, 'Promotor cantón Carchi'),
     h('option', { value: 'Comité de Padres' }, 'Comité de Padres'),
-    h('option', { value: 'Vendedor físico' }, 'Vendedor físico (papel)'),
     h('option', { value: 'Vendedor virtual' }, 'Vendedor virtual (WhatsApp/redes)'),
     h('option', { value: 'Tesorería / Admin' }, 'Tesorería / Administrador')
   );
@@ -96,12 +123,13 @@ export function renderSellersView({ state, actions, runtime }) {
     'select',
     { id: 'sel-channel', className: 'select' },
     h('option', { value: 'ambos' }, 'Físico y virtual'),
-    h('option', { value: 'fisico' }, 'Solo físico (papel)'),
-    h('option', { value: 'virtual' }, 'Solo virtual (digital)')
+    h('option', { value: 'fisico' }, 'Solo físico (lote PDF A4)'),
+    h('option', { value: 'virtual' }, 'Solo virtual (WhatsApp)')
   );
-  const sCourse = h('input', { id: 'sel-course', className: 'input', placeholder: 'Ej: 5.º EGB A' });
+  const sCourse = h('input', { id: 'sel-course', className: 'input', placeholder: 'Ej: Centro Tulcán, San Gabriel, 5.º EGB A' });
   const sPhone = h('input', { id: 'sel-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
-  const sQuota = h('input', { id: 'sel-quota', className: 'input', type: 'number', min: '0', max: '1000', value: '30' });
+  const sQuota = h('input', { id: 'sel-quota', className: 'input', type: 'number', min: '0', max: '2000', value: '50' });
+  const sCommission = h('input', { id: 'sel-commission', className: 'input', type: 'number', min: '0', max: '30', step: '0.5', value: '0' });
 
   const registerSellerCard = h(
     'section',
@@ -109,8 +137,8 @@ export function renderSellersView({ state, actions, runtime }) {
     h(
       'div',
       { className: 'card-header' },
-      h('h1', { style: 'font-size:1.35rem;' }, 'Registro de Vendedores y Control Anti-Fraude'),
-      h('span', { className: 'badge badge-blue' }, 'LOPDP • Teléfonos enmascarados')
+      h('h1', { style: 'font-size:1.35rem;' }, 'Vendedores, Locales Aliados y Comisiones'),
+      h('span', { className: 'badge badge-blue' }, 'LOPDP • Arqueo automático')
     ),
     h(
       'form',
@@ -118,7 +146,7 @@ export function renderSellersView({ state, actions, runtime }) {
         onSubmit: (evt) => {
           evt.preventDefault();
           if (!sName.value.trim()) {
-            showToast('Ingrese el nombre del responsable.', 'warning');
+            showToast('Ingrese el nombre del responsable o local.', 'warning');
             return;
           }
           actions.createSeller({
@@ -128,28 +156,38 @@ export function renderSellersView({ state, actions, runtime }) {
             course: sCourse.value.trim(),
             phone: sPhone.value.trim(),
             quota: Math.max(0, Math.floor(Number(sQuota.value) || 0)),
+            commissionPct: Math.max(0, Math.min(30, Number(sCommission.value) || 0)),
           });
           sName.value = '';
           sCourse.value = '';
           sPhone.value = '';
+          sCommission.value = '0';
         },
         style: 'display:flex;flex-direction:column;gap:1rem;',
       },
       h(
         'div',
         { className: 'form-grid' },
-        h('div', { className: 'field' }, h('label', { for: 'sel-name' }, 'Nombre completo *'), sName),
-        h('div', { className: 'field' }, h('label', { for: 'sel-role' }, 'Rol'), sRole),
+        h('div', { className: 'field' }, h('label', { for: 'sel-name' }, 'Nombre / Local comercial *'), sName),
+        h('div', { className: 'field' }, h('label', { for: 'sel-role' }, 'Tipo de responsable'), sRole),
         h('div', { className: 'field' }, h('label', { for: 'sel-channel' }, 'Canal autorizado'), sChannel),
-        h('div', { className: 'field' }, h('label', { for: 'sel-course' }, 'Curso / Área'), sCourse),
-        h('div', { className: 'field' }, h('label', { for: 'sel-phone' }, 'Teléfono / WhatsApp'), sPhone, h('small', {}, 'Se almacena para contacto interno y se muestra enmascarado.')),
-        h('div', { className: 'field' }, h('label', { for: 'sel-quota' }, 'Cupo de tablas asignadas'), sQuota)
+        h('div', { className: 'field' }, h('label', { for: 'sel-course' }, 'Curso / Sector / Cantón'), sCourse),
+        h('div', { className: 'field' }, h('label', { for: 'sel-phone' }, 'Teléfono / WhatsApp'), sPhone, h('small', {}, 'Se muestra enmascarado por privacidad (LOPDP).')),
+        h('div', { className: 'field' }, h('label', { for: 'sel-quota' }, 'Cupo de tablas en consignación'), sQuota),
+        h('div', { className: 'field' },
+          h('label', { for: 'sel-commission' }, 'Comisión de venta (%)'),
+          sCommission,
+          h('small', {}, '0% aliado sin comisión • 10% estándar • 15% destacado • 20% máx.')
+        )
       ),
       h(
         'div',
-        { style: 'display:flex;gap:0.6rem;flex-wrap:wrap;' },
-        h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Registrar responsable'),
-        h('button', { type: 'button', className: 'btn', onClick: () => actions.exportAuditReportCsv() }, 'Exportar auditoría y cuadre (CSV)')
+        { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;' },
+        h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Registrar vendedor / local'),
+        h('button', { type: 'button', className: 'btn btn-sm', onClick: () => { sCommission.value = '0'; } }, '0% Aliado'),
+        h('button', { type: 'button', className: 'btn btn-sm', onClick: () => { sCommission.value = '10'; } }, '10% Estándar'),
+        h('button', { type: 'button', className: 'btn btn-sm', onClick: () => { sCommission.value = '15'; } }, '15% Destacado'),
+        h('button', { type: 'button', className: 'btn', onClick: () => actions.exportAuditReportCsv() }, 'Exportar cuadre y comisiones (CSV)')
       )
     )
   );
@@ -159,9 +197,9 @@ export function renderSellersView({ state, actions, runtime }) {
     'select',
     { id: 'set-seller', className: 'select', required: true },
     h('option', { value: '' }, 'Seleccione responsable...'),
-    sellers.map((s) => h('option', { value: s.id }, `${s.name} (${s.course || s.role})`))
+    sellers.map((s) => h('option', { value: s.id }, `${s.name} (${s.course || s.role} • ${Number(s.commissionPct) || 0}%)`))
   );
-  const stAmount = h('input', { id: 'set-amount', className: 'input', type: 'number', step: '0.01', min: '0.01', required: true, placeholder: 'Ej: 30.00' });
+  const stAmount = h('input', { id: 'set-amount', className: 'input', type: 'number', step: '0.01', min: '0.01', required: true, placeholder: 'Monto neto recibido' });
   const stMethod = h(
     'select',
     { id: 'set-method', className: 'select' },
@@ -172,12 +210,25 @@ export function renderSellersView({ state, actions, runtime }) {
   const stRef = h('input', { id: 'set-ref', className: 'input', placeholder: 'N.º comprobante o recibo' });
   const stReceiver = h('input', { id: 'set-receiver', className: 'input', required: true, placeholder: 'Ej: Tesorera del Comité' });
 
+  const settlementHint = h('div', { className: 'notice is-success', hidden: true, role: 'status', 'aria-live': 'polite' });
+  stSeller.addEventListener('change', () => {
+    const sel = sellers.find((x) => x.id === stSeller.value);
+    if (!sel) {
+      settlementHint.hidden = true;
+      return;
+    }
+    const sum = computeSellerSummary(sel, sales, settlements);
+    settlementHint.hidden = false;
+    settlementHint.textContent = `Vendido bruto: ${formatMoney(sum.grossAmount, symbol)} • Comisión (${sum.commissionPct}%): ${formatMoney(sum.commissionAmount, symbol)} • Neto a entregar: ${formatMoney(sum.expectedAmount, symbol)} • Ya entregado: ${formatMoney(sum.deliveredAmount, symbol)} • Saldo pendiente: ${formatMoney(sum.balance, symbol)}.`;
+    if (sum.balance > 0) stAmount.value = sum.balance.toFixed(2);
+  });
+
   const settlementCard = h(
     'section',
     { className: 'card' },
-    h('div', { className: 'card-header' }, h('h2', {}, 'Registrar entrega de dinero a Tesorería (Arqueo)')),
+    h('div', { className: 'card-header' }, h('h2', {}, 'Registrar entrega a Tesorería (Arqueo neto tras comisión)')),
     sellers.length === 0
-      ? h('p', { style: 'color:var(--color-text-muted);' }, 'Registra primero al menos un vendedor o delegado arriba para poder cuadrar entregas de caja.')
+      ? h('p', { style: 'color:var(--color-text-muted);' }, 'Registra primero un vendedor, restaurante, papelería o delegado para cuadrar sus entregas de caja.')
       : h(
           'form',
           {
@@ -196,6 +247,7 @@ export function renderSellersView({ state, actions, runtime }) {
               });
               stAmount.value = '';
               stRef.value = '';
+              settlementHint.hidden = true;
             },
             style: 'display:flex;flex-direction:column;gap:1rem;',
           },
@@ -203,19 +255,63 @@ export function renderSellersView({ state, actions, runtime }) {
             'div',
             { className: 'form-grid' },
             h('div', { className: 'field' }, h('label', { for: 'set-seller' }, 'Responsable que entrega *'), stSeller),
-            h('div', { className: 'field' }, h('label', { for: 'set-amount' }, 'Monto entregado (USD) *'), stAmount),
+            h('div', { className: 'field' }, h('label', { for: 'set-amount' }, 'Monto neto entregado (USD) *'), stAmount),
             h('div', { className: 'field' }, h('label', { for: 'set-method' }, 'Medio de entrega'), stMethod),
-            h('div', { className: 'field' }, h('label', { for: 'set-ref' }, 'N.º comprobante / referencia'), stRef),
+            h('div', { className: 'field' }, h('label', { for: 'set-ref' }, 'N.º comprobante / recibo'), stRef),
             h('div', { className: 'field' }, h('label', { for: 'set-receiver' }, 'Recibido por (Tesorería) *'), stReceiver)
           ),
+          settlementHint,
           h('div', {}, h('button', { type: 'submit', className: 'btn btn-success' }, 'Registrar entrega con respaldo'))
         )
   );
 
+  // --- Modal para ajustar % de comisión ---
+  const openCommissionDialog = (seller) => {
+    const pctInput = h('input', {
+      id: 'edit-comm-input',
+      className: 'input',
+      type: 'number',
+      min: '0',
+      max: '30',
+      step: '0.5',
+      value: String(Number(seller.commissionPct) || 0),
+    });
+    openAppDialog({
+      title: `Ajustar comisión — ${seller.name}`,
+      bodyNodes: [
+        h('div', { className: 'notice' }, 'El cambio actualiza automáticamente el cálculo neto para las ventas registradas sin comisión fija y para futuras ventas.'),
+        h('div', { className: 'field' }, h('label', { for: 'edit-comm-input' }, 'Nuevo porcentaje de comisión (%)'), pctInput),
+        h(
+          'div',
+          { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;' },
+          [0, 10, 15, 20].map((v) =>
+            h('button', { type: 'button', className: 'btn btn-sm', onClick: () => { pctInput.value = String(v); } }, `${v}%`)
+          )
+        ),
+      ],
+      footerButtons: [
+        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-blue-2d',
+            onClick: () => {
+              const nextPct = Math.max(0, Math.min(30, Number(pctInput.value) || 0));
+              document.getElementById('app-dialog').close();
+              actions.updateSellerCommission(seller.id, nextPct);
+            },
+          },
+          'Guardar %'
+        ),
+      ],
+    });
+  };
+
   // --- Tabla de Cuadre por Vendedor ---
   const sellersTable =
     sellers.length === 0
-      ? h('div', { className: 'empty-state' }, h('h3', {}, 'Aún no hay vendedores registrados'), h('p', {}, 'Registra a los delegados de los 26 cursos y vendedores virtuales para controlar cada tabla vendida y cada dólar entregado.'))
+      ? h('div', { className: 'empty-state' }, h('h3', {}, 'Aún no hay vendedores ni locales registrados'), h('p', {}, 'Registra delegados de curso, restaurantes, papelerías o promotores de Carchi para controlar cada tabla vendida, su comisión y el neto a entregar.'))
       : h(
           'div',
           { className: 'table-wrap' },
@@ -228,13 +324,15 @@ export function renderSellersView({ state, actions, runtime }) {
               h(
                 'tr',
                 {},
-                h('th', {}, 'Responsable'),
+                h('th', {}, 'Responsable / Sector'),
                 h('th', {}, 'Canal / Rol'),
                 h('th', {}, 'Tablas (Pag/Res/Anul)'),
-                h('th', {}, 'Esperado'),
+                h('th', {}, 'Vendido'),
+                h('th', {}, 'Comisión'),
+                h('th', {}, 'Neto esperado'),
                 h('th', {}, 'Entregado'),
-                h('th', {}, 'Saldo / Estado'),
-                h('th', {}, 'Acción')
+                h('th', {}, 'Saldo'),
+                h('th', {}, 'Acciones')
               )
             ),
             h(
@@ -266,15 +364,23 @@ export function renderSellersView({ state, actions, runtime }) {
                       ? h('div', {}, h('span', { className: 'badge badge-warning' }, 'Revisar anulaciones'))
                       : null
                   ),
-                  h('td', {}, formatMoney(sum.expectedAmount, symbol)),
+                  h('td', {}, formatMoney(sum.grossAmount, symbol)),
+                  h('td', {},
+                    h('strong', {}, `${sum.commissionPct}%`),
+                    h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatMoney(sum.commissionAmount, symbol))
+                  ),
+                  h('td', {}, h('strong', {}, formatMoney(sum.expectedAmount, symbol))),
                   h('td', {}, formatMoney(sum.deliveredAmount, symbol)),
                   h('td', {}, balanceBadge),
                   h('td', {},
-                    h('button', {
-                      type: 'button',
-                      className: 'btn btn-sm',
-                      onClick: () => actions.toggleSellerStatus(s.id),
-                    }, s.status === 'activo' ? 'Suspender' : 'Reactivar')
+                    h('div', { style: 'display:flex;gap:0.35rem;flex-wrap:wrap;' },
+                      h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openCommissionDialog(s) }, '% Com.'),
+                      h('button', {
+                        type: 'button',
+                        className: 'btn btn-sm',
+                        onClick: () => actions.toggleSellerStatus(s.id),
+                      }, s.status === 'activo' ? 'Suspender' : 'Reactivar')
+                    )
                   )
                 );
               })
@@ -285,7 +391,7 @@ export function renderSellersView({ state, actions, runtime }) {
   const sellersListCard = h(
     'section',
     { className: 'card' },
-    h('div', { className: 'card-header' }, h('h2', {}, 'Cuadre de caja por responsable'), h('span', { className: 'badge badge-neutral' }, 'Solo anulaciones auditables (sin borrado)')),
+    h('div', { className: 'card-header' }, h('h2', {}, 'Cuadre de caja por responsable'), h('span', { className: 'badge badge-neutral' }, 'Regla: corte viernes 17:00 • sin borrado físico')),
     sellersTable
   );
 
@@ -302,7 +408,7 @@ export function renderSellersView({ state, actions, runtime }) {
             h(
               'table',
               { className: 'data-table' },
-              h('thead', {}, h('tr', {}, h('th', {}, 'ID / Fecha'), h('th', {}, 'Responsable'), h('th', {}, 'Monto'), h('th', {}, 'Medio / Ref.'), h('th', {}, 'Recibió'))),
+              h('thead', {}, h('tr', {}, h('th', {}, 'ID / Fecha'), h('th', {}, 'Responsable'), h('th', {}, 'Monto neto'), h('th', {}, 'Medio / Ref.'), h('th', {}, 'Recibió'))),
               h(
                 'tbody',
                 {},
@@ -349,7 +455,7 @@ export function renderSellersView({ state, actions, runtime }) {
           { v: 'todas', l: 'Todas las acciones' },
           { v: 'VENTA', l: 'Ventas y anulaciones' },
           { v: 'ENTREGA', l: 'Entregas de caja' },
-          { v: 'VENDEDOR', l: 'Vendedores / responsables' },
+          { v: 'VENDEDOR', l: 'Vendedores / comisiones' },
           { v: 'LOTE', l: 'Lotes impresos PDF' },
           { v: 'GANADOR', l: 'Ganadores verificados' },
           { v: 'BOLILLA', l: 'Bolillas cantadas' },

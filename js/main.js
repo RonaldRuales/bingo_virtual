@@ -1,6 +1,14 @@
 import { formatBallLabel, getActiveRound } from '../config/app.config.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
-import { connectCloudRoom } from '../services/cloud-adapter.service.js';
+import {
+  connectCloudRoom,
+  sendRoomActionToCloud,
+  syncSaleStatusToCloud,
+  syncSaleToCloud,
+  syncSellerCommissionToCloud,
+  syncSellerToCloud,
+  syncSettlementToCloud,
+} from '../services/cloud-adapter.service.js';
 import { dispatchOperationalNotification } from '../services/notification.service.js';
 import { evaluateCardPattern } from '../services/pattern-checker.service.js';
 import { generateCode, secureShuffle } from '../services/rng.service.js';
@@ -155,7 +163,7 @@ const actions = {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   },
 
-  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, amount, status, paymentMethod }) {
+  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, amount, commissionPct = 0, commissionAmount, status, paymentMethod }) {
     const existingCodes = new Set();
     const existingSigs = new Set();
     let totalActiveCards = 0;
@@ -186,6 +194,13 @@ const actions = {
       cards.push(card);
     }
 
+    const gross = Number(amount) || 0;
+    const pct = Math.max(0, Math.min(30, Number(commissionPct) || 0));
+    const commAmt = typeof commissionAmount === 'number'
+      ? Number(commissionAmount.toFixed(2))
+      : Number((gross * (pct / 100)).toFixed(2));
+    const netAmt = Number((gross - commAmt).toFixed(2));
+
     const sale = {
       id: generateCode('VTA', 5),
       createdAt: new Date().toISOString(),
@@ -195,15 +210,20 @@ const actions = {
       sellerId: sellerId || '',
       sellerName: sellerName || 'Venta directa (Comité)',
       channel: channel === 'fisico' ? 'fisico' : 'virtual',
-      amount: Number(amount),
+      amount: gross,
+      commissionPct: pct,
+      commissionAmount: commAmt,
+      netAmount: netAmt,
       status,
       paymentMethod,
       cards,
     };
 
     state.sales.unshift(sale);
-    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${cards.length} tabla/s, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)})`);
+    const commLog = pct > 0 ? `, com ${pct}% ${state.config.brand.currencySymbol}${commAmt.toFixed(2)}` : '';
+    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${cards.length} tabla/s, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)}${commLog})`);
     persistAndRender();
+    syncSaleToCloud(state.config.cloud, sale).catch(() => {});
     showToast(`Venta ${sale.id} creada con ${cards.length} cartón(es) único(s).`, 'success');
 
     if (state.notifications.ntfy?.notifyOnSale) {
@@ -229,11 +249,13 @@ const actions = {
       appendAudit(state, 'VENTA_ESTADO', `${sale.id} -> ${newStatus}`);
     }
     persistAndRender();
+    syncSaleStatusToCloud(state.config.cloud, sale.id, newStatus, meta).catch(() => {});
     showToast(`Venta ${sale.id} actualizada a "${newStatus}".`, 'success');
   },
 
-  createSeller({ name, role, channel, course, phone, quota }) {
+  createSeller({ name, role, channel, course, phone, quota, commissionPct = 0 }) {
     if (!Array.isArray(state.sellers)) state.sellers = [];
+    const comm = Math.max(0, Math.min(30, Number(commissionPct) || 0));
     const seller = {
       id: generateCode('VND', 4),
       name,
@@ -242,13 +264,26 @@ const actions = {
       course,
       phone,
       quota,
+      commissionPct: comm,
       status: 'activo',
       createdAt: new Date().toISOString(),
     };
     state.sellers.unshift(seller);
-    appendAudit(state, 'VENDEDOR_CREADO', `${seller.id} — ${seller.name} (${seller.role}, ${seller.channel}, cupo ${seller.quota})`);
+    appendAudit(state, 'VENDEDOR_CREADO', `${seller.id} — ${seller.name} (${seller.role}, ${seller.channel}, cupo ${seller.quota}, com. ${comm}%)`);
     persistAndRender();
-    showToast(`Responsable ${seller.name} (${seller.id}) registrado.`, 'success');
+    syncSellerToCloud(state.config.cloud, seller).catch(() => {});
+    showToast(`Responsable ${seller.name} (${seller.id}) registrado (${comm}% comisión).`, 'success');
+  },
+
+  updateSellerCommission(sellerId, commissionPct) {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    const comm = Math.max(0, Math.min(30, Number(commissionPct) || 0));
+    seller.commissionPct = comm;
+    appendAudit(state, 'VENDEDOR_COMISION', `${seller.id} — ${seller.name}: comisión ajustada a ${comm}%`);
+    persistAndRender();
+    syncSellerCommissionToCloud(state.config.cloud, seller.id, comm).catch(() => {});
+    showToast(`Comisión de ${seller.name} actualizada a ${comm}%.`, 'success');
   },
 
   toggleSellerStatus(sellerId) {
@@ -277,6 +312,7 @@ const actions = {
     state.settlements.unshift(entry);
     appendAudit(state, 'ENTREGA_CAJA', `${entry.id} — ${seller.name} entregó ${state.config.brand.currencySymbol}${entry.amount.toFixed(2)} (${method}${reference ? `, ref: ${reference}` : ''}) a ${receivedBy}`);
     persistAndRender();
+    syncSettlementToCloud(state.config.cloud, entry).catch(() => {});
     showToast(`Entrega ${entry.id} registrada correctamente.`, 'success');
   },
 
@@ -287,11 +323,17 @@ const actions = {
 
   exportAuditReportCsv() {
     const sym = state.config.brand.currencySymbol || '$';
-    const headers = ['ID Vendedor', 'Nombre', 'Rol', 'Canal', 'Curso', 'Cupo', 'Pagadas', 'Reservadas', 'Anuladas', 'Esperado', 'Entregado', 'Saldo'];
+    const headers = ['ID Vendedor', 'Nombre', 'Rol', 'Canal', 'Curso / Sector', 'Cupo', 'Comision %', 'Pagadas', 'Reservadas', 'Anuladas', 'Bruto Vendido', 'Comision USD', 'Neto Esperado', 'Entregado', 'Saldo'];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = (state.sellers || []).map((s) => {
       const sum = computeSellerSummary(s, state.sales, state.settlements || []);
-      return [s.id, s.name, s.role, s.channel, s.course, s.quota, sum.paidCards, sum.reservedCards, sum.cancelledCards, `${sym}${sum.expectedAmount.toFixed(2)}`, `${sym}${sum.deliveredAmount.toFixed(2)}`, `${sym}${sum.balance.toFixed(2)}`].map(esc).join(',');
+      return [
+        s.id, s.name, s.role, s.channel, s.course, s.quota, `${sum.commissionPct}%`,
+        sum.paidCards, sum.reservedCards, sum.cancelledCards,
+        `${sym}${sum.grossAmount.toFixed(2)}`, `${sym}${sum.commissionAmount.toFixed(2)}`,
+        `${sym}${sum.expectedAmount.toFixed(2)}`, `${sym}${sum.deliveredAmount.toFixed(2)}`,
+        `${sym}${sum.balance.toFixed(2)}`,
+      ].map(esc).join(',');
     });
     const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -324,6 +366,7 @@ const actions = {
 
     appendAudit(state, 'BOLILLA_CANTADA', formatBallLabel(next, state.config.game.variant));
     persistAndRender();
+    sendRoomActionToCloud(state.config.cloud, 'mark', { ball: next }).catch(() => {});
   },
 
   /**
@@ -352,6 +395,7 @@ const actions = {
         : null;
       appendAudit(state, 'BOLILLA_DESMARCADA', `${formatBallLabel(n, state.config.game.variant)} (corrección manual)`);
       persistAndRender();
+      sendRoomActionToCloud(state.config.cloud, 'unmark', { ball: n }).catch(() => {});
       showToast(`Bolilla ${formatBallLabel(n, state.config.game.variant)} desmarcada.`, 'info');
       return;
     }
@@ -369,6 +413,7 @@ const actions = {
 
     appendAudit(state, 'BOLILLA_FISICA_MARCADA', formatBallLabel(n, state.config.game.variant));
     persistAndRender();
+    sendRoomActionToCloud(state.config.cloud, 'mark', { ball: n }).catch(() => {});
   },
 
   undoLastBall() {
@@ -382,6 +427,7 @@ const actions = {
       : null;
     appendAudit(state, 'BOLILLA_DESHECHA', formatBallLabel(removed, state.config.game.variant));
     persistAndRender();
+    sendRoomActionToCloud(state.config.cloud, 'undo', {}).catch(() => {});
     showToast(`Se deshizo la última bolilla (${formatBallLabel(removed, state.config.game.variant)}).`, 'info');
   },
 
@@ -410,6 +456,7 @@ const actions = {
     state.session.endedAt = null;
     appendAudit(state, 'BOLILLERO_REINICIADO', `Variante ${state.config.game.variant}`);
     persistAndRender();
+    sendRoomActionToCloud(state.config.cloud, 'reset', { variant: state.config.game.variant }).catch(() => {});
     showToast('Bolillero reiniciado con nuevo orden criptográfico.', 'success');
   },
 
@@ -434,6 +481,10 @@ const actions = {
     state.config.game.activePatternId = rounds[index].patternId || state.config.game.activePatternId;
     appendAudit(state, 'RONDA_ACTIVADA', rounds[index].label);
     persistAndRender();
+    sendRoomActionToCloud(state.config.cloud, 'round', {
+      activeRoundIndex: index,
+      activePatternId: state.config.game.activePatternId,
+    }).catch(() => {});
     showToast(`Ronda activa: ${rounds[index].label}`, 'info');
   },
 
@@ -447,7 +498,12 @@ const actions = {
       state.session.drawnNumbers = [];
       state.session.remainingPool = buildPool(state.config.game.variant);
       state.session.lastBall = null;
+      sendRoomActionToCloud(state.config.cloud, 'reset', { variant: state.config.game.variant }).catch(() => {});
     }
+    sendRoomActionToCloud(state.config.cloud, 'round', {
+      activeRoundIndex: nextIdx,
+      activePatternId: state.config.game.activePatternId,
+    }).catch(() => {});
     appendAudit(state, 'RONDA_AVANZADA', `${rounds[nextIdx].label} (reinicio=${resetBolillero})`);
     persistAndRender();
     showToast(`Avanzaste a ${rounds[nextIdx].label}.`, 'success');
@@ -819,6 +875,7 @@ const actions = {
     runtime.printBatch = [];
     runtime.printConfig.source = 'sales';
     persistAndRender();
+    syncSaleToCloud(state.config.cloud, sale).catch(() => {});
     showToast(`Lote ${sale.id} registrado en Ventas (${sale.cards.length} tablas listas para verificar en Locutor).`, 'success');
   },
 

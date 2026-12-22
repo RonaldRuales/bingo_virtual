@@ -1,11 +1,54 @@
 /**
- * Adaptador opcional para conectar el frontend con backend real en la nube:
- * - Cloudflare Worker + Durable Object WebSocket (recomendado Free Tier sin pausa)
+ * Adaptador real para conectar el frontend con backend en la nube:
+ * - Cloudflare Worker + Durable Object WebSocket + D1 (recomendado Free Tier sin pausa)
  * - Supabase Postgres + Realtime (alternativa visual)
- * Si el modo es 'local', opera sin errores de red usando BroadcastChannel.
+ *
+ * SEGURIDAD (ISO/IEC 27001 / LOPDP):
+ * - La clave temporal de operador (ADMIN / TREASURER / SELLER) se almacena
+ *   ÚNICAMENTE en sessionStorage (se borra al cerrar la pestaña), jamás en código ni localStorage.
  */
 
+const SESSION_KEY_NAME = 'bingo_virtual_cloud_session_key';
 let activeSocket = null;
+
+export function getSessionApiKey() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY_NAME) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSessionApiKey(key) {
+  try {
+    const clean = String(key || '').trim();
+    if (clean) sessionStorage.setItem(SESSION_KEY_NAME, clean);
+    else sessionStorage.removeItem(SESSION_KEY_NAME);
+  } catch {
+    // noop
+  }
+}
+
+export function clearSessionApiKey() {
+  setSessionApiKey('');
+}
+
+function getWorkerBase(cloudConfig) {
+  const base = String(cloudConfig?.workerBaseUrl || '').trim().replace(/\/+$/, '');
+  if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost/i.test(base)) return '';
+  return base;
+}
+
+function buildAuthHeaders() {
+  const key = getSessionApiKey();
+  const headers = { 'Content-Type': 'application/json' };
+  if (key) headers.Authorization = `Bearer ${key}`;
+  return headers;
+}
+
+function isCloudflareReady(cloudConfig) {
+  return cloudConfig?.mode === 'cloudflare' && Boolean(getWorkerBase(cloudConfig));
+}
 
 export function connectCloudRoom({ cloudConfig, onEvent, onStatus }) {
   disconnectCloudRoom();
@@ -17,9 +60,9 @@ export function connectCloudRoom({ cloudConfig, onEvent, onStatus }) {
   }
 
   if (mode === 'cloudflare') {
-    const base = String(cloudConfig.workerBaseUrl || '').trim().replace(/\/+$/, '');
-    const room = encodeURIComponent(String(cloudConfig.roomCode || 'SALA-01').trim());
-    if (!/^https:\/\//i.test(base) && !/^http:\/\/localhost/i.test(base)) {
+    const base = getWorkerBase(cloudConfig);
+    const room = encodeURIComponent(String(cloudConfig.roomCode || 'LASALLE-01').trim());
+    if (!base) {
       onStatus?.({ connected: false, mode: 'cloudflare', message: 'URL del Worker inválida (debe iniciar con https://).' });
       return;
     }
@@ -64,18 +107,14 @@ export function connectCloudRoom({ cloudConfig, onEvent, onStatus }) {
     onStatus?.({
       connected: false,
       mode: 'supabase',
-      message: 'Configuración de Supabase lista. Active el cliente Realtime siguiendo docs/GUIA_DESPLIEGUE_NUBE.md.',
+      message: 'Credenciales de Supabase guardadas. Consulta backend/supabase/schema.sql para activar Realtime.',
     });
   }
 }
 
 export function disconnectCloudRoom() {
   if (activeSocket) {
-    try {
-      activeSocket.close();
-    } catch {
-      // noop
-    }
+    try { activeSocket.close(); } catch { /* noop */ }
     activeSocket = null;
   }
 }
@@ -87,8 +126,101 @@ export async function testCloudHealth(workerBaseUrl) {
     const resp = await fetch(`${base}/api/health`);
     if (!resp.ok) return { ok: false, message: `Servidor respondió HTTP ${resp.status}.` };
     const data = await resp.json();
-    return { ok: true, message: `En línea: ${data.service || 'Bingo API'} (${data.status || 'ok'}).` };
+    return { ok: true, message: `En línea: ${data.service || 'Bingo API'} v${data.version || ''} (${data.status || 'ok'}).` };
   } catch (err) {
     return { ok: false, message: `Sin respuesta: ${err.message}` };
+  }
+}
+
+async function postCloudJson(cloudConfig, path, body) {
+  if (!isCloudflareReady(cloudConfig) || !getSessionApiKey()) {
+    return { ok: false, skipped: true };
+  }
+  const base = getWorkerBase(cloudConfig);
+  try {
+    const resp = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: buildAuthHeaders(),
+      body: JSON.stringify(body || {}),
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export function sendRoomActionToCloud(cloudConfig, action, payload = {}) {
+  const room = encodeURIComponent(String(cloudConfig?.roomCode || 'LASALLE-01').trim());
+  return postCloudJson(cloudConfig, `/api/rooms/${room}/${action}`, payload);
+}
+
+export function syncSellerToCloud(cloudConfig, seller) {
+  return postCloudJson(cloudConfig, '/api/sellers', {
+    ...seller,
+    roomCode: cloudConfig?.roomCode || 'LASALLE-01',
+  });
+}
+
+export function syncSellerCommissionToCloud(cloudConfig, sellerId, commissionPct) {
+  return postCloudJson(cloudConfig, `/api/sellers/${encodeURIComponent(sellerId)}/commission`, {
+    commissionPct,
+    roomCode: cloudConfig?.roomCode || 'LASALLE-01',
+  });
+}
+
+export function syncSaleToCloud(cloudConfig, sale) {
+  return postCloudJson(cloudConfig, '/api/sales', {
+    id: sale.id,
+    roomCode: cloudConfig?.roomCode || 'LASALLE-01',
+    buyerName: sale.buyerName,
+    buyerPhone: sale.buyerPhone,
+    course: sale.course || '',
+    sellerId: sale.sellerId || '',
+    sellerName: sale.sellerName || 'Venta directa (Comité)',
+    channel: sale.channel || 'virtual',
+    quantity: sale.cards?.length || 1,
+    amount: sale.amount,
+    status: sale.status,
+    paymentMethod: sale.paymentMethod,
+    cards: (sale.cards || []).map((c) => ({
+      code: c.code,
+      variant: c.variant,
+      seed: c.seed,
+      freeCenter: c.freeCenter,
+      signature: c.signature,
+    })),
+  });
+}
+
+export function syncSaleStatusToCloud(cloudConfig, saleId, status, meta = {}) {
+  return postCloudJson(cloudConfig, `/api/sales/${encodeURIComponent(saleId)}/status`, {
+    status,
+    cancelReason: meta.cancelReason || '',
+    cancelledBy: meta.cancelledBy || '',
+    roomCode: cloudConfig?.roomCode || 'LASALLE-01',
+  });
+}
+
+export function syncSettlementToCloud(cloudConfig, entry) {
+  return postCloudJson(cloudConfig, '/api/settlements', {
+    ...entry,
+    roomCode: cloudConfig?.roomCode || 'LASALLE-01',
+  });
+}
+
+export async function verifyCardInCloud(cloudConfig, cardCode) {
+  const base = getWorkerBase(cloudConfig);
+  if (!base || cloudConfig?.mode !== 'cloudflare') {
+    return { ok: false, skipped: true };
+  }
+  const room = encodeURIComponent(String(cloudConfig.roomCode || 'LASALLE-01').trim());
+  const code = encodeURIComponent(String(cardCode || '').trim().toUpperCase());
+  try {
+    const resp = await fetch(`${base}/api/rooms/${room}/verify/${code}`);
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, ...data };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 }

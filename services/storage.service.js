@@ -130,23 +130,32 @@ export function exportBackupJson(state) {
 }
 
 export function exportSalesCsv(sales, currencySymbol = '$') {
-  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Motivo Anulacion', 'Codigos'];
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Vendedor', 'Canal', 'Cartones', 'Monto Bruto', 'Comision %', 'Comision USD', 'Neto Comite', 'Estado', 'Metodo', 'Motivo Anulacion', 'Codigos'];
   const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-  const rows = sales.map((s) => [
-    s.id,
-    s.createdAt,
-    s.buyerName,
-    s.course || '',
-    s.buyerPhone,
-    s.sellerName || 'Sin asignar',
-    s.channel || 'virtual',
-    s.cards.length,
-    `${currencySymbol}${Number(s.amount).toFixed(2)}`,
-    s.status,
-    s.paymentMethod,
-    s.cancelReason || '',
-    s.cards.map((c) => c.code).join(' '),
-  ].map(escapeCsv).join(','));
+  const rows = sales.map((s) => {
+    const gross = Number(s.amount) || 0;
+    const pct = Number(s.commissionPct) || 0;
+    const comm = typeof s.commissionAmount === 'number' ? s.commissionAmount : Number((gross * (pct / 100)).toFixed(2));
+    const net = Number((gross - comm).toFixed(2));
+    return [
+      s.id,
+      s.createdAt,
+      s.buyerName,
+      s.course || '',
+      s.buyerPhone,
+      s.sellerName || 'Sin asignar',
+      s.channel || 'virtual',
+      s.cards.length,
+      `${currencySymbol}${gross.toFixed(2)}`,
+      `${pct}%`,
+      `${currencySymbol}${comm.toFixed(2)}`,
+      `${currencySymbol}${net.toFixed(2)}`,
+      s.status,
+      s.paymentMethod,
+      s.cancelReason || '',
+      s.cards.map((c) => c.code).join(' '),
+    ].map(escapeCsv).join(',');
+  });
 
   const csv = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

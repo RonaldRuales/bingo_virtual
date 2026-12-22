@@ -1,4 +1,6 @@
 -- Esquema alternativo para Supabase Free Tier (Postgres 500 MB + Realtime 200 conexiones)
+-- Actualizado v1.11.0: vendedores, comisiones (%), arqueos, cursos, canal físico/virtual,
+-- anulaciones auditables y bitácora inmutable.
 -- Ejecutar en Supabase -> SQL Editor.
 
 create extension if not exists "pgcrypto";
@@ -8,28 +10,56 @@ create table if not exists public.bingo_rooms (
   name text not null,
   variant text not null check (variant in ('75', '90')) default '75',
   active_pattern_id text not null default 'quina-linea',
-  card_price numeric(10, 2) not null default 2.00,
+  active_round_index integer not null default 0,
+  card_price numeric(10, 2) not null default 1.00,
+  max_total_cards integer not null default 700,
+  total_courses integer not null default 26,
   drawn_numbers integer[] not null default '{}',
   last_ball integer,
   status text not null check (status in ('esperando', 'en_curso', 'pausado', 'finalizado')) default 'esperando',
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.bingo_sellers (
+  id text primary key,
+  room_code text not null references public.bingo_rooms(code) on delete cascade,
+  name text not null,
+  role text not null default 'Delegado de curso',
+  channel text not null check (channel in ('fisico', 'virtual', 'ambos')) default 'ambos',
+  course_or_sector text default '',
+  phone_masked text default '',
+  quota integer not null default 0,
+  commission_pct numeric(5, 2) not null default 0 check (commission_pct >= 0 and commission_pct <= 50),
+  status text not null check (status in ('activo', 'suspendido')) default 'activo',
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.bingo_sales (
   id text primary key,
   room_code text not null references public.bingo_rooms(code) on delete cascade,
   buyer_name text not null,
+  buyer_phone_masked text default '',
+  course text default '',
+  seller_id text default '',
+  seller_name text default 'Venta directa (Comité)',
+  channel text not null check (channel in ('fisico', 'virtual')) default 'virtual',
   quantity integer not null check (quantity >= 1),
   amount numeric(10, 2) not null check (amount >= 0),
+  commission_pct numeric(5, 2) not null default 0,
+  commission_amount numeric(10, 2) not null default 0,
+  net_amount numeric(10, 2) not null default 0,
   payment_method text not null default 'Transferencia',
   payment_status text not null check (payment_status in ('reservado', 'pagado', 'anulado')) default 'reservado',
+  cancel_reason text default '',
+  cancelled_by text default '',
+  cancelled_at timestamptz,
   created_at timestamptz not null default now()
 );
 
 create table if not exists public.bingo_cards (
   code text primary key,
-  sale_id text not null references public.bingo_sales(id) on delete cascade,
-  room_code text not null references public.bingo_rooms(code) on delete cascade,
+  sale_id text not null references public.bingo_sales(id),
+  room_code text not null references public.bingo_rooms(code),
   variant text not null check (variant in ('75', '90')),
   seed bigint not null,
   free_center boolean not null default true,
@@ -37,17 +67,45 @@ create table if not exists public.bingo_cards (
   unique (room_code, signature)
 );
 
--- Seguridad por filas (RLS): lectura pública de salas activas; escritura solo por usuario autenticado/admin
+create table if not exists public.bingo_settlements (
+  id text primary key,
+  room_code text not null references public.bingo_rooms(code),
+  seller_id text not null,
+  seller_name text not null,
+  amount numeric(10, 2) not null check (amount > 0),
+  method text not null default 'Efectivo',
+  reference text default '',
+  received_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bingo_audit_logs (
+  id bigint generated always as identity primary key,
+  room_code text,
+  actor_role text default 'admin',
+  action text not null,
+  detail text not null,
+  created_at timestamptz not null default now()
+);
+
+-- Seguridad por filas (RLS)
 alter table public.bingo_rooms enable row level security;
+alter table public.bingo_sellers enable row level security;
 alter table public.bingo_sales enable row level security;
 alter table public.bingo_cards enable row level security;
+alter table public.bingo_settlements enable row level security;
+alter table public.bingo_audit_logs enable row level security;
 
 create policy "Lectura publica de salas"
-  on public.bingo_rooms for select
-  using (true);
+  on public.bingo_rooms for select using (true);
 
 create policy "Gestion de salas por organizador autenticado"
   on public.bingo_rooms for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+create policy "Vendedores solo organizador autenticado"
+  on public.bingo_sellers for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
@@ -59,6 +117,19 @@ create policy "Ventas visibles solo por organizador autenticado"
 create policy "Cartones consultables por organizador autenticado"
   on public.bingo_cards for all
   using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+create policy "Arqueos solo organizador autenticado"
+  on public.bingo_settlements for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+create policy "Auditoria lectura e insercion autenticada"
+  on public.bingo_audit_logs for select
+  using (auth.role() = 'authenticated');
+
+create policy "Auditoria solo insercion autenticada"
+  on public.bingo_audit_logs for insert
   with check (auth.role() = 'authenticated');
 
 -- Publicar cambios en tiempo real para la vista de jugadores y Pantalla TV
