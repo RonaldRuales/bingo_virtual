@@ -11,12 +11,14 @@ import { renderCallerView } from './views/caller.view.js';
 import { renderDashboardView } from './views/dashboard.view.js';
 import { renderPlayerView } from './views/player.view.js';
 import { renderPosView } from './views/pos.view.js';
+import { renderPrintView } from './views/print.view.js';
 import { renderSettingsView } from './views/settings.view.js';
 import { renderTvView } from './views/tv.view.js';
 
 const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'ventas', label: 'Ventas' },
+  { id: 'imprimir', label: 'Imprimir PDF' },
   { id: 'locutor', label: 'Locutor' },
   { id: 'jugador', label: 'Jugador' },
   { id: 'tv', label: 'Pantalla TV' },
@@ -32,6 +34,17 @@ const runtime = {
   playerAutoMark: true,
   manualMarksByCard: new Map(),
   cloudStatus: { connected: false, mode: 'local', message: 'Modo local activo' },
+  printBatch: [],
+  printConfig: {
+    source: 'batch',
+    perPage: 4,
+    orientation: 'portrait',
+    quantity: 8,
+    courseTag: '',
+    showBuyerLines: true,
+    showCutLines: true,
+    showEventFooter: true,
+  },
 };
 
 function buildPool(variant) {
@@ -504,6 +517,89 @@ const actions = {
     deepAssign(state.payments, patch);
     persistAndRender();
   },
+
+  updatePrintConfig(patch, rerender = true) {
+    runtime.printConfig = { ...runtime.printConfig, ...patch };
+    if (rerender) render();
+  },
+
+  generatePrintBatch(quantity) {
+    const existingCodes = new Set();
+    const existingSigs = new Set();
+    for (const s of state.sales) {
+      for (const c of s.cards || []) {
+        existingCodes.add(c.code);
+        if (c.signature) existingSigs.add(c.signature);
+      }
+    }
+    const batch = [];
+    for (let i = 0; i < quantity; i++) {
+      const card = generateBingoCard({
+        variant: state.config.game.variant,
+        freeCenter: state.config.game.freeCenter,
+        prefix: state.config.game.cardPrefix,
+        existingCodes,
+        existingSignatures: existingSigs,
+      });
+      existingCodes.add(card.code);
+      existingSigs.add(card.signature);
+      batch.push(card);
+    }
+    runtime.printBatch = batch;
+    runtime.printConfig.quantity = quantity;
+    runtime.printConfig.source = 'batch';
+    showToast(`Lote generado: ${batch.length} tabla(s) única(s) sin repetir.`, 'success');
+    render();
+  },
+
+  registerPrintBatchAsSales() {
+    if (runtime.printBatch.length === 0) return;
+    const activeCount = state.sales.filter((s) => s.status !== 'anulado').reduce((sum, s) => sum + (s.cards?.length || 0), 0);
+    const maxTotal = Number(state.config.game.maxTotalCards) || 0;
+    if (maxTotal > 0 && activeCount + runtime.printBatch.length > maxTotal) {
+      showToast(`El lote excede el cupo máximo de ${maxTotal} tablas (disponibles: ${Math.max(0, maxTotal - activeCount)}).`, 'warning');
+      return;
+    }
+    const label = runtime.printConfig.courseTag?.trim() || 'Lote impreso (por asignar)';
+    const sale = {
+      id: generateCode('IMP', 5),
+      createdAt: new Date().toISOString(),
+      buyerName: label,
+      buyerPhone: '',
+      course: runtime.printConfig.courseTag?.trim() || '',
+      amount: Number((runtime.printBatch.length * Number(state.config.game.cardPrice || 0)).toFixed(2)),
+      status: 'reservado',
+      paymentMethod: 'Impreso / En efectivo',
+      cards: [...runtime.printBatch],
+    };
+    state.sales.unshift(sale);
+    appendAudit(state, 'LOTE_IMPRESO_REGISTRADO', `${sale.id} (${sale.cards.length} tablas para ${label})`);
+    runtime.printBatch = [];
+    runtime.printConfig.source = 'sales';
+    persistAndRender();
+    showToast(`Lote ${sale.id} registrado en Ventas (${sale.cards.length} tablas listas para verificar en Locutor).`, 'success');
+  },
+
+  exportPrintBatchCsv(cards) {
+    const headers = ['N', 'Codigo', 'Variante', 'Semilla', 'Curso/Lote', 'Comprador'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = cards.map((c, idx) => [
+      idx + 1,
+      c.code,
+      c.variant,
+      c.seed,
+      c.course || runtime.printConfig.courseTag || '',
+      c.buyerName || '',
+    ].map(esc).join(','));
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `codigos-tablas-impresas-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };
 
 function handleCloudEvent(evt) {
@@ -574,6 +670,9 @@ function render() {
   switch (runtime.activeView) {
     case 'ventas':
       viewNode = renderPosView({ state, actions });
+      break;
+    case 'imprimir':
+      viewNode = renderPrintView({ state, actions, runtime });
       break;
     case 'locutor':
       viewNode = renderCallerView({ state, actions, runtime });

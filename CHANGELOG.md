@@ -48,3 +48,10 @@
 - Campo opcional **Curso / Paralelo** en Ventas, **ranking de participación voluntaria por curso** e inclusión de `Curso` en exportación CSV.
 - Guía de estrategia comercial y guiones listos para los 26 grupos de WhatsApp ([ESTRATEGIA_COMERCIAL_BINGO.md](./docs/ESTRATEGIA_COMERCIAL_BINGO.md)).
 - Actualización de `STORAGE_KEY` a `v3` para aplicar la nueva configuración comercial al recargar.
+
+## [1.5.0] - 2026-12-21
+### Agregado
+- Nueva pestaña **Imprimir PDF** (`js/views/print.view.js`) para generar hojas **A4 imprimibles / Guardar como PDF** sin dependencias externas.
+- Diseño configurable: **1, 2, 4 (2×2), 6 (2×3) u 8 (2×4) tablas por hoja**, orientación **Vertical u Horizontal**, borde punteado de corte, líneas para anotar comprador/curso y pie con valor y horario del sorteo.
+- Garantía de **cero tablas duplicadas** (verificación de código único + firma exacta de sus 25/15 casillas contra las tablas existentes).
+- Opción **Registrar lote en Ventas (para verificar)** que permite validar cualquier tabla impresa desde el Panel de Locutor con solo digitar su código `LST-XXXXXX`, y exportación de códigos a CSV.

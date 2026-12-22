@@ -46,3 +46,7 @@
 - Agregado control `maxTotalCards` (700) y `totalCourses` (26), ranking voluntario por curso y columna `Curso` en CSV.
 - Configuradas 5 rondas por defecto totalizando \$250 USD (4 quinas + Tabla Completa \$90 mensualidad) y precio recomendado \$3.00 (equilibrio en 84 tablas vs. 125 a \$2.00).
 - Creada Calculadora Comercial en Configuración y guía [docs/ESTRATEGIA_COMERCIAL_BINGO.md](../../docs/ESTRATEGIA_COMERCIAL_BINGO.md) con guiones semanales Lunes–Viernes.
+
+## Actualización 2026-12-21 (v1.5.0 — Generador de Tablas Imprimibles / PDF A4)
+- Nueva vista **Imprimir PDF** con 1/2/4/6/8 tablas por hoja A4, orientación vertical/horizontal, líneas de corte, datos del comprador y pie de sorteo.
+- Lotes 100% únicos verificados contra `existingCodes` y `existingSignatures`, registrables en Ventas para verificación instantánea por código en el Panel de Locutor.

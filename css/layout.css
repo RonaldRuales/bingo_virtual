@@ -358,6 +358,99 @@
   }
 }
 
+/* ===== Hojas Imprimibles A4 (1, 2, 4, 6 u 8 tablas por hoja) ===== */
+.print-pages-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.print-sheet {
+  width: 100%;
+  max-width: 900px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+.print-sheet.is-landscape {
+  max-width: 1120px;
+}
+
+.print-sheet.per-page-1 { grid-template-columns: 1fr; justify-items: center; }
+.print-sheet.per-page-2 { grid-template-columns: repeat(2, 1fr); }
+.print-sheet.per-page-4 { grid-template-columns: repeat(2, 1fr); }
+.print-sheet.per-page-6 { grid-template-columns: repeat(3, 1fr); }
+.print-sheet.per-page-8 { grid-template-columns: repeat(4, 1fr); }
+
+.print-sheet.is-portrait.per-page-6 { grid-template-columns: repeat(2, 1fr); }
+.print-sheet.is-portrait.per-page-8 { grid-template-columns: repeat(2, 1fr); }
+
+.print-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  align-items: center;
+  justify-content: flex-start;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-sheet.with-cut-lines .print-slot {
+  border: 1px dashed #64748b;
+  border-radius: 4px;
+}
+
+.print-slot .bingo-card {
+  max-width: 100%;
+  border-width: 1.5px;
+}
+
+.print-sheet.per-page-4 .bingo-cell { font-size: 0.95rem; }
+.print-sheet.per-page-6 .bingo-cell,
+.print-sheet.per-page-8 .bingo-cell { font-size: 0.78rem; }
+.print-sheet.per-page-6 .bingo-col-header,
+.print-sheet.per-page-8 .bingo-col-header { font-size: 0.85rem; padding: 0.2rem 0; }
+.print-sheet.per-page-6 .bingo-card-head,
+.print-sheet.per-page-8 .bingo-card-head { font-size: 0.68rem; padding: 0.25rem 0.4rem; }
+.print-sheet.per-page-6 .bingo-card-logo,
+.print-sheet.per-page-8 .bingo-card-logo { width: 22px; height: 22px; }
+.print-sheet.per-page-8 .bingo-card-org { display: none; }
+
+.print-buyer-lines {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #111827;
+  padding: 1px 2px;
+}
+
+.print-card-footer {
+  width: 100%;
+  text-align: center;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+@media (max-width: 720px) {
+  .print-sheet.per-page-4,
+  .print-sheet.per-page-6,
+  .print-sheet.per-page-8 {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ===== Modo Impresión A4 para Cartones ===== */
 @media print {
   .app-header,
@@ -372,8 +465,34 @@
     color: #000000;
   }
 
+  .container {
+    max-width: none;
+    padding: 0;
+  }
+
   .app-main {
     padding: 0;
+    gap: 0;
+  }
+
+  .print-pages-wrap {
+    gap: 0;
+    display: block;
+  }
+
+  .print-sheet {
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 4mm;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 
   .cards-gallery {
