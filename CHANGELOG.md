@@ -94,3 +94,10 @@
 ### Agregado
 - **Tablero desplegable de bolillas (`1–75` / `1–90`) dentro de la Vista del Jugador**: muestra todos los números que van saliendo y permite **tocar cualquier número para marcarlo o quitarlo** en todas sus tablas a la vez.
 - **Corrección rápida si el jugador se equivoca**: cada bolilla anotada ahora es un botón clicable (`×`) para quitar solo ese número, más botón **Deshacer última** y botón **Actualizar** para recargar el estado más reciente de la sala.
+
+## [1.10.1] - 2026-12-21
+### Agregado
+- **Presentación comercial interactiva e imprimible en PDF** (`docs/presentacion-bingo-lasalle.html`) para el Comité de Padres de Familia de la **U.E.F. Hermano Miguel "La Salle" — Tulcán**:
+  - 10 diapositivas con paleta institucional (`#1B2A59`, `#0057B8`, `#B45309`), escudo oficial, navegación por teclado y `@media print` en formato apaisado 16:9.
+  - Modelo de **$1.00 USD por tabla** con **6 premios** (Premio Mayor: 1 colegiatura de **$90** + 5 premios adicionales), comparando Escenario A (**$200**, meta neta $500), Escenario B (**$250**, meta neta $450) y Escenario C (**$90** blindado con 5 auspiciantes locales).
+  - Simulador financiero interactivo (50 a 700 tablas), embudo de 3 anillos, estrategia de combos ($3 / $5), estructura de 5 roles y calendario semanal lunes–viernes.

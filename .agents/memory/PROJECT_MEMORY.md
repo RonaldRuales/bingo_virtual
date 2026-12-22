@@ -69,3 +69,6 @@
 
 ## Actualización 2026-12-21 (v1.10.0 — Tablero y Corrección de Bolillas en Vista Jugador)
 - Agregados botones `Ver tablero (1–75/1–90)`, `Actualizar`, `Deshacer última` y chips clicables `×` para quitar bolillas individuales equivocadas sin perder las demás tablas.
+
+## Actualización 2026-12-21 (v1.10.1 — Presentación Comercial $1.00 / 6 Premios)
+- Creada la presentación ejecutiva e imprimible en PDF [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) (10 diapositivas + simulador interactivo de 50 a 700 tablas) orientada al modelo de **$1.00/tabla**, **6 premios** (colegiatura de **$90** + 5 premios adicionales), combos **$3/$5**, estrategia de 3 anillos (700 estudiantes / 26 cursos + familia + Tulcán) y blindaje con 5 auspiciantes locales.
