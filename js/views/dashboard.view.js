@@ -1,6 +1,7 @@
 import { getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
 import { buildSocialShareData } from '../../services/notification.service.js';
+import { getScheduleStatus } from '../../services/schedule.service.js';
 import { formatMoney, h, openShareRoomDialog, renderPatternMini } from '../ui-helpers.js';
 
 export function renderDashboardView({ state, actions }) {
@@ -12,6 +13,28 @@ export function renderDashboardView({ state, actions }) {
   const maxBalls = config.game.variant === '90' ? 90 : 75;
   const activeRound = getActiveRound(config.game);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
+  const schedule = getScheduleStatus(config.game.schedule);
+
+  const scheduleBanner = h(
+    'section',
+    { className: `notice ${schedule.isGameTimeWindow ? 'is-success' : schedule.isSalesOpen ? '' : 'is-warning'}`, 'aria-label': 'Horario de ventas y próximo sorteo' },
+    h(
+      'div',
+      { style: 'display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;' },
+      h(
+        'div',
+        {},
+        h('strong', {}, schedule.label),
+        h('div', { style: 'font-size:0.84rem;color:var(--color-text-muted);' }, `${schedule.cutoffLabel} • Próximo sorteo: ${schedule.drawLabel}`)
+      ),
+      h(
+        'div',
+        { style: 'display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;' },
+        h('span', { className: `badge ${schedule.isSalesOpen ? 'badge-success' : 'badge-warning'}` }, schedule.isSalesOpen ? 'Ventas abiertas' : 'Fuera de horario de venta'),
+        h('span', { className: 'badge badge-blue' }, schedule.countdownText)
+      )
+    )
+  );
 
   const hero = h(
     'section',
@@ -205,5 +228,5 @@ export function renderDashboardView({ state, actions }) {
     )
   );
 
-  return h('div', { className: 'view-stack' }, hero, stats, winnersSummary, showcase);
+  return h('div', { className: 'view-stack' }, hero, scheduleBanner, stats, winnersSummary, showcase);
 }

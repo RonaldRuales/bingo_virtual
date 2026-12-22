@@ -66,6 +66,17 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
       { id: 'ronda-3', label: 'Ronda 3 — Tabla Completa', patternId: 'tabla-completa', prizeLabel: 'Premio mayor', prizeAmount: 0, maxWinners: 1 },
     ],
     activeRoundIndex: 0,
+    schedule: {
+      enabled: true,
+      salesStartDay: 1, // 1 = Lunes
+      salesEndDay: 5, // 5 = Viernes
+      salesCutoffHour: 18, // Cierre sugerido viernes 18:00 (hora Ecuador)
+      drawDay: 5, // 5 = Viernes
+      drawHour: 19, // 19:00 (7:00 PM)
+      drawMinute: 0,
+      timezone: 'America/Guayaquil',
+      label: 'Ventas de lunes a viernes • Sorteo: viernes 19:00 (hora Ecuador)',
+    },
   },
   themeId: 'lasalle-azul-dorado',
   cloud: {

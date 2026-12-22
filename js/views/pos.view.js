@@ -1,5 +1,6 @@
 import { buildShareableCardUrl, buildWhatsAppSaleUrl } from '../../services/notification.service.js';
 import { calculateSaleTotal, getNuveiStatus, getPayphoneStatus } from '../../services/payment.service.js';
+import { getScheduleStatus } from '../../services/schedule.service.js';
 import { exportSalesCsv } from '../../services/storage.service.js';
 import { formatDateTime, formatMoney, h, openAppDialog, renderBingoCard, showToast } from '../ui-helpers.js';
 
@@ -8,6 +9,7 @@ export function renderPosView({ state, actions }) {
   const symbol = config.brand.currencySymbol;
   const payphoneStatus = getPayphoneStatus(payments);
   const nuveiStatus = getNuveiStatus(payments);
+  const schedule = getScheduleStatus(config.game.schedule);
 
   const nameInput = h('input', { id: 'pos-buyer-name', className: 'input', type: 'text', required: true, placeholder: 'Nombre y apellido del comprador' });
   const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
@@ -34,6 +36,7 @@ export function renderPosView({ state, actions }) {
     h('option', { value: 'Otro' }, 'Otro canal')
   );
 
+  const consentCheck = h('input', { id: 'pos-lopdp-consent', type: 'checkbox', checked: true, required: true });
   const priceSummary = h('div', { className: 'notice is-success', role: 'status', 'aria-live': 'polite' });
 
   const updateTotalPreview = () => {
@@ -54,6 +57,10 @@ export function renderPosView({ state, actions }) {
       nameInput.focus();
       return;
     }
+    if (!consentCheck.checked) {
+      showToast('Confirme la autorización de uso de datos (LOPDP) para enviar la tabla.', 'warning');
+      return;
+    }
     const calc = calculateSaleTotal(qtyInput.value, config.game);
     actions.createSale({
       buyerName,
@@ -72,7 +79,12 @@ export function renderPosView({ state, actions }) {
       'div',
       { className: 'card-header' },
       h('h1', { style: 'font-size:1.35rem;' }, 'Punto de Venta y Emisión de Cartones'),
-      h('span', { className: 'badge badge-blue' }, `Variante ${config.game.variant} bolas`)
+      h(
+        'div',
+        { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+        h('span', { className: `badge ${schedule.isSalesOpen ? 'badge-success' : 'badge-warning'}` }, schedule.isSalesOpen ? 'Ventas abiertas (L–V)' : 'Fuera de horario (L–V)'),
+        h('span', { className: 'badge badge-blue' }, `Sorteo: ${schedule.drawLabel}`)
+      )
     ),
     h(
       'form',
@@ -81,10 +93,16 @@ export function renderPosView({ state, actions }) {
         'div',
         { className: 'form-grid' },
         h('div', { className: 'field' }, h('label', { for: 'pos-buyer-name' }, 'Nombre del jugador *'), nameInput),
-        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el enlace directo del cartón.')),
+        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el código y enlace de su tabla.')),
         h('div', { className: 'field' }, h('label', { for: 'pos-qty' }, 'Cantidad de cartones'), qtyInput, h('small', {}, config.game.bundlePromo?.enabled ? config.game.bundlePromo.label : `Precio unitario ${formatMoney(config.game.cardPrice, symbol)}`)),
         h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
         h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect)
+      ),
+      h(
+        'label',
+        { className: 'checkbox-row', style: 'font-size:0.84rem;color:var(--color-text-muted);' },
+        consentCheck,
+        'Participación voluntaria • Autorizo el uso de mi nombre y WhatsApp únicamente para recibir mi tabla, aviso de inicio y resultado del bingo (LOPDP Ecuador).'
       ),
       priceSummary,
       h(

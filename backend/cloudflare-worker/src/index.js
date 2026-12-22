@@ -93,6 +93,53 @@ async function sendNtfyNotification(env, { title, message }) {
   return { channel: 'ntfy', ok: resp.ok, status: resp.status };
 }
 
+/**
+ * Envío oficial de plantillas Utility por WhatsApp Cloud API (Meta).
+ * Permite notificar aunque el comprador NO esté conectado a la web:
+ * - confirmacion_tabla_bingo: [nombre, codigoTabla, enlaceCarton]
+ * - inicio_juego_bingo: [nombreEvento, enlaceEnVivo]
+ * - ganador_bingo: [nombreGanador, codigoTabla, premioOPatron]
+ *
+ * Costo oficial Meta para Ecuador (+593): ~$0.0113 USD por mensaje utility entregado.
+ * Los secretos WHATSAPP_CLOUD_TOKEN y WHATSAPP_PHONE_NUMBER_ID viven SOLO en el Worker.
+ */
+async function sendWhatsAppCloudTemplate(env, { toPhone, templateName, params = [] }) {
+  if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return { channel: 'whatsapp_cloud', ok: false, detail: 'Secretos de Meta WhatsApp Cloud API no configurados' };
+  }
+  const allowedTemplates = new Set(['confirmacion_tabla_bingo', 'inicio_juego_bingo', 'ganador_bingo']);
+  if (!allowedTemplates.has(templateName)) {
+    return { channel: 'whatsapp_cloud', ok: false, detail: 'Plantilla no permitida' };
+  }
+  const cleanPhone = String(toPhone || '').replace(/\D/g, '');
+  if (!cleanPhone || cleanPhone.length < 9) {
+    return { channel: 'whatsapp_cloud', ok: false, detail: 'Teléfono inválido' };
+  }
+  const resp = await fetch(`https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: cleanPhone,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: env.WHATSAPP_TEMPLATE_LANG || 'es' },
+        components: [
+          {
+            type: 'body',
+            parameters: params.map((p) => ({ type: 'text', text: String(p ?? '').slice(0, 200) })),
+          },
+        ],
+      },
+    }),
+  });
+  return { channel: 'whatsapp_cloud', ok: resp.ok, status: resp.status };
+}
+
 export default {
   async fetch(request, env) {
     const cors = getCorsHeaders(request, env);
@@ -164,6 +211,21 @@ export default {
         results.push(await sendResendEmail(env, { to: body.toEmail, subject: title, text: message }));
       }
       return json({ ok: true, results }, 200, cors);
+    }
+
+    // Envío oficial WhatsApp Cloud API (tabla pagada, inicio viernes 19:00 o ganador)
+    if (path === '/api/whatsapp/send-template' && request.method === 'POST') {
+      if (!isAdminAuthorized(request, env)) {
+        return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      }
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const result = await sendWhatsAppCloudTemplate(env, {
+        toPhone: b.toPhone,
+        templateName: b.templateName,
+        params: Array.isArray(b.params) ? b.params : [],
+      });
+      return json({ ok: result.ok, result }, result.ok ? 200 : 400, cors);
     }
 
     // Registrar venta en D1 (parametrizado)

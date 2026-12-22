@@ -36,3 +36,8 @@
 ## Actualización 2026-12-21 (v1.2.0 — Enlace de Sala, Redes Sociales y QR para WhatsApp)
 - Flujo completo **Compartir sala / QR** en Inicio, Locutor y Pantalla TV (WhatsApp, Facebook, X, compartir nativo, QR escaneable, enlace a Grupo/Canal de WhatsApp y enlace opcional a transmisión en vivo).
 - Botón **Copiar aviso grupo WA** en Locutor para avisos instantáneos sin depender de Telegram ni pagar Meta Business API.
+
+## Actualización 2026-12-21 (v1.3.0 — Normativa Ecuador, Horario L-V / Viernes 19:00 y WhatsApp Cloud API)
+- Documentada la normativa ecuatoriana vigente en `docs/NORMATIVA_ECUADOR_BINGO.md` (Intendencia de Carchi, GAD Tulcán, MINEDUC-2023-00075-A, SRI 15%, LOPDP).
+- Agregado control de horario L–V / Sorteo viernes 19:00 (`America/Guayaquil`) y consentimiento LOPDP en Ventas.
+- Preparado endpoint seguro `/api/whatsapp/send-template` en Cloudflare Worker para enviar automáticamente tabla, aviso de inicio y premio a WhatsApp (requiere configurar secretos de Meta Business API).

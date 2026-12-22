@@ -18,4 +18,8 @@ database_name = "bingo_virtual_db"
 database_id = "00000000-0000-0000-0000-000000000000"
 
 [vars]
-ALLOWED_ORIGINS = "https://bingo-virtual.pages.dev,http://localhost:8080"
+ALLOWED_ORIGINS = "https://ronaldruales.github.io,http://localhost:8080"
+
+# Cron opcional para recordar el inicio del juego los viernes 19:00 hora Ecuador (UTC-5 = sábado 00:00 UTC):
+# [triggers]
+# crons = ["0 0 * * 6"]

@@ -32,3 +32,10 @@
 - Botón **Compartir sala / QR** en **Inicio**, **Locutor** y **Pantalla TV** con enlace directo de conexión (`?vista=jugador&sala=...`), **WhatsApp**, **Facebook**, **X / Twitter**, compartir nativo del celular (`navigator.share`) y **código QR** escaneable.
 - Botón **Copiar aviso grupo WA** en **Locutor** para pegar el estado de la ronda, última bolilla, premio y ganadores en un Grupo o Canal de WhatsApp en 1 segundo.
 - Campos configurables de **Enlace de Grupo o Canal de WhatsApp** y **Enlace de transmisión en vivo (Zoom / Meet / Facebook Live / YouTube Live)** en Configuración.
+
+## [1.3.0] - 2026-12-21
+### Agregado
+- Guía legal y operativa para Ecuador (`docs/NORMATIVA_ECUADOR_BINGO.md`): Ministerio de Gobierno / Intendencia de Policía de Carchi, GAD Municipal de Tulcán, Acuerdo Ministerial MINEDUC-MINEDUC-2023-00075-A (Comités de Padres de Familia), SRI (retención única del 15% sobre premios que superen la fracción básica desgravada), LOPDP y tarifas oficiales de WhatsApp Cloud API (Meta) para Ecuador (+593).
+- Calendario operativo configurable (`services/schedule.service.js`): ventas de lunes a viernes (cierre sugerido viernes 18:00) y sorteo viernes 19:00 hora Ecuador (`America/Guayaquil`, UTC-5), con banner de estado y cuenta regresiva en Inicio y Ventas.
+- Casilla de participación voluntaria y consentimiento LOPDP Ecuador en el formulario de Ventas.
+- Integración segura de **WhatsApp Cloud API (Meta)** en `backend/cloudflare-worker/src/index.js` (`/api/whatsapp/send-template`) con las 3 plantillas utility (`confirmacion_tabla_bingo`, `inicio_juego_bingo`, `ganador_bingo`), sin exponer tokens en el navegador.
