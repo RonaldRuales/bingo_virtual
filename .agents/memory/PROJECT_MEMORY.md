@@ -62,3 +62,7 @@
 ## Actualización 2026-12-21 (v1.8.0 — Paneles Sencillos para Jugadores y Vendedores)
 - Navegación filtrada por rol mediante URL (`jugador`, `vendedor`, `tv`, `admin`), ocultando Configuraciones, Locutor, Vendedores e Imprimir PDF en los enlaces compartidos.
 - Pendiente para control de acceso criptográfico real: autenticación con roles en backend (Cloudflare Workers / Supabase Auth).
+
+## Actualización 2026-12-21 (v1.9.0 — Experiencia Multi-Tabla para 4 a 10+ Tablas)
+- Enlace único `buildShareableBundleUrl` para enviar múltiples tablas en un solo mensaje de WhatsApp.
+- Vista Jugador con orden automático por cercanía a ganar, vista compacta y marcado global de bolillas escuchadas en el Live.

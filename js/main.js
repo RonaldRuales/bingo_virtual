@@ -51,6 +51,9 @@ const runtime = {
   autoDrawActive: false,
   autoDrawTimer: null,
   playerAutoMark: true,
+  playerSortByBest: true,
+  playerCompactMode: false,
+  playerLocalBalls: [],
   manualMarksByCard: new Map(),
   cloudStatus: { connected: false, mode: 'local', message: 'Modo local activo' },
   auditFilter: 'todas',
@@ -640,6 +643,34 @@ const actions = {
     render();
   },
 
+  setPlayerSortByBest(enabled) {
+    runtime.playerSortByBest = Boolean(enabled);
+    render();
+  },
+
+  togglePlayerCompactMode() {
+    runtime.playerCompactMode = !runtime.playerCompactMode;
+    render();
+  },
+
+  addPlayerLocalBall(num) {
+    const n = Number(num);
+    if (!runtime.playerLocalBalls.includes(n)) {
+      runtime.playerLocalBalls.push(n);
+      if (state.config.game.soundEffectsEnabled) playDrawSound();
+      showToast(`Bolilla ${formatBallLabel(n, state.config.game.variant)} marcada en todas tus tablas.`, 'success');
+    } else {
+      showToast(`La bolilla ${formatBallLabel(n, state.config.game.variant)} ya estaba anotada.`, 'info');
+    }
+    render();
+  },
+
+  clearPlayerLocalBalls() {
+    runtime.playerLocalBalls = [];
+    showToast('Se limpiaron tus bolillas anotadas.', 'info');
+    render();
+  },
+
   claimBingoFromPlayer(card) {
     const res = evaluateCardPattern(card, state.session.drawnNumbers, state.config.game.activePatternId, state.config.game.customPatternMatrix);
     if (!res.isWinner) return;
@@ -887,6 +918,30 @@ function hydrateFromUrl() {
   const allowed = getVisibleNavItems(runtime.roleMode);
   if (view && allowed.some((n) => n.id === view)) {
     runtime.activeView = view;
+  }
+
+  const bundleParam = params.get('tablas');
+  if (bundleParam) {
+    const entries = bundleParam.split(',').slice(0, 30);
+    let loadedCount = 0;
+    for (const raw of entries) {
+      const [bCode, bVar, bLibre, bSeed] = raw.split('~');
+      if (!bCode || !bSeed) continue;
+      const reconstructed = reconstructCardFromParams({
+        code: bCode,
+        variant: bVar || state.config.game.variant,
+        freeCenter: bLibre !== '0',
+        seed: bSeed,
+      });
+      if (reconstructed && !state.playerCards.some((c) => c.code === reconstructed.code)) {
+        state.playerCards.push(reconstructed);
+        loadedCount += 1;
+      }
+    }
+    if (loadedCount > 0) saveState(state);
+    if (state.playerCards.length >= 4) runtime.playerCompactMode = true;
+    runtime.roleMode = 'jugador';
+    runtime.activeView = 'jugador';
   }
 
   const seed = params.get('sem');

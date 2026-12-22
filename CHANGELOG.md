@@ -82,3 +82,10 @@
   - **Modo Pantalla TV espectadores** (`?vista=tv&sala=...`): sin botones de locutor ni QR administrativo.
 - Enlace discreto **Acceso organizador** en el pie de página para regresar al panel completo (`?modo=admin`).
 - Botones **Copiar link Vendedores** y **Copiar link Pantalla TV** dentro de **Compartir sala / QR**.
+
+## [1.9.0] - 2026-12-21
+### Agregado
+- **Enlace único multi-tabla para WhatsApp (`?vista=jugador&tablas=...`)**: cuando alguien compra 2, 4 o 10 tablas juntas, recibe **un solo enlace** que abre todas sus tablas simultáneamente en su celular (activando automáticamente la vista compacta desde 4 tablas).
+- **Ordenamiento inteligente automático ("Mejores arriba")**: en **Jugador**, las tablas con `¡BINGO!` o a 1 bolilla de ganar suben automáticamente al inicio de la pantalla con borde destacado verde/ámbar.
+- **Vista compacta (4–10 tablas)** para visualizar varias tablas a la vez sin perder visibilidad.
+- **Marcado global para TikTok/Facebook Live**: recuadro **"Marcar en todas"** donde el jugador ingresa una bolilla escuchada en el Live y se tacha al instante en **todas** sus tablas (4, 6 o 10) a la vez.

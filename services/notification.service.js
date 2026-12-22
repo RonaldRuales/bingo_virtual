@@ -38,6 +38,25 @@ export function buildShareableCardUrl(card, baseUrl = '') {
 }
 
 /**
+ * Construye UN SOLO enlace mágico que abre todas las tablas de una compra
+ * (ej. 4 o 10 cartones simultáneos en el celular del jugador).
+ * Formato compacto: codigo~variante~libre~semilla separados por coma.
+ */
+export function buildShareableBundleUrl(cards = [], baseUrl = '') {
+  if (!Array.isArray(cards) || cards.length === 0) return '';
+  if (cards.length === 1) return buildShareableCardUrl(cards[0], baseUrl);
+  const origin = baseUrl || (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
+  const packed = cards
+    .map((c) => `${c.code}~${c.variant}~${c.freeCenter ? '1' : '0'}~${c.seed}`)
+    .join(',');
+  const params = new URLSearchParams({
+    vista: 'jugador',
+    tablas: packed,
+  });
+  return `${origin}?${params.toString()}`;
+}
+
+/**
  * Construye el enlace público de conexión a la sala para compartir en redes y WhatsApp.
  */
 export function buildRoomInviteUrl({ roomCode = 'LASALLE-01', view = 'jugador', baseUrl = '' } = {}) {
@@ -116,11 +135,13 @@ export function buildGroupAnnouncementText({ config, session, activeRound, activ
 export function buildWhatsAppSaleUrl({ sale, card, config, notificationsConfig }) {
   const phone = normalizePhone(sale.buyerPhone, notificationsConfig.whatsapp.countryCode);
   const round = config.game.roundSequence[config.game.activeRoundIndex] || { label: 'Partida en vivo' };
-  const link = buildShareableCardUrl(card);
+  const link = sale.cards?.length > 1
+    ? buildShareableBundleUrl(sale.cards)
+    : buildShareableCardUrl(card || sale.cards?.[0]);
   const message = interpolateTemplate(notificationsConfig.whatsapp.saleTemplate, {
     jugador: sale.buyerName,
     marca: config.brand.name,
-    codigo: sale.cards.length > 1 ? sale.cards.map((c) => c.code).join(', ') : card.code,
+    codigo: sale.cards.length > 1 ? sale.cards.map((c) => c.code).join(', ') : (card?.code || ''),
     ronda: round.label,
     estado: sale.status === 'pagado' ? 'Pagado y activo' : 'Reservado (pendiente de pago)',
     monto: `${config.brand.currencySymbol}${Number(sale.amount).toFixed(2)}`,

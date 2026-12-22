@@ -288,6 +288,34 @@
   justify-items: center;
 }
 
+.cards-gallery.is-compact {
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: var(--space-3);
+}
+
+.cards-gallery.is-compact .bingo-cell {
+  font-size: 0.92rem;
+}
+
+.cards-gallery.is-compact .bingo-col-header {
+  font-size: 0.92rem;
+  padding: 0.25rem 0;
+}
+
+.cards-gallery.is-compact .bingo-card-head {
+  font-size: 0.72rem;
+  padding: 0.3rem 0.45rem;
+}
+
+.cards-gallery.is-compact .bingo-card-org {
+  display: none;
+}
+
+.cards-gallery.is-compact .bingo-card-logo {
+  width: 24px;
+  height: 24px;
+}
+
 /* Modo TV Proyección */
 .tv-stage {
   background: var(--color-surface);
