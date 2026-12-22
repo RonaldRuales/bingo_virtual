@@ -1,6 +1,14 @@
 import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById, getPatternsByVariant } from '../../data/patterns.js';
-import { buildGroupAnnouncementText, buildSocialShareData, buildWhatsAppWinnerUrl } from '../../services/notification.service.js';
+import {
+  buildGroupAnnouncementText,
+  buildGroupResultsText,
+  buildGroupStartText,
+  buildSocialShareData,
+  buildWhatsAppResultUrl,
+  buildWhatsAppWinnerUrl,
+  maskPublicName,
+} from '../../services/notification.service.js';
 import { evaluateCardPattern, scanCardsStatus } from '../../services/pattern-checker.service.js';
 import {
   formatDateTime,
@@ -363,10 +371,16 @@ export function renderCallerView({ state, actions, runtime }) {
       return;
     }
     const res = evaluateCardPattern(foundCard, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix);
-    verifyResult.className = `notice ${res.isWinner ? 'is-success' : 'is-warning'}`;
-    verifyResult.textContent = res.isWinner
-      ? `¡VERIFICADO! ${foundCard.code} (${foundSale.buyerName}) completó ${res.patternName} — ${res.detail}.`
-      : `Cartón ${foundCard.code} (${foundSale.buyerName}): aún no gana (${res.matched}/${res.required}, faltan ${res.missing}).`;
+    const bonusAllowed = Array.isArray(config.game.bonusAllowedPatterns)
+      ? config.game.bonusAllowedPatterns
+      : ['quina-linea', 'cuatro-esquinas', 'cruz', 'linea-90'];
+    const blockedByBonus = foundCard.cardType === 'bonus' && !bonusAllowed.includes(activePattern.id);
+    verifyResult.className = `notice ${blockedByBonus ? 'is-danger' : res.isWinner ? 'is-success' : 'is-warning'}`;
+    verifyResult.textContent = blockedByBonus
+      ? `TABLA BONUS — SOLO QUINAS: ${foundCard.code} (${foundSale.buyerName}) NO participa en ${activePattern.name}.`
+      : res.isWinner
+        ? `¡VERIFICADO! ${foundCard.code} (${foundSale.buyerName}) completó ${res.patternName} — ${res.detail}.`
+        : `Cartón ${foundCard.code} (${foundSale.buyerName}): aún no gana (${res.matched}/${res.required}, faltan ${res.missing}).`;
 
     openAppDialog({
       title: res.isWinner ? `¡BINGO verificado! — ${foundCard.code}` : `Revisión de cartón — ${foundCard.code}`,
@@ -384,7 +398,7 @@ export function renderCallerView({ state, actions, runtime }) {
         ),
       ],
       footerButtons: [
-        res.isWinner
+        res.isWinner && !blockedByBonus
           ? h(
               'button',
               {
@@ -518,5 +532,130 @@ export function renderCallerView({ state, actions, runtime }) {
     )
   );
 
-  return h('div', { className: 'view-stack' }, headerPanel, patternBar, boardPanel, radarPanel);
+  // --- Panel Mascota de Reintegro (5% rotativo) y Centro de Notificaciones Gratis WhatsApp (LOPDP) ---
+  const reintegroMascot = session.reintegroMascot || null;
+  const paidSalesList = sales.filter((s) => s.status === 'pagado');
+  const reintegroSales = reintegroMascot
+    ? paidSalesList.filter((s) => (s.cards || []).some((c) => c.cardType !== 'bonus' && c.mascot?.id === reintegroMascot.id))
+    : [];
+
+  const reintegroAndNotifyPanel = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, 'Mascota de Reintegro (5% exacto) y Avisos Gratis WhatsApp (LOPDP)'),
+      h('span', { className: 'badge badge-success' }, '$0/mes • wa.me + Grupo WA')
+    ),
+    h(
+      'div',
+      { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem;align-items:center;' },
+      h(
+        'button',
+        { type: 'button', className: 'btn btn-primary', onClick: () => actions.drawReintegroMascot() },
+        reintegroMascot ? 'Volver a sortear mascota' : 'Sortear Mascota de Reintegro'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'btn btn-success',
+          onClick: async () => {
+            const txt = buildGroupStartText({
+              config,
+              session,
+              activeRound,
+              liveUrl: notifications?.whatsapp?.liveStreamUrl || '',
+            });
+            try {
+              await navigator.clipboard.writeText(txt);
+              showToast('Aviso de INICIO copiado para tu Grupo o Canal de WhatsApp.', 'success');
+            } catch {
+              window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+            }
+          },
+        },
+        'Copiar aviso INICIO (Grupo WA)'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'btn btn-blue-2d',
+          onClick: async () => {
+            const txt = buildGroupResultsText({ config, session, mascot: reintegroMascot });
+            try {
+              await navigator.clipboard.writeText(txt);
+              showToast('Resultados (protegidos LOPDP, sin teléfonos) copiados para tu Grupo WA.', 'success');
+            } catch {
+              window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+            }
+          },
+        },
+        'Copiar RESULTADOS (Grupo WA • LOPDP)'
+      )
+    ),
+    reintegroMascot
+      ? h(
+          'div',
+          { className: 'notice is-success', style: 'margin-bottom:0.85rem;' },
+          `Mascota sorteada: ${reintegroMascot.emoji} ${reintegroMascot.name.toUpperCase()} — ${reintegroSales.length} venta(s) pagada(s) obtienen reintegro (1 tabla BONUS solo quinas para el próximo viernes o $1 crédito en nueva compra; salida de efectivo: $0.00).`
+        )
+      : h(
+          'p',
+          { style: 'font-size:0.88rem;color:var(--color-text-muted);margin:0 0 0.85rem;' },
+          'Al terminar el sorteo, pulsa “Sortear Mascota de Reintegro” (20 animales en reparto rotativo exacto: imposible que salgan 200 caballos). Luego avisa gratis por WhatsApp a todos los jugadores.'
+        ),
+    paidSalesList.length > 0
+      ? h(
+          'div',
+          { className: 'table-wrap' },
+          h(
+            'table',
+            { className: 'data-table' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'Jugador (LOPDP)'), h('th', {}, 'Tabla(s)'), h('th', {}, 'Estado'), h('th', {}, 'Notificación privada WA'))),
+            h(
+              'tbody',
+              {},
+              paidSalesList.slice(0, 40).map((s) => {
+                const winObj = session.winners.find((w) => (s.cards || []).some((c) => c.code === w.cardCode));
+                const isWinner = Boolean(winObj);
+                const hasReintegro = Boolean(reintegroMascot && (s.cards || []).some((c) => c.cardType !== 'bonus' && c.mascot?.id === reintegroMascot.id));
+                const prizeText = winObj
+                  ? `${winObj.roundLabel || winObj.patternName}${Number(winObj.prizeShare) > 0 ? ` (${formatMoney(winObj.prizeShare, config.brand.currencySymbol)})` : ''}`
+                  : '';
+                return h(
+                  'tr',
+                  {},
+                  h('td', {}, h('strong', {}, maskPublicName(s.buyerName)), s.course ? h('div', { style: 'font-size:0.75rem;color:var(--color-text-muted);' }, s.course) : null),
+                  h('td', {}, h('code', {}, (s.cards || []).map((c) => c.code).slice(0, 2).join(', ') + ((s.cards?.length || 0) > 2 ? '…' : ''))),
+                  h('td', {},
+                    isWinner
+                      ? h('span', { className: 'badge badge-success' }, 'Ganador')
+                      : hasReintegro
+                        ? h('span', { className: 'badge badge-warning' }, `Reintegro ${reintegroMascot.emoji}`)
+                        : h('span', { className: 'badge badge-neutral' }, 'Sin premio')
+                  ),
+                  h('td', {},
+                    h(
+                      'a',
+                      {
+                        className: `btn btn-sm ${isWinner ? 'btn-success' : hasReintegro ? 'btn-blue-2d' : ''}`,
+                        href: buildWhatsAppResultUrl({ sale: s, isWinner, prizeText, hasReintegro, mascot: reintegroMascot, config, notificationsConfig: notifications }),
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                      },
+                      isWinner ? 'Avisar premio WA' : hasReintegro ? 'Avisar reintegro WA' : 'Agradecer WA'
+                    )
+                  )
+                );
+              })
+            )
+          )
+        )
+      : null
+  );
+
+  return h('div', { className: 'view-stack' }, headerPanel, patternBar, boardPanel, radarPanel, reintegroAndNotifyPanel);
 }

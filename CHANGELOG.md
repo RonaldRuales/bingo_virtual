@@ -148,3 +148,17 @@
   - Segmentos diferenciados (**Inicial/EGB**, **Bachillerato** y **externos de Tulcán/Carchi**).
   - **Convenios formales + sistema de "Recargas" prepago** para restaurantes/papelerías/cantones (evitar vendedores desconocidos) con porcentajes claros (`0%`, `10%`, `15%` + bono).
   - **Recuperación fácil de tabla perdida** + **5 candados anti-fraude** + **6 mejoras técnicas propuestas** para el equipo de desarrollo.
+
+## [1.12.0] - 2026-12-22
+### Agregado
+- **Escalera progresiva transparente de combos** (`$1.00` base oficial, `$5 → 5+1 BONUS`, `$10 → 10+3 BONUS`, `$20 → 20+7 BONUS`):
+  - Las tablas **`BONUS`** se etiquetan en grande y en color dorado **`BONUS — SOLO QUINAS (NO PARTICIPA POR $90)`** (`js/ui-helpers.js`) y el **Panel de Locutor / `registerWinner`** bloquean que una tabla `BONUS` pueda ganar el Premio Mayor (`$90`).
+  - Botones rápidos de combos y cálculo automático en **Punto de Venta** (`js/views/pos.view.js`, `services/payment.service.js`).
+- **Mascota de Reintegro rotativa exacta (5% — \$0 salida de efectivo)** (`data/mascots.js`):
+  - 20 animales distintos asignados en ciclo rotativo (`índice % 20`), garantizando distribución exacta (imposible que salgan 200 caballos en 200 tablas).
+  - Sorteo CSPRNG (`crypto.getRandomValues`) desde **Panel de Locutor** con premio de **1 tabla BONUS (solo quinas) para el próximo viernes o \$1 crédito en nueva compra**.
+- **Centro de Notificaciones Gratuitas WhatsApp (\$0/mes) con cumplimiento LOPDP** (`services/notification.service.js`, `js/views/caller.view.js`):
+  - **Aviso de INICIO** para Grupo/Canal WA.
+  - **Aviso de RESULTADOS protegido LOPDP** (solo primer nombre + inicial, código y premio/mascota; sin teléfonos ni cédulas).
+  - **Cola privada `wa.me` por comprador** para avisar a cada jugador si ganó premio, ganó reintegro por mascota o agradecer su participación.
+- **Actualizados** `config/app.config.js` (`$1.00` / 6 rondas = `$200`), `services/storage.service.js` (`v4`), `sw.js` (`v4`), `docs/presentacion-bingo-lasalle.html`, `docs/flyers-bingo-lasalle.html` y `docs/video-promo-bingo-lasalle.html`.

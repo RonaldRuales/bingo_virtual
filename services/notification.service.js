@@ -106,6 +106,86 @@ export function buildSocialShareData({ config, session, notificationsConfig, vie
 }
 
 /**
+ * Enmascara el nombre para avisos públicos/grupales (LOPDP Ecuador):
+ * Ej: "María Pérez Gómez" -> "María P." (sin publicar teléfonos ni cédulas).
+ */
+export function maskPublicName(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Participante';
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[1][0].toUpperCase()}.`;
+}
+
+/**
+ * Aviso gratuito de INICIO del juego para pegar en Grupos o Canal de WhatsApp ($0).
+ */
+export function buildGroupStartText({ config, session, activeRound, liveUrl = '' }) {
+  const url = buildRoomInviteUrl({ roomCode: session.roomCode, view: 'jugador' });
+  const lines = [
+    `🔔 ¡YA EMPEZAMOS! — ${config.brand.name}`,
+    config.brand.organizer || '',
+    `• Ronda inicial: ${activeRound?.label || 'Ronda 1'}`,
+    `• Tenga lista su tabla digital o impresa (código LST-...).`,
+  ];
+  if (liveUrl) lines.push(`📺 Transmisión en vivo: ${liveUrl}`);
+  lines.push(`📲 Ver sala y tablero: ${url}`);
+  lines.push('🍀 ¡Éxito a todas las familias y participantes!');
+  return lines.filter(Boolean).join('\n');
+}
+
+/**
+ * Resumen público de GANADORES y MASCOTA DE REINTEGRO cumpliendo LOPDP:
+ * Solo publica primer nombre + inicial + código de cartón + premio (sin teléfonos ni cédulas).
+ */
+export function buildGroupResultsText({ config, session, mascot = null }) {
+  const lines = [
+    `🏁 RESULTADOS OFICIALES — ${config.brand.name}`,
+    config.brand.organizer || '',
+  ];
+  if (session.winners?.length > 0) {
+    lines.push(`🏆 Ganadores (${session.winners.length}):`);
+    for (const w of session.winners) {
+      const safeName = maskPublicName(w.buyerName);
+      const prize = Number(w.prizeShare) > 0 ? ` — ${config.brand.currencySymbol}${Number(w.prizeShare).toFixed(2)}` : '';
+      lines.push(`  • ${w.roundLabel || w.patternName}: ${safeName} (${w.cardCode})${prize}`);
+    }
+  } else {
+    lines.push('• Aún no se han registrado ganadores en esta sesión.');
+  }
+  if (mascot) {
+    lines.push(`🎟️ Mascota de Reintegro: ${mascot.emoji} ${mascot.name.toUpperCase()}`);
+    lines.push('  (Quien tenga esta figura recibe 1 tabla BONUS solo quinas para el próximo viernes o $1 crédito en nueva compra).');
+  }
+  lines.push('🔒 Por protección de datos (LOPDP), no se publican teléfonos ni cédulas. A cada ganador se le notifica en privado.');
+  return lines.filter(Boolean).join('\n');
+}
+
+/**
+ * Genera el enlace wa.me individual para que NINGÚN jugador se quede sin saber qué pasó con su tabla.
+ */
+export function buildWhatsAppResultUrl({ sale, isWinner = false, prizeText = '', hasReintegro = false, mascot = null, config, notificationsConfig }) {
+  const phone = normalizePhone(sale.buyerPhone, notificationsConfig.whatsapp.countryCode);
+  const officialCount = (sale.cards || []).filter((c) => c.cardType !== 'bonus').length;
+  const bonusCount = (sale.cards || []).filter((c) => c.cardType === 'bonus').length;
+  const codes = (sale.cards || []).map((c) => c.code).join(', ');
+  const lines = [
+    `Hola ${sale.buyerName}, resultado de tu participación en ${config.brand.name}:`,
+    `• Tabla(s): ${officialCount} oficial(es)${bonusCount > 0 ? ` + ${bonusCount} BONUS` : ''} (${codes})`,
+  ];
+  if (isWinner) {
+    lines.push(`🏆 ¡FELICIDADES! Resultaste ganador(a): ${prizeText}. Tesorería se comunicará para coordinar la entrega por cuenta legal.`);
+  }
+  if (hasReintegro && mascot) {
+    lines.push(`🎟️ ¡GANASTE REINTEGRO! Tu tabla tiene la mascota ${mascot.emoji} ${mascot.name}. Tienes 1 tabla BONUS (solo quinas) para el próximo viernes o $1 crédito en una nueva compra.`);
+  }
+  if (!isWinner && !hasReintegro) {
+    lines.push('🙏 Gracias por apoyar voluntariamente nuestro Plan de Trabajo 2026–2027. En esta edición no hubo premio en tu tabla; ¡te esperamos el próximo viernes 19:00!');
+  }
+  const encoded = encodeURIComponent(lines.join('\n'));
+  return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+/**
  * Genera el texto listo para copiar y pegar en un Grupo o Canal de WhatsApp del evento.
  */
 export function buildGroupAnnouncementText({ config, session, activeRound, activePattern }) {
@@ -125,7 +205,7 @@ export function buildGroupAnnouncementText({ config, session, activeRound, activ
   if (session.winners?.length > 0) {
     lines.push(`🏆 Ganadores registrados (${session.winners.length}):`);
     for (const w of session.winners.slice(0, 5)) {
-      lines.push(`  - ${w.placeLabel ? `${w.placeLabel}: ` : ''}${w.buyerName} (${w.cardCode})`);
+      lines.push(`  - ${w.placeLabel ? `${w.placeLabel}: ` : ''}${maskPublicName(w.buyerName)} (${w.cardCode})`);
     }
   }
   lines.push(`👉 Conéctate aquí: ${url}`);
@@ -138,16 +218,26 @@ export function buildWhatsAppSaleUrl({ sale, card, config, notificationsConfig }
   const link = sale.cards?.length > 1
     ? buildShareableBundleUrl(sale.cards)
     : buildShareableCardUrl(card || sale.cards?.[0]);
-  const message = interpolateTemplate(notificationsConfig.whatsapp.saleTemplate, {
+  const mascotsList = (sale.cards || [])
+    .filter((c) => c.mascot && c.cardType !== 'bonus')
+    .map((c) => `${c.mascot.emoji} ${c.mascot.name}`)
+    .slice(0, 5)
+    .join(', ');
+  const bonusCount = (sale.cards || []).filter((c) => c.cardType === 'bonus').length;
+  const codeDetail = sale.cards.length > 1
+    ? `${sale.cards.map((c) => c.code).join(', ')}${bonusCount > 0 ? ` (incluye ${bonusCount} BONUS solo quinas)` : ''}`
+    : (card?.code || '');
+  const baseMessage = interpolateTemplate(notificationsConfig.whatsapp.saleTemplate, {
     jugador: sale.buyerName,
     marca: config.brand.name,
-    codigo: sale.cards.length > 1 ? sale.cards.map((c) => c.code).join(', ') : (card?.code || ''),
+    codigo: codeDetail,
     ronda: round.label,
     estado: sale.status === 'pagado' ? 'Pagado y activo' : 'Reservado (pendiente de pago)',
     monto: `${config.brand.currencySymbol}${Number(sale.amount).toFixed(2)}`,
     enlace: link,
   });
-  const encoded = encodeURIComponent(message);
+  const mascotLine = mascotsList ? `\n• Mascota(s) de reintegro: ${mascotsList}` : '';
+  const encoded = encodeURIComponent(`${baseMessage}${mascotLine}`);
   return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 }
 

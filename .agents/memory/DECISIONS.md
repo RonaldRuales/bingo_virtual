@@ -56,3 +56,13 @@
   3. Guardar la clave temporal de sesión únicamente en `sessionStorage` (nunca en `localStorage`, `.env` versionado ni código frontend).
   4. Mantener la regla anti-fraude de cero borrado físico (`DELETE` prohibido; solo `anulado` con motivo y autorizador).
 - **Consecuencias:** Seguridad ISO/IEC 27001 / LOPDP preservada, arqueos exactos por local/cantón y backend listo para despliegue gratuito en Cloudflare.
+
+## ADR-008: Combos `BONUS` Solo Quinas, Mascota Rotativa (5%) y Avisos Gratuitos WhatsApp con LOPDP
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** Se requerían combos progresivos reales sobre boleto de `$1.00` sin sacrificar el Premio Mayor de `$90`, un mecanismo de reintegro inspirado en el Pozo Millonario de Ecuador sin riesgo de emitir 200 reintegros de la misma figura, y notificaciones gratuitas de WhatsApp para que ningún jugador pierda información de su tabla cumpliendo LOPDP.
+- **Decisión:**
+  1. Implementar **combos progresivos transparentes** (`5→5+1`, `10→10+3`, `20→20+7`) donde toda tabla regalada lleva etiqueta visible **`BONUS — SOLO QUINAS`** y está bloqueada en código para rondas no autorizadas (incl. Tabla Completa `$90`).
+  2. Asignar las **20 mascotas de reintegro** mediante rotación determinista (`índice % 20`) — nunca azar ciego — y otorgar el reintegro como tabla `BONUS` del próximo viernes o crédito `$1` (`$0` salida de efectivo).
+  3. Enmascarar nombres (`maskPublicName`: `"María P."`) en todos los avisos grupales de WhatsApp y enviar notificaciones individuales privadas vía `wa.me` (`$0/mes`).
+- **Consecuencias:** Cero publicidad engañosa, riesgo financiero de reintegro controlado al 5% sin efectivo, cumplimiento LOPDP Ecuador y mayor retención semanal.

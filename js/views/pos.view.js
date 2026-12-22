@@ -67,17 +67,43 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
     const pct = Math.max(0, Math.min(30, Number(chosenSeller?.commissionPct) || 0));
     const commAmt = Number((calc.total * (pct / 100)).toFixed(2));
     const netAmt = Number((calc.total - commAmt).toFixed(2));
+    const bonusNote = calc.bonusQty > 0
+      ? ` + ${calc.bonusQty} BONUS (solo quinas) = ${calc.totalCards} tablas en total`
+      : ' (incluye mascota rotativa de reintegro 5%)';
     const commNote = pct > 0
       ? ` | Comisión ${pct}%: ${formatMoney(commAmt, symbol)} • Neto Comité: ${formatMoney(netAmt, symbol)}`
       : '';
     priceSummary.textContent =
-      calc.savings > 0
-        ? `Total a cobrar: ${formatMoney(calc.total, symbol)} por ${calc.quantity} cartón(es) — Ahorro por promoción: ${formatMoney(calc.savings, symbol)}.${commNote}`
-        : `Total a cobrar: ${formatMoney(calc.total, symbol)} (${calc.quantity} × ${formatMoney(calc.unitPrice, symbol)}).${commNote}`;
+      `Total a cobrar: ${formatMoney(calc.total, symbol)} por ${calc.officialQty} oficial(es)${bonusNote}.${commNote}`;
   };
   qtyInput.addEventListener('input', updateTotalPreview);
   sellerSelect.addEventListener('change', updateTotalPreview);
   updateTotalPreview();
+
+  const comboQuickRow = h(
+    'div',
+    { style: 'display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;' },
+    h('strong', { style: 'font-size:0.82rem;color:var(--color-text-muted);' }, 'Combos rápidos:'),
+    [
+      { q: 1, label: '$1 → 1 oficial' },
+      { q: 5, label: '$5 → 5 + 1 BONUS' },
+      { q: 10, label: '$10 → 10 + 3 BONUS ★' },
+      { q: 20, label: '$20 → 20 + 7 BONUS' },
+    ].map((item) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          className: `btn btn-sm ${item.q === 10 ? 'btn-blue-2d' : ''}`,
+          onClick: () => {
+            qtyInput.value = String(item.q);
+            updateTotalPreview();
+          },
+        },
+        item.label
+      )
+    )
+  );
 
   const handleSaleSubmit = (evt) => {
     evt.preventDefault();
@@ -102,7 +128,8 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
       sellerId: chosenSeller ? chosenSeller.id : '',
       sellerName: chosenSeller ? chosenSeller.name : 'Venta directa (Comité)',
       channel: channelSelect.value,
-      quantity: calc.quantity,
+      quantity: calc.officialQty,
+      bonusQty: calc.bonusQty,
       amount: calc.total,
       commissionPct: commPct,
       commissionAmount: commAmount,
@@ -147,6 +174,7 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
         consentCheck,
         'Participación voluntaria • Autorizo el uso de mi nombre y WhatsApp únicamente para recibir mi tabla, aviso de inicio y resultado del bingo (LOPDP Ecuador).'
       ),
+      comboQuickRow,
       priceSummary,
       h(
         'div',
@@ -328,7 +356,18 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
                   h('td', {}, h('strong', {}, sale.id), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatDateTime(sale.createdAt))),
                   h('td', {}, h('strong', {}, sale.buyerName), sale.course ? h('div', { style: 'font-size:0.78rem;font-weight:700;color:var(--color-primary);' }, sale.course) : null, sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
                   h('td', {}, h('div', { style: 'font-size:0.86rem;font-weight:700;' }, sale.sellerName || 'Sin asignar'), h('span', { className: 'badge badge-neutral' }, (sale.channel || 'virtual').toUpperCase())),
-                  h('td', {}, `${sale.cards.length} `, h('code', {}, sale.cards.map((c) => c.code).slice(0, 2).join(', ') + (sale.cards.length > 2 ? '…' : ''))),
+                  h('td', {},
+                    (() => {
+                      const off = sale.cards.filter((c) => c.cardType !== 'bonus').length;
+                      const bon = sale.cards.filter((c) => c.cardType === 'bonus').length;
+                      const firstM = sale.cards.find((c) => c.mascot)?.mascot;
+                      return h('div', {},
+                        `${off} of.${bon > 0 ? ` + ${bon} BONUS` : ''} `,
+                        h('code', {}, sale.cards.map((c) => c.code).slice(0, 2).join(', ') + (sale.cards.length > 2 ? '…' : '')),
+                        firstM ? h('div', { style: 'font-size:0.74rem;color:var(--color-text-muted);' }, `${firstM.emoji} ${firstM.name}${off > 1 ? '…' : ''}`) : null
+                      );
+                    })()
+                  ),
                   h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.paymentMethod)),
                   h('td', {}, h('span', { className: `badge ${badgeClass}` }, sale.status.toUpperCase())),
                   h(

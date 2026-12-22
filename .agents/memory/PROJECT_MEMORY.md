@@ -95,3 +95,9 @@
 ## Actualización 2026-12-22 (v1.11.3 — Propuesta Ejecutiva 7 Diapositivas y Corrección Institucional)
 - **Hecho verificado corregido por el usuario:** La Salle Tulcán es actualmente **institución privada / particular** (`U.E. Particular Hermano Miguel "La Salle"`), **no fiscomisional**; actualizado en `config/app.config.js`, `data/tenant-presets.js` y la presentación.
 - Simplificada [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) de 11 a **7 diapositivas ejecutivas** (5 min): vigencia **solo período 2026–2027 (1 año)**, premios `$90 + 5` (`$200`), segmentación (Inicial/EGB, Bachillerato, Externos), **convenios formales + recargas prepago** (`0/10/15%`), **cuenta bancaria legal**, **recuperación de tabla perdida**, destino transparente (**uniformes, infraestructura complementaria y Plan de Trabajo**) y **6 mejoras propuestas al sistema** (buscador de tabla, billetera recargas, QR autenticidad, comprobante único, PIN/cierre 18:00 y nube Cloudflare).
+
+## Actualización 2026-12-22 (v1.12.0 — Combos 5+1/10+3/20+7, Mascota Rotativa 5% y Avisos WA LOPDP)
+- Implementada escalera real de combos (`$5→5+1`, `$10→10+3`, `$20→20+7`) con tablas **`BONUS — SOLO QUINAS`** bloqueadas en el Premio Mayor (`$90`).
+- Creado catálogo rotativo de **20 mascotas (`data/mascots.js`)** asignadas con `índice % 20` (exactamente 5%, imposible repetir 200 caballos) + sorteo CSPRNG en Locutor (reintegro en tabla `BONUS` / crédito `$1`, `$0` salida de efectivo).
+- Agregado **Centro de Notificaciones Gratis WhatsApp (`wa.me` + Grupo WA)** cumpliendo **LOPDP Ecuador** (`maskPublicName`: solo primer nombre e inicial en avisos grupales; avisos privados 1 a 1 de premio, reintegro o agradecimiento).
+- Alineados `config/app.config.js` (`$1.00`, 6 rondas = `$200`), `presentacion-bingo-lasalle.html`, `flyers-bingo-lasalle.html` y `video-promo-bingo-lasalle.html`; cachés subidas a `v4`.

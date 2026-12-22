@@ -531,7 +531,7 @@
           drawLogoCircle(540, 500, 134, p, beat);
           ctx.save(); ctx.globalAlpha = easeOutCubic((t - 0.3) / 0.5);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 32px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 722);
+          ctx.fillText('U.E. PARTICULAR “LA SALLE” • 2026–2027', 540, 722);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '600 28px "Segoe UI", Arial, sans-serif';
           ctx.fillText('Tulcán • Comité de Padres de Familia', 540, 772);
           ctx.restore();
@@ -601,7 +601,7 @@
           ctx.fillStyle = '#FFFFFF'; ctx.font = '900 68px "Segoe UI", Arial, sans-serif';
           ctx.fillText('TABLA A $1.00 USD', 0, -4);
           ctx.fillStyle = '#DBEAFE'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Combo Trío 3×$3  •  Familiar 5×$5', 0, 62);
+          ctx.fillText('$5→5+1 • $10→10+3 • $20→20+7 BONUS', 0, 62);
           ctx.restore();
           drawSceneTransition(lt, 3.6);
         } else {
@@ -615,7 +615,7 @@
           drawLogoCircle(540, 500, 140, p, beat);
           ctx.save(); ctx.globalAlpha = easeOutCubic((t - 0.35) / 0.6);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 718);
+          ctx.fillText('U.E. PARTICULAR “LA SALLE” • 2026–2027', 540, 718);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '600 30px "Segoe UI", Arial, sans-serif';
           ctx.fillText('Tulcán, Carchi • Comité de Padres de Familia', 540, 770);
           ctx.restore();
@@ -693,9 +693,9 @@
           ctx.fillStyle = '#FCD34D'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
           ctx.fillText('Todas tus tablas en 1 solo link de WhatsApp', 540, 418);
           const combos = [
-            { tag: 'INDIVIDUAL', price: '$1', desc: '1 tabla digital o impresa', feat: false },
-            { tag: 'COMBO TRÍO', price: '$3', desc: '3 tablas juntas', feat: false },
-            { tag: 'COMBO FAMILIAR ★', price: '$5', desc: '5 tablas juntas (Recomendado)', feat: true },
+            { tag: 'COMBO FAMILIAR', price: '$5', desc: '5 oficiales + 1 BONUS (solo quinas)', feat: false },
+            { tag: 'COMBO GRANDE ★', price: '$10', desc: '10 oficiales + 3 BONUS (solo quinas)', feat: true },
+            { tag: 'COMBO GRUPO', price: '$20', desc: '20 oficiales + 7 BONUS (solo quinas)', feat: false },
           ];
           combos.forEach((c, i) => {
             const p = easeOutBack((lt - i * 0.3) / 0.6);
@@ -725,10 +725,10 @@
           ctx.fillStyle = '#FFFFFF'; ctx.font = '700 36px "Segoe UI", Arial, sans-serif';
           ctx.fillText('¡Juega desde cualquier cantón!', 540, 464);
           const lines = [
-            'Abierto a familias, abuelos y amigos',
-            'Tablas digitales o impresas (PDF A4)',
-            'Código único verificable en vivo',
-            'Premios pagados por transferencia',
+            'Mascota de Reintegro rotativa (5%)',
+            'Abierto a familias y todo Carchi',
+            'Código único + avisos WhatsApp LOPDP',
+            'Premios pagados desde cuenta legal',
           ];
           lines.forEach((txt, i) => {
             const p = easeOutBack((lt - i * 0.3) / 0.55);

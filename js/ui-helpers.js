@@ -346,6 +346,13 @@ export function renderBingoCard({
   const displayName = brand?.name || brandName;
   const showLogo = brand?.showLogoOnCards !== false && Boolean(brand?.logoUrl);
   const showOrg = brand?.showOrganizerOnCards !== false && Boolean(brand?.organizer);
+  const isBonus = card.cardType === 'bonus';
+  const mascotFooter = !isBonus && card.mascot
+    ? h('div', { style: 'margin-top:0.45rem;padding-top:0.35rem;border-top:1px dashed var(--color-border);font-size:0.74rem;font-weight:700;color:var(--color-text-muted);text-align:center;' }, `Reintegro: ${card.mascot.emoji} ${card.mascot.name}`)
+    : isBonus
+      ? h('div', { style: 'margin-top:0.45rem;padding:0.25rem 0.45rem;border-radius:4px;background:#FEF3C7;color:#92400E;font-size:0.7rem;font-weight:800;text-align:center;border:1px solid #F59E0B;' }, 'TABLA BONUS — SOLO QUINAS (NO PARTICIPA POR $90)')
+      : null;
+
   const header = h(
     'div',
     { className: 'bingo-card-head' },
@@ -368,7 +375,7 @@ export function renderBingoCard({
         showOrg ? h('span', { className: 'bingo-card-org' }, brand.organizer) : null
       )
     ),
-    h('span', { className: 'bingo-card-code' }, card.code)
+    h('span', { className: `bingo-card-code${isBonus ? ' badge-warning' : ''}` }, isBonus ? `BONUS ${card.code}` : card.code)
   );
 
   if (is90) {
@@ -401,7 +408,7 @@ export function renderBingoCard({
         }
       }
     }
-    return h('article', { className: 'bingo-card is-wide', 'aria-label': `Cartón ${card.code}` }, header, h('div', { className: 'bingo-grid-90' }, cells));
+    return h('article', { className: 'bingo-card is-wide', style: isBonus ? 'border:2px solid #F59E0B;background:#FFFBEB;' : null, 'aria-label': `Cartón ${card.code}` }, header, h('div', { className: 'bingo-grid-90' }, cells), mascotFooter);
   }
 
   const letters = ['B', 'I', 'N', 'G', 'O'];
@@ -432,5 +439,5 @@ export function renderBingoCard({
       );
     }
   }
-  return h('article', { className: 'bingo-card', 'aria-label': `Cartón ${card.code}` }, header, h('div', { className: 'bingo-grid-75' }, nodes));
+  return h('article', { className: 'bingo-card', style: isBonus ? 'border:2px solid #F59E0B;background:#FFFBEB;' : null, 'aria-label': `Cartón ${card.code}` }, header, h('div', { className: 'bingo-grid-75' }, nodes), mascotFooter);
 }

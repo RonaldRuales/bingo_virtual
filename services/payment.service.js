@@ -52,18 +52,52 @@ export function getNuveiStatus(paymentsConfig) {
   };
 }
 
+export function calculateComboBreakdown(paidQuantity, gameConfig) {
+  const maxQty = Number(gameConfig?.maxCardsPerSale) || 50;
+  const qty = Math.max(1, Math.min(maxQty, Math.floor(Number(paidQuantity) || 1)));
+  const unitPrice = Math.max(0, Number(gameConfig?.cardPrice) || 1);
+  const tiers = Array.isArray(gameConfig?.comboTiers)
+    ? [...gameConfig.comboTiers].sort((a, b) => Number(b.paidQty) - Number(a.paidQty))
+    : [];
+
+  let bonusQty = 0;
+  let tierLabel = '';
+  for (const tier of tiers) {
+    const pq = Math.floor(Number(tier.paidQty) || 0);
+    const bq = Math.floor(Number(tier.bonusQty) || 0);
+    if (pq >= 2 && bq > 0 && qty >= pq) {
+      bonusQty = bq;
+      tierLabel = tier.label || `Combo ${pq}+${bq} BONUS`;
+      // Si compra múltiplos exactos mayores (ej. 40 = 2 × 20), escalar proporcionalmente
+      if (qty > pq) {
+        const mult = Math.floor(qty / pq);
+        bonusQty = mult * bq;
+        if (mult > 1) tierLabel = `${mult}× ${tier.label}`;
+      }
+      break;
+    }
+  }
+  return {
+    officialQty: qty,
+    bonusQty,
+    totalCards: qty + bonusQty,
+    unitPrice,
+    totalPrice: Number((qty * unitPrice).toFixed(2)),
+    tierLabel,
+  };
+}
+
 export function calculateSaleTotal(quantity, gameConfig) {
-  const qty = Math.max(1, Math.min(Number(gameConfig.maxCardsPerSale) || 12, Math.floor(Number(quantity) || 1)));
-  const unitPrice = Math.max(0, Number(gameConfig.cardPrice) || 0);
+  const combo = calculateComboBreakdown(quantity, gameConfig);
   const promo = gameConfig.bundlePromo;
 
   if (promo?.enabled && Number(promo.quantity) >= 2 && Number(promo.totalPrice) >= 0) {
     const pq = Math.floor(Number(promo.quantity));
-    const bundles = Math.floor(qty / pq);
-    const remainder = qty % pq;
-    const total = bundles * Number(promo.totalPrice) + remainder * unitPrice;
-    const savings = Math.max(0, qty * unitPrice - total);
-    return { quantity: qty, unitPrice, total: Number(total.toFixed(2)), savings: Number(savings.toFixed(2)), bundles };
+    const bundles = Math.floor(combo.officialQty / pq);
+    const remainder = combo.officialQty % pq;
+    const total = bundles * Number(promo.totalPrice) + remainder * combo.unitPrice;
+    const savings = Math.max(0, combo.officialQty * combo.unitPrice - total);
+    return { ...combo, quantity: combo.officialQty, total: Number(total.toFixed(2)), savings: Number(savings.toFixed(2)), bundles };
   }
-  return { quantity: qty, unitPrice, total: Number((qty * unitPrice).toFixed(2)), savings: 0, bundles: 0 };
+  return { ...combo, quantity: combo.officialQty, total: combo.totalPrice, savings: 0, bundles: 0 };
 }

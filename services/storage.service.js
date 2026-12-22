@@ -10,8 +10,8 @@ import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
 import { DEFAULT_NOTIFICATIONS_CONFIG } from '../config/notifications.config.js';
 import { generateCode } from './rng.service.js';
 
-const STORAGE_KEY = 'bingo_virtual_pro_state_v3';
-const CHANNEL_NAME = 'bingo_virtual_pro_sync_v3';
+const STORAGE_KEY = 'bingo_virtual_pro_state_v4';
+const CHANNEL_NAME = 'bingo_virtual_pro_sync_v4';
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));

@@ -1,4 +1,5 @@
 import { formatBallLabel, getActiveRound } from '../config/app.config.js';
+import { REINTEGRO_MASCOTS } from '../data/mascots.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
 import {
   connectCloudRoom,
@@ -163,15 +164,17 @@ const actions = {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   },
 
-  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, amount, commissionPct = 0, commissionAmount, status, paymentMethod }) {
+  createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod }) {
     const existingCodes = new Set();
     const existingSigs = new Set();
     let totalActiveCards = 0;
+    let totalOfficialIssued = 0;
     for (const s of state.sales) {
-      if (s.status !== 'anulado') totalActiveCards += s.cards?.length || 0;
+      if (s.status !== 'anulado') totalActiveCards += (s.cards || []).filter((c) => c.cardType !== 'bonus').length;
       for (const c of s.cards || []) {
         existingCodes.add(c.code);
         if (c.signature) existingSigs.add(c.signature);
+        if (c.cardType !== 'bonus') totalOfficialIssued += 1;
       }
     }
     const maxTotal = Number(state.config.game.maxTotalCards) || 0;
@@ -188,10 +191,26 @@ const actions = {
         prefix: state.config.game.cardPrefix,
         existingCodes,
         existingSignatures: existingSigs,
+        cardType: 'oficial',
+        mascotRotationIndex: totalOfficialIssued + i,
       });
       existingCodes.add(card.code);
       existingSigs.add(card.signature);
       cards.push(card);
+    }
+    const safeBonus = Math.max(0, Math.min(30, Math.floor(Number(bonusQty) || 0)));
+    for (let b = 0; b < safeBonus; b++) {
+      const bonusCard = generateBingoCard({
+        variant: state.config.game.variant,
+        freeCenter: state.config.game.freeCenter,
+        prefix: `${state.config.game.cardPrefix}B`,
+        existingCodes,
+        existingSignatures: existingSigs,
+        cardType: 'bonus',
+      });
+      existingCodes.add(bonusCard.code);
+      existingSigs.add(bonusCard.signature);
+      cards.push(bonusCard);
     }
 
     const gross = Number(amount) || 0;
@@ -210,6 +229,8 @@ const actions = {
       sellerId: sellerId || '',
       sellerName: sellerName || 'Venta directa (Comité)',
       channel: channel === 'fisico' ? 'fisico' : 'virtual',
+      officialQty: quantity,
+      bonusQty: safeBonus,
       amount: gross,
       commissionPct: pct,
       commissionAmount: commAmt,
@@ -221,10 +242,11 @@ const actions = {
 
     state.sales.unshift(sale);
     const commLog = pct > 0 ? `, com ${pct}% ${state.config.brand.currencySymbol}${commAmt.toFixed(2)}` : '';
-    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${cards.length} tabla/s, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)}${commLog})`);
+    const bonusLog = safeBonus > 0 ? ` + ${safeBonus} BONUS` : '';
+    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${quantity} of.${bonusLog}, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)}${commLog})`);
     persistAndRender();
     syncSaleToCloud(state.config.cloud, sale).catch(() => {});
-    showToast(`Venta ${sale.id} creada con ${cards.length} cartón(es) único(s).`, 'success');
+    showToast(`Venta ${sale.id} creada: ${quantity} oficial(es)${bonusLog}.`, 'success');
 
     if (state.notifications.ntfy?.notifyOnSale) {
       dispatchOperationalNotification({
@@ -548,6 +570,18 @@ const actions = {
     const policy = state.config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true, pauseAutoDrawOnWinner: true };
     const roundIndex = Math.max(0, Number(state.config.game.activeRoundIndex) || 0);
     const activeRound = getActiveRound(state.config.game);
+    const bonusAllowed = Array.isArray(state.config.game.bonusAllowedPatterns)
+      ? state.config.game.bonusAllowedPatterns
+      : ['quina-linea', 'cuatro-esquinas', 'cruz', 'linea-90'];
+
+    // Validar que una tabla BONUS jamás gane el Premio Mayor / rondas no permitidas
+    for (const s of state.sales) {
+      const c = (s.cards || []).find((x) => x.code === cardCode);
+      if (c && c.cardType === 'bonus' && !bonusAllowed.includes(state.config.game.activePatternId)) {
+        showToast(`La tabla ${cardCode} es BONUS (SOLO QUINAS) y no participa en "${activeRound.label}".`, 'warning');
+        return;
+      }
+    }
     const roundWinners = state.session.winners.filter((w) => Number(w.roundIndex) === roundIndex);
 
     if (policy.mode === 'unico' && roundWinners.length >= 1) {
@@ -616,6 +650,20 @@ const actions = {
     appendAudit(state, 'GANADOR_QUITADO', `${removed.cardCode} (${removed.buyerName})`);
     persistAndRender();
     showToast(`Se quitó el registro de ${removed.cardCode}.`, 'info');
+  },
+
+  drawReintegroMascot() {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const mascot = REINTEGRO_MASCOTS[arr[0] % REINTEGRO_MASCOTS.length];
+    state.session.reintegroMascot = { ...mascot, drawnAt: new Date().toISOString() };
+    appendAudit(state, 'REINTEGRO_SORTEADO', `Mascota de reintegro: ${mascot.emoji} ${mascot.name} (sin salida de efectivo)`);
+    playBingoFanfare();
+    if (state.config.game.voiceEnabled) {
+      speakAnnouncement(`Mascota de reintegro de hoy: ${mascot.name}. Quien tenga esta figura recibe una tabla bonus para el próximo viernes.`);
+    }
+    persistAndRender();
+    showToast(`Mascota de reintegro: ${mascot.emoji} ${mascot.name}`, 'success');
   },
 
   applyTenantPreset(preset) {

@@ -3,6 +3,7 @@
  * - Bingo 75 bolas (matriz 5x5 columnas B-I-N-G-O, centro libre opcional)
  * - Bingo 90 bolas (matriz 3x9 con 5 números por fila y 15 números por cartón)
  */
+import { getMascotByRotation } from '../data/mascots.js';
 import { createSeededRng, generateCode, generateSeed32 } from './rng.service.js';
 
 function pickUniqueFromRange(rng, min, max, count) {
@@ -104,6 +105,8 @@ export function generateBingoCard({
   existingCodes = new Set(),
   existingSignatures = new Set(),
   seed = null,
+  cardType = 'oficial', // 'oficial' | 'bonus'
+  mascotRotationIndex = null,
 } = {}) {
   const is90 = String(variant) === '90';
   let attempt = 0;
@@ -118,6 +121,10 @@ export function generateBingoCard({
     while (existingCodes.has(code)) {
       code = generateCode(prefix, 6);
     }
+    const isBonus = cardType === 'bonus';
+    const mascot = !isBonus && mascotRotationIndex !== null
+      ? getMascotByRotation(mascotRotationIndex)
+      : null;
     return {
       code,
       variant: is90 ? '90' : '75',
@@ -125,6 +132,8 @@ export function generateBingoCard({
       seed: cardSeed,
       grid,
       signature: sig,
+      cardType: isBonus ? 'bonus' : 'oficial',
+      mascot,
       createdAt: new Date().toISOString(),
     };
   }
