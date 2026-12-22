@@ -171,3 +171,10 @@
   - **Tanda 2 (9 premios):** 5 Quinas rápidas (`$5` c/u = `$25`) + 4 Esquinas #2 (`$5`) + Marco Externo (`$10`) + Consuelo 2 Líneas (`$10`) + **Premio Mayor Tabla Completa (`$90` colegiatura o efectivo externos)**.
   - Tablas **`BONUS`** ajustadas a `bonusAllowedPatterns: ['quina-linea', 'linea-90']` (únicamente quinas de `$5`).
   - Actualizados `config/app.config.js`, `services/storage.service.js` (`v5`), `sw.js` (`v5`), presentación de 7 diapositivas, flyers HTML/PNG y video promocional.
+
+## [1.13.1] - 2026-12-22
+### Agregado
+- **Nueva presentación completa para el Comité de Padres de Familia** (`docs/presentacion-completa-comite-lasalle.html`, 10 diapositivas imprimibles en PDF 16:9):
+  - Explica los **8 módulos reales del sistema** en lenguaje sencillo (Inicio, Ventas, Vendedores, Imprimir PDF, Locutor, Jugador, Pantalla TV y Configuración + enlaces por rol).
+  - Detalla **18 premios (`$200`) en 2 tandas**, **Mascota de Reintegro rotativa (5%)**, **combos `5+1 / 10+3 / 20+7`**, **tabla completa de referidos, comisiones (`0/10/15%`), beneficios por curso (`10%` sobre meta) y bono `$5`**.
+  - Incluye **simulador financiero interactivo** (`100–1.500` tablas con `%` de comisión promedio y equilibrio real), plan de expansión (**Tulcán, Carchi, Tierra/Aire/Redes**), avisos gratis WhatsApp (**LOPDP**), estado honesto de seguridad actual vs. siguiente fase nube y checklist de aprobación 2026–2027.
