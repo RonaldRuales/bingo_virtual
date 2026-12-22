@@ -1,0 +1,15 @@
+# Secretos y entorno local (NUNCA subir a Git)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+
+# Dependencias / temporales
+node_modules/
+.wrangler/
+dist/
+*.log
+.DS_Store
+Thumbs.db

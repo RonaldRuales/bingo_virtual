@@ -1,0 +1,21 @@
+name = "bingo-virtual-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "BINGO_ROOMS", class_name = "BingoRoomDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BingoRoomDO"]
+
+# Reemplaza database_id después de ejecutar: wrangler d1 create bingo_virtual_db
+[[d1_databases]]
+binding = "DB"
+database_name = "bingo_virtual_db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+ALLOWED_ORIGINS = "https://bingo-virtual.pages.dev,http://localhost:8080"

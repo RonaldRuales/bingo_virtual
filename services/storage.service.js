@@ -1,0 +1,153 @@
+/**
+ * Servicio de almacenamiento local, sincronización multi-pestaña (BroadcastChannel)
+ * y exportación/importación segura de respaldos JSON/CSV.
+ *
+ * NOTA LOPDP / SEGURIDAD:
+ * No almacena contraseñas, tokens privados ni claves de pago.
+ */
+import { DEFAULT_APP_CONFIG } from '../config/app.config.js';
+import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
+import { DEFAULT_NOTIFICATIONS_CONFIG } from '../config/notifications.config.js';
+import { generateCode } from './rng.service.js';
+
+const STORAGE_KEY = 'bingo_virtual_pro_state_v1';
+const CHANNEL_NAME = 'bingo_virtual_pro_sync_v1';
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+export function createInitialState() {
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    config: clone(DEFAULT_APP_CONFIG),
+    payments: clone(DEFAULT_PAYMENTS_CONFIG),
+    notifications: clone(DEFAULT_NOTIFICATIONS_CONFIG),
+    session: {
+      roomCode: DEFAULT_APP_CONFIG.cloud.roomCode,
+      status: 'esperando', // 'esperando' | 'en_curso' | 'pausado' | 'finalizado'
+      drawnNumbers: [],
+      remainingPool: [],
+      lastBall: null,
+      startedAt: null,
+      endedAt: null,
+      winners: [], // { roundIndex, patternName, cardCode, buyerName, verifiedAt }
+    },
+    sales: [], // Ventas reales creadas por el organizador (cero datos inventados)
+    auditLog: [], // Bitácora operativa ISO 9001
+    playerCards: [], // Cartones cargados en la vista de jugador
+  };
+}
+
+function deepMerge(base, patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return base;
+  const out = { ...base };
+  for (const key of Object.keys(patch)) {
+    const pv = patch[key];
+    const bv = base[key];
+    if (pv && typeof pv === 'object' && !Array.isArray(pv) && bv && typeof bv === 'object' && !Array.isArray(bv)) {
+      out[key] = deepMerge(bv, pv);
+    } else if (pv !== undefined) {
+      out[key] = pv;
+    }
+  }
+  return out;
+}
+
+export function loadState() {
+  const initial = createInitialState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return initial;
+    const parsed = JSON.parse(raw);
+    return deepMerge(initial, parsed);
+  } catch {
+    return initial;
+  }
+}
+
+export function saveState(state) {
+  state.updatedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn('No se pudo guardar en localStorage:', err);
+  }
+  broadcastUpdate({ type: 'STATE_UPDATED', updatedAt: state.updatedAt, session: state.session, config: state.config });
+}
+
+let channel = null;
+
+function ensureChannel() {
+  if (typeof BroadcastChannel === 'undefined') return null;
+  if (!channel) {
+    channel = new BroadcastChannel(CHANNEL_NAME);
+  }
+  return channel;
+}
+
+export function broadcastUpdate(payload) {
+  const ch = ensureChannel();
+  if (!ch) return;
+  try {
+    ch.postMessage(payload);
+  } catch {
+    // Silencioso en contextos restringidos
+  }
+}
+
+export function subscribeUpdates(handler) {
+  const ch = ensureChannel();
+  if (!ch) return () => {};
+  const listener = (event) => handler(event.data);
+  ch.addEventListener('message', listener);
+  return () => ch.removeEventListener('message', listener);
+}
+
+export function appendAudit(state, action, detail) {
+  state.auditLog.unshift({
+    id: generateCode('AUD', 6),
+    at: new Date().toISOString(),
+    action: String(action),
+    detail: String(detail),
+  });
+  if (state.auditLog.length > 150) {
+    state.auditLog = state.auditLog.slice(0, 150);
+  }
+}
+
+export function exportBackupJson(state) {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `respaldo-bingo-${state.session.roomCode}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function exportSalesCsv(sales, currencySymbol = '$') {
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Telefono', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Codigos'];
+  const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const rows = sales.map((s) => [
+    s.id,
+    s.createdAt,
+    s.buyerName,
+    s.buyerPhone,
+    s.cards.length,
+    `${currencySymbol}${Number(s.amount).toFixed(2)}`,
+    s.status,
+    s.paymentMethod,
+    s.cards.map((c) => c.code).join(' '),
+  ].map(escapeCsv).join(','));
+
+  const csv = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ventas-bingo-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

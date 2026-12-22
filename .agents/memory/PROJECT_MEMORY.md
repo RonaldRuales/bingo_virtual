@@ -1,0 +1,26 @@
+# Memoria del Proyecto — Bingo Virtual Pro
+
+## Estado Verificado
+- **Fecha de creación:** 2026-12-21
+- **Ubicación:** `C:\Users\Ronald\Downloads\proyectos_ia\bingo-virtual`
+- **Entorno local detectado:** Windows PowerShell 5.1, `git 2.56.1.windows.1`. Node.js/npm y Python no están instalados en el PATH del sistema.
+- **Imágenes originales generadas en `assets/images/`:**
+  - `hero-bingo.jpg` (632.6 KB)
+  - `patrones-bingo.jpg` (414.9 KB)
+  - `sala-vivo.jpg` (648.1 KB)
+  - `emblema-bingo.jpg` (338.6 KB)
+- **Estándares aplicados:** ISO/IEC 25010 (arquitectura modular), ISO/IEC 40500 / WCAG 2.2 AA (HTML5 semántico, `skip-link`, `:focus-visible`, `dialog` nativo, `aria-live`, contraste >= 4.5:1), ISO/IEC 27001 / LOPDP (CSPRNG, cero `innerHTML` con datos externos, cero secretos en frontend, cero cobros simulados).
+
+## Integraciones Pendientes (Requerirán credenciales reales del usuario)
+1. **Despliegue en la nube (Frontend):** Repositorio oficial vinculado a `https://github.com/RonaldRuales/bingo_virtual` (rama `main`) con flujo de GitHub Pages (`.github/workflows/pages.yml`) listo para publicar solo archivos públicos en `https://ronaldruales.github.io/bingo_virtual/`.
+2. **Despliegue Backend Cloudflare / Supabase:** Listo el código en `backend/cloudflare-worker/` y `backend/supabase/schema.sql`; falta que el usuario cree su cuenta gratuita y configure secretos (`ADMIN_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `RESEND_API_KEY`, `NTFY_TOPIC`).
+3. **Pagos Ecuador:** `config/payments.config.js` en estado transparente "Pendiente de activar credenciales" para PayPhone y Nuvei hasta cargar enlaces comerciales o endpoint backend real.
+4. **Canal WhatsApp / correo oficial del organizador:** Editable en la pestaña **Configuración**.
+5. **Verificación visual en navegador real:** Pendiente abrir en Chrome/Edge local tras ejecutar `iniciar-bingo-local.ps1` (el entorno no cuenta con Node.js para ejecutar axe-core CLI ni Lighthouse CLI).
+
+## Registro de Tareas Completadas
+- [x] Investigación verificada de capas gratuitas 2026 (Cloudflare Workers/DO/D1, Supabase, Render, Firebase, Resend, Brevo, Telegram, ntfy.sh, Web Push).
+- [x] Generación de 4 imágenes editoriales originales sin texto basura ni degradados morados.
+- [x] Motor frontend completo en ES Modules sin build step (6 vistas: Inicio, Ventas, Locutor, Jugador, Pantalla TV, Configuración).
+- [x] Backend autoritativo listo para desplegar en Cloudflare Workers + Durable Objects (SQLite) + D1 y alternativa Supabase SQL.
+- [x] Servidor local nativo en PowerShell (`iniciar-bingo-local.ps1`).

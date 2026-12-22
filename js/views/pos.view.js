@@ -1,0 +1,313 @@
+import { buildShareableCardUrl, buildWhatsAppSaleUrl } from '../../services/notification.service.js';
+import { calculateSaleTotal, getNuveiStatus, getPayphoneStatus } from '../../services/payment.service.js';
+import { exportSalesCsv } from '../../services/storage.service.js';
+import { formatDateTime, formatMoney, h, openAppDialog, renderBingoCard, showToast } from '../ui-helpers.js';
+
+export function renderPosView({ state, actions }) {
+  const { config, payments, notifications, sales } = state;
+  const symbol = config.brand.currencySymbol;
+  const payphoneStatus = getPayphoneStatus(payments);
+  const nuveiStatus = getNuveiStatus(payments);
+
+  const nameInput = h('input', { id: 'pos-buyer-name', className: 'input', type: 'text', required: true, placeholder: 'Nombre y apellido del comprador' });
+  const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
+  const qtyInput = h('input', {
+    id: 'pos-qty',
+    className: 'input',
+    type: 'number',
+    min: '1',
+    max: String(config.game.maxCardsPerSale || 12),
+    value: '1',
+  });
+  const statusSelect = h(
+    'select',
+    { id: 'pos-status', className: 'select' },
+    h('option', { value: 'pagado' }, 'Pagado y activo'),
+    h('option', { value: 'reservado' }, 'Reservado (pendiente de pago)')
+  );
+  const methodSelect = h(
+    'select',
+    { id: 'pos-method', className: 'select' },
+    h('option', { value: 'Transferencia / Efectivo' }, 'Transferencia / Efectivo'),
+    h('option', { value: 'PayPhone' }, 'PayPhone'),
+    h('option', { value: 'Nuvei' }, 'Nuvei'),
+    h('option', { value: 'Otro' }, 'Otro canal')
+  );
+
+  const priceSummary = h('div', { className: 'notice is-success', role: 'status', 'aria-live': 'polite' });
+
+  const updateTotalPreview = () => {
+    const calc = calculateSaleTotal(qtyInput.value, config.game);
+    priceSummary.textContent =
+      calc.savings > 0
+        ? `Total a cobrar: ${formatMoney(calc.total, symbol)} por ${calc.quantity} cartón(es) — Ahorro por promoción: ${formatMoney(calc.savings, symbol)}.`
+        : `Total a cobrar: ${formatMoney(calc.total, symbol)} (${calc.quantity} × ${formatMoney(calc.unitPrice, symbol)}).`;
+  };
+  qtyInput.addEventListener('input', updateTotalPreview);
+  updateTotalPreview();
+
+  const handleSaleSubmit = (evt) => {
+    evt.preventDefault();
+    const buyerName = nameInput.value.trim();
+    if (!buyerName) {
+      showToast('Ingrese el nombre del comprador.', 'warning');
+      nameInput.focus();
+      return;
+    }
+    const calc = calculateSaleTotal(qtyInput.value, config.game);
+    actions.createSale({
+      buyerName,
+      buyerPhone: phoneInput.value.trim(),
+      quantity: calc.quantity,
+      amount: calc.total,
+      status: statusSelect.value,
+      paymentMethod: methodSelect.value,
+    });
+  };
+
+  const formCard = h(
+    'section',
+    { className: 'card no-print' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h1', { style: 'font-size:1.35rem;' }, 'Punto de Venta y Emisión de Cartones'),
+      h('span', { className: 'badge badge-blue' }, `Variante ${config.game.variant} bolas`)
+    ),
+    h(
+      'form',
+      { onSubmit: handleSaleSubmit, style: 'display:flex;flex-direction:column;gap:1rem;' },
+      h(
+        'div',
+        { className: 'form-grid' },
+        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-name' }, 'Nombre del jugador *'), nameInput),
+        h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el enlace directo del cartón.')),
+        h('div', { className: 'field' }, h('label', { for: 'pos-qty' }, 'Cantidad de cartones'), qtyInput, h('small', {}, config.game.bundlePromo?.enabled ? config.game.bundlePromo.label : `Precio unitario ${formatMoney(config.game.cardPrice, symbol)}`)),
+        h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
+        h('div', { className: 'field' }, h('label', { for: 'pos-method' }, 'Medio de pago registrado'), methodSelect)
+      ),
+      priceSummary,
+      h(
+        'div',
+        { style: 'display:flex;gap:0.75rem;flex-wrap:wrap;' },
+        h('button', { type: 'submit', className: 'btn btn-blue-2d btn-lg' }, 'Generar y registrar venta'),
+        h('button', { type: 'button', className: 'btn', onClick: () => exportSalesCsv(sales, symbol), disabled: sales.length === 0 }, 'Exportar ventas (CSV)'),
+        h('button', { type: 'button', className: 'btn', onClick: () => window.print(), disabled: sales.length === 0 }, 'Imprimir vista')
+      )
+    )
+  );
+
+  // Pasarelas Ecuador (Botones Azules 2D reales, sin cobros simulados)
+  const handleGatewayClick = (name, st) => {
+    if (st.ready && st.url) {
+      window.open(st.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    openAppDialog({
+      title: `${name} — Estado de configuración`,
+      bodyNodes: [
+        h('div', { className: 'notice is-warning' }, st.ready ? 'Modo SDK configurado. Requiere backend seguro para generar orden.' : st.reason),
+        h(
+          'p',
+          { style: 'color:var(--color-text-muted);' },
+          'Por seguridad (ISO/IEC 27001 / Regla de Pasarelas), este sistema jamás simula un cobro aprobado ni expone llaves privadas (App Key) en el navegador.'
+        ),
+        config.brand.supportPhone || config.brand.supportEmail
+          ? h(
+              'p',
+              {},
+              `Canal directo de soporte: ${[config.brand.supportPhone, config.brand.supportEmail].filter(Boolean).join(' • ')}`
+            )
+          : h('p', { style: 'font-size:0.9rem;' }, 'Configure su teléfono/correo de soporte o enlace comercial en la pestaña Configuración.'),
+      ],
+    });
+  };
+
+  const gatewaysCard = h(
+    'section',
+    { className: 'card no-print' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, 'Cobros en línea Ecuador (PayPhone y Nuvei)'),
+      h('span', { className: 'badge badge-neutral' }, 'Cero cobros simulados')
+    ),
+    h(
+      'div',
+      { className: 'gateway-grid' },
+      h(
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:0.5rem;' },
+        h(
+          'button',
+          { type: 'button', className: 'btn btn-blue-2d', onClick: () => handleGatewayClick('PayPhone', payphoneStatus) },
+          payments.payphone.buttonLabel || 'Pagar con PayPhone'
+        ),
+        h(
+          'span',
+          { className: `badge ${payphoneStatus.ready ? 'badge-success' : 'badge-warning'}`, style: 'align-self:flex-start;' },
+          payphoneStatus.ready ? 'Activo y configurado' : 'Pendiente de activar credenciales'
+        )
+      ),
+      h(
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:0.5rem;' },
+        h(
+          'button',
+          { type: 'button', className: 'btn btn-blue-2d', onClick: () => handleGatewayClick('Nuvei', nuveiStatus) },
+          payments.nuvei.buttonLabel || 'Pagar con Nuvei'
+        ),
+        h(
+          'span',
+          { className: `badge ${nuveiStatus.ready ? 'badge-success' : 'badge-warning'}`, style: 'align-self:flex-start;' },
+          nuveiStatus.ready ? 'Activo y configurado' : 'Pendiente de activar credenciales'
+        )
+      )
+    ),
+    h('p', { style: 'font-size:0.84rem;color:var(--color-text-muted);margin-top:0.75rem;' }, payments.taxNote)
+  );
+
+  // Tabla de ventas registradas
+  const openSaleCardsModal = (sale) => {
+    const gallery = h(
+      'div',
+      { className: 'cards-gallery' },
+      sale.cards.map((card) =>
+        h(
+          'div',
+          { style: 'display:flex;flex-direction:column;gap:0.5rem;align-items:center;' },
+          renderBingoCard({ card, brandName: config.brand.name, interactive: false }),
+          h(
+            'div',
+            { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;justify-content:center;' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-sm',
+                onClick: async () => {
+                  const url = buildShareableCardUrl(card);
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    showToast(`Enlace del cartón ${card.code} copiado.`, 'success');
+                  } catch {
+                    showToast(url, 'info');
+                  }
+                },
+              },
+              'Copiar enlace'
+            ),
+            h(
+              'a',
+              {
+                className: 'btn btn-success btn-sm',
+                href: buildWhatsAppSaleUrl({ sale, card, config, notificationsConfig: notifications }),
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+              'WhatsApp'
+            )
+          )
+        )
+      )
+    );
+    openAppDialog({
+      title: `Cartones de ${sale.buyerName} (${sale.id})`,
+      bodyNodes: [gallery],
+      footerButtons: [
+        h('button', { type: 'button', className: 'btn btn-blue-2d', onClick: () => window.print() }, 'Imprimir'),
+        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cerrar'),
+      ],
+    });
+  };
+
+  const salesContent =
+    sales.length === 0
+      ? h(
+          'div',
+          { className: 'empty-state' },
+          h('h3', {}, 'Aún no hay ventas registradas'),
+          h('p', {}, 'Usa el formulario superior para emitir tus primeros cartones únicos verificables.')
+        )
+      : h(
+          'div',
+          { className: 'table-wrap' },
+          h(
+            'table',
+            { className: 'data-table' },
+            h(
+              'thead',
+              {},
+              h(
+                'tr',
+                {},
+                h('th', {}, 'Venta / Fecha'),
+                h('th', {}, 'Jugador'),
+                h('th', {}, 'Cartones'),
+                h('th', {}, 'Monto'),
+                h('th', {}, 'Estado'),
+                h('th', { className: 'no-print' }, 'Acciones')
+              )
+            ),
+            h(
+              'tbody',
+              {},
+              sales.map((sale) => {
+                const badgeClass =
+                  sale.status === 'pagado' ? 'badge-success' : sale.status === 'anulado' ? 'badge-danger' : 'badge-warning';
+                const firstCard = sale.cards?.[0];
+                return h(
+                  'tr',
+                  {},
+                  h('td', {}, h('strong', {}, sale.id), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatDateTime(sale.createdAt))),
+                  h('td', {}, h('strong', {}, sale.buyerName), sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
+                  h('td', {}, `${sale.cards.length} `, h('code', {}, sale.cards.map((c) => c.code).slice(0, 2).join(', ') + (sale.cards.length > 2 ? '…' : ''))),
+                  h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.paymentMethod)),
+                  h('td', {}, h('span', { className: `badge ${badgeClass}` }, sale.status.toUpperCase())),
+                  h(
+                    'td',
+                    { className: 'no-print' },
+                    h(
+                      'div',
+                      { style: 'display:flex;gap:0.35rem;flex-wrap:wrap;' },
+                      h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openSaleCardsModal(sale) }, 'Ver cartones'),
+                      firstCard && sale.status !== 'anulado'
+                        ? h(
+                            'a',
+                            {
+                              className: 'btn btn-success btn-sm',
+                              href: buildWhatsAppSaleUrl({ sale, card: firstCard, config, notificationsConfig: notifications }),
+                              target: '_blank',
+                              rel: 'noopener noreferrer',
+                            },
+                            'WhatsApp'
+                          )
+                        : null,
+                      sale.status === 'reservado'
+                        ? h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'pagado') }, 'Marcar pagado')
+                        : null,
+                      sale.status !== 'anulado'
+                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'anulado') }, 'Anular')
+                        : null
+                    )
+                  )
+                );
+              })
+            )
+          )
+        );
+
+  const salesListCard = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, `Registro de cartones vendidos (${sales.length})`),
+      h('span', { className: 'badge badge-neutral' }, `Total cartones: ${sales.filter((s) => s.status !== 'anulado').reduce((a, s) => a + s.cards.length, 0)}`)
+    ),
+    salesContent
+  );
+
+  return h('div', { className: 'view-stack' }, formCard, gatewaysCard, salesListCard);
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Bingo Virtual Pro",
+  "short_name": "Bingo Pro",
+  "description": "Plataforma configurable de bingo virtual (75 y 90 bolas), venta de cartones, pantalla TV y notificaciones.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#B91C1C",
+  "icons": [
+    {
+      "src": "./assets/images/emblema-bingo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

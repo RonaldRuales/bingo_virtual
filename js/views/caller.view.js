@@ -1,0 +1,343 @@
+import { formatBallLabel } from '../../config/app.config.js';
+import { getPatternById, getPatternsByVariant } from '../../data/patterns.js';
+import { buildWhatsAppWinnerUrl } from '../../services/notification.service.js';
+import { evaluateCardPattern, scanCardsStatus } from '../../services/pattern-checker.service.js';
+import {
+  formatDateTime,
+  h,
+  openAppDialog,
+  renderBingoCard,
+  renderCallerBoard,
+  renderHeroBall,
+  renderPatternMini,
+  showToast,
+} from '../ui-helpers.js';
+
+export function renderCallerView({ state, actions, runtime }) {
+  const { config, session, sales, notifications } = state;
+  const maxBalls = config.game.variant === '90' ? 90 : 75;
+  const patterns = getPatternsByVariant(config.game.variant);
+  const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
+  const scan = scanCardsStatus(sales, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix);
+
+  const recentBalls = [...session.drawnNumbers].slice(-8).reverse();
+
+  const headerPanel = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'caller-top' },
+      renderHeroBall(session.lastBall, config.game.variant, false),
+      h(
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:0.85rem;width:100%;' },
+        h(
+          'div',
+          { style: 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;' },
+          h('h1', { style: 'font-size:1.35rem;' }, 'Panel de Locutor en Vivo'),
+          h(
+            'div',
+            { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
+            h('span', { className: 'badge badge-blue' }, `${session.drawnNumbers.length} / ${maxBalls} cantadas`),
+            h('span', { className: `badge ${runtime.autoDrawActive ? 'badge-success' : 'badge-neutral'}` }, runtime.autoDrawActive ? `Auto cada ${config.game.autoDrawIntervalSec}s` : 'Manual')
+          )
+        ),
+        h(
+          'div',
+          { className: 'caller-controls' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-primary btn-lg',
+              disabled: session.drawnNumbers.length >= maxBalls,
+              onClick: () => actions.drawNextBall(),
+            },
+            session.drawnNumbers.length >= maxBalls ? 'Sorteo completo' : 'Cantar siguiente bolilla'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-blue-2d btn-lg',
+              disabled: session.drawnNumbers.length >= maxBalls,
+              onClick: () => actions.toggleAutoDraw(),
+            },
+            runtime.autoDrawActive ? 'Pausar automático' : 'Iniciar automático'
+          ),
+          h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('tv') }, 'Abrir pantalla TV'),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn',
+              onClick: () => {
+                openAppDialog({
+                  title: '¿Reiniciar bolillero de la sala?',
+                  bodyNodes: [
+                    h('p', {}, 'Se borrarán las bolillas cantadas en esta ronda. Los cartones vendidos y el historial de ventas se conservan intactos.'),
+                  ],
+                  footerButtons: [
+                    h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'btn btn-danger',
+                        onClick: () => {
+                          document.getElementById('app-dialog').close();
+                          actions.resetBoard();
+                        },
+                      },
+                      'Confirmar reinicio'
+                    ),
+                  ],
+                });
+              },
+            },
+            'Reiniciar bolillero'
+          )
+        ),
+        h(
+          'div',
+          { style: 'display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;' },
+          h('strong', { style: 'font-size:0.86rem;color:var(--color-text-muted);' }, 'Últimas:'),
+          h(
+            'div',
+            { className: 'recent-balls', 'aria-live': 'polite' },
+            recentBalls.length === 0
+              ? h('span', { style: 'font-size:0.88rem;color:var(--color-text-muted);' }, 'Aún no salen bolillas.')
+              : recentBalls.map((n, idx) =>
+                  h('span', { className: `ball-chip ${idx === 0 ? 'is-last' : ''}` }, formatBallLabel(n, config.game.variant))
+                )
+          )
+        )
+      )
+    )
+  );
+
+  // Selector rápido de patrón / variable ganadora
+  const patternBar = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, `Modalidad activa: ${activePattern.name}`),
+      h('span', { className: 'badge badge-neutral' }, activePattern.description)
+    ),
+    h(
+      'div',
+      { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;' },
+      patterns.map((p) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `btn btn-sm ${p.id === activePattern.id ? 'btn-primary' : ''}`,
+            onClick: () => actions.setActivePattern(p.id),
+          },
+          p.shortName
+        )
+      )
+    )
+  );
+
+  // Tablero general
+  const boardPanel = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, `Tablero oficial (1–${maxBalls})`),
+      h(
+        'div',
+        { style: 'display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;' },
+        h(
+          'label',
+          { className: 'checkbox-row' },
+          h('input', {
+            type: 'checkbox',
+            checked: config.game.voiceEnabled,
+            onChange: (e) => actions.updateConfigPatch({ game: { voiceEnabled: e.target.checked } }),
+          }),
+          'Voz en español'
+        ),
+        h(
+          'label',
+          { className: 'checkbox-row' },
+          h('input', {
+            type: 'checkbox',
+            checked: config.game.soundEffectsEnabled,
+            onChange: (e) => actions.updateConfigPatch({ game: { soundEffectsEnabled: e.target.checked } }),
+          }),
+          'Sonido'
+        )
+      )
+    ),
+    renderCallerBoard(session.drawnNumbers, session.lastBall, config.game.variant)
+  );
+
+  // Verificador manual por código de cartón
+  const codeInput = h('input', { id: 'verify-card-code', className: 'input', type: 'text', placeholder: 'Ej: BNG-A8K3P2', style: 'max-width:260px;' });
+  const verifyResult = h('div', { role: 'status', 'aria-live': 'polite' });
+
+  const handleVerify = (evt) => {
+    evt.preventDefault();
+    const target = codeInput.value.trim().toUpperCase();
+    if (!target) return;
+    let foundSale = null;
+    let foundCard = null;
+    for (const s of sales) {
+      const c = (s.cards || []).find((x) => x.code.toUpperCase() === target);
+      if (c) {
+        foundSale = s;
+        foundCard = c;
+        break;
+      }
+    }
+    if (!foundCard) {
+      verifyResult.textContent = `No se encontró el cartón ${target} en el registro de ventas.`;
+      verifyResult.className = 'notice is-danger';
+      return;
+    }
+    const res = evaluateCardPattern(foundCard, session.drawnNumbers, activePattern.id, config.game.customPatternMatrix);
+    verifyResult.className = `notice ${res.isWinner ? 'is-success' : 'is-warning'}`;
+    verifyResult.textContent = res.isWinner
+      ? `¡VERIFICADO! ${foundCard.code} (${foundSale.buyerName}) completó ${res.patternName} — ${res.detail}.`
+      : `Cartón ${foundCard.code} (${foundSale.buyerName}): aún no gana (${res.matched}/${res.required}, faltan ${res.missing}).`;
+
+    openAppDialog({
+      title: res.isWinner ? `¡BINGO verificado! — ${foundCard.code}` : `Revisión de cartón — ${foundCard.code}`,
+      bodyNodes: [
+        h('div', { className: `notice ${res.isWinner ? 'is-success' : 'is-warning'}` }, verifyResult.textContent),
+        h('div', { style: 'display:flex;justify-content:center;' },
+          renderBingoCard({
+            card: foundCard,
+            brandName: config.brand.name,
+            markedSet: new Set(session.drawnNumbers.map(Number)),
+            winningCells: res.winningCells,
+          })
+        ),
+      ],
+      footerButtons: [
+        res.isWinner
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-success',
+                onClick: () => {
+                  actions.registerWinner({
+                    buyerName: foundSale.buyerName,
+                    buyerPhone: foundSale.buyerPhone,
+                    cardCode: foundCard.code,
+                    patternName: res.patternName,
+                  });
+                  document.getElementById('app-dialog').close();
+                },
+              },
+              'Registrar ganador y notificar'
+            )
+          : null,
+        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cerrar'),
+      ].filter(Boolean),
+    });
+  };
+
+  const radarPanel = h(
+    'section',
+    { className: 'two-col-layout' },
+    h(
+      'div',
+      { className: 'card' },
+      h(
+        'div',
+        { className: 'card-header' },
+        h('h2', {}, 'Radar automático de ganadores'),
+        renderPatternMini(activePattern, config.game.customPatternMatrix)
+      ),
+      scan.winners.length > 0
+        ? h(
+            'div',
+            { style: 'display:flex;flex-direction:column;gap:0.5rem;margin-bottom:0.75rem;' },
+            h('span', { className: 'badge badge-success' }, `${scan.winners.length} cartón(es) completaron ${activePattern.shortName}`),
+            scan.winners.map((w) =>
+              h(
+                'div',
+                { className: 'notice is-success', style: 'display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;' },
+                h('span', {}, `${w.cardCode} — ${w.buyerName} (${w.detail})`),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn btn-success btn-sm',
+                    onClick: () =>
+                      actions.registerWinner({
+                        buyerName: w.buyerName,
+                        buyerPhone: sales.find((s) => s.id === w.saleId)?.buyerPhone || '',
+                        cardCode: w.cardCode,
+                        patternName: w.patternName,
+                      }),
+                  },
+                  'Declarar ganador'
+                )
+              )
+            )
+          )
+        : h('p', { style: 'color:var(--color-text-muted);margin-bottom:0.75rem;' }, 'Ningún cartón vendido ha completado el patrón todavía.'),
+      scan.nearWinners.length > 0
+        ? h(
+            'div',
+            { style: 'display:flex;flex-direction:column;gap:0.35rem;' },
+            h('strong', { style: 'font-size:0.88rem;' }, `¡A 1 bolilla de ganar! (${scan.nearWinners.length})`),
+            scan.nearWinners.slice(0, 6).map((n) =>
+              h('span', { className: 'badge badge-warning', style: 'align-self:flex-start;' }, `${n.cardCode} — ${n.buyerName}`)
+            )
+          )
+        : null
+    ),
+    h(
+      'div',
+      { className: 'card' },
+      h('div', { className: 'card-header' }, h('h2', {}, 'Verificador manual de cartón')),
+      h(
+        'form',
+        { onSubmit: handleVerify, style: 'display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;' },
+        h('label', { for: 'verify-card-code', className: 'sr-only' }, 'Código del cartón'),
+        codeInput,
+        h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Verificar')
+      ),
+      verifyResult,
+      session.winners.length > 0
+        ? h(
+            'div',
+            { style: 'margin-top:1rem;display:flex;flex-direction:column;gap:0.4rem;' },
+            h('h3', {}, 'Ganadores registrados en esta sesión'),
+            session.winners.map((win) =>
+              h(
+                'div',
+                { style: 'display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.4rem 0;border-bottom:1px solid var(--color-border);' },
+                h('span', { style: 'font-size:0.9rem;' }, `${win.cardCode} — ${win.buyerName} (${win.patternName}) • ${formatDateTime(win.verifiedAt)}`),
+                h(
+                  'a',
+                  {
+                    className: 'btn btn-success btn-sm',
+                    href: buildWhatsAppWinnerUrl({ winner: win, config, notificationsConfig: notifications, phone: win.buyerPhone || '' }),
+                    target: '_blank',
+                    rel: 'noopener noreferrer',
+                    onClick: () => showToast('Abriendo mensaje de felicitación en WhatsApp.', 'info'),
+                  },
+                  'Felicitar WA'
+                )
+              )
+            )
+          )
+        : null
+    )
+  );
+
+  return h('div', { className: 'view-stack' }, headerPanel, patternBar, boardPanel, radarPanel);
+}

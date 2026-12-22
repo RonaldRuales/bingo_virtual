@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es" data-theme="carmesi-institucional">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Bingo Virtual Pro: plataforma gratuita, configurable y segura para organizar bingos virtuales (75 y 90 bolas, quina, tabla completa), vender cartones y enviar notificaciones."
+    />
+    <meta name="theme-color" content="#B91C1C" />
+    <title>Bingo Virtual Pro — Juego Configurable, Ventas y Notificaciones</title>
+    <link rel="icon" type="image/jpeg" href="./assets/images/emblema-bingo.jpg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+    <header class="app-header">
+      <div class="container header-inner">
+        <a class="brand-group" href="#inicio" aria-label="Ir al inicio de Bingo Virtual Pro">
+          <img
+            class="brand-logo"
+            src="./assets/images/emblema-bingo.jpg"
+            alt="Emblema de Bingo Virtual Pro"
+            width="44"
+            height="44"
+          />
+          <div>
+            <div id="header-brand-title" class="brand-title">Bingo Virtual Pro</div>
+            <div id="header-brand-sub" class="brand-sub">Sala SALA-01 • 75 bolas</div>
+          </div>
+        </a>
+        <nav id="main-nav" class="main-nav" aria-label="Navegación principal"></nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="container app-main" tabindex="-1"></main>
+
+    <footer class="app-footer">
+      <div class="container footer-inner">
+        <span>Bingo Virtual Pro — Arquitectura PWA + Cloudflare Free Tier / Supabase.</span>
+        <span>Sorteos verificables con <code>crypto.getRandomValues</code> • Cero datos ficticios</span>
+      </div>
+    </footer>
+
+    <dialog id="app-dialog" class="app-dialog" aria-labelledby="app-dialog-title">
+      <div class="dialog-head">
+        <h2 id="app-dialog-title" style="font-size: 1.15rem;">Detalle</h2>
+        <button id="app-dialog-close" type="button" class="btn btn-sm" aria-label="Cerrar ventana">Cerrar</button>
+      </div>
+      <div id="app-dialog-body" class="dialog-body"></div>
+      <div id="app-dialog-foot" class="dialog-foot"></div>
+    </dialog>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
