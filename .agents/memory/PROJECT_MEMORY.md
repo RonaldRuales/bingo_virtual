@@ -105,3 +105,6 @@
 ## Actualización 2026-12-22 (v1.13.0 — Propuesta 2: 18 Premios = $200 en 2 Tandas)
 - Aplicada la secuencia oficial de **18 premios = `$200.00 USD`**: 10 Quinas `$5` (`$50`) + 2×4 Esquinas `$5` (`$10`) + Cruz/X/L/Marco/2 Líneas `$10` c/u (`$50`) + **Premio Mayor Tabla Completa `$90`**.
 - `bonusAllowedPatterns` restringido exclusivamente a `['quina-linea', 'linea-90']`. Cachés subidas a `v5` y sincronizados presentación, flyers HTML/PNG y video promo.
+
+## Actualización 2026-12-22 (v1.13.1 — Presentación Completa al Comité de Padres)
+- Creada [presentacion-completa-comite-lasalle.html](../../docs/presentacion-completa-comite-lasalle.html) (10 diapositivas, separada del resumen ejecutivo de 7 diapositivas) detallando los 8 módulos reales del sistema, 18 premios, combos `5+1/10+3/20+7`, Mascota rotativa (5%), **tabla completa de referidos/comisiones/beneficios por curso**, simulador de ganancias con `%` de comisión, expansión Tulcán/Carchi, avisos gratis WA (LOPDP) y seguridad actual vs. hoja de ruta nube.

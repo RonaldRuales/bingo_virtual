@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presentación Completa al Comité de Padres — Bingo Virtual La Salle 2026–2027</title>
+  <style>
+    :root {
+      --navy: #1B2A59;
+      --navy-deep: #0F1A38;
+      --blue: #0057B8;
+      --blue-hover: #004494;
+      --gold: #B45309;
+      --gold-bright: #F59E0B;
+      --gold-soft: #FEF3C7;
+      --bg: #F1F4F9;
+      --surface: #FFFFFF;
+      --ink: #111827;
+      --muted: #4B5563;
+      --border: #D1D5DB;
+      --border-soft: #E5E7EB;
+      --success: #047857;
+      --success-bg: #ECFDF5;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --radius: 10px;
+      --shadow: 0 12px 30px rgba(17, 24, 39, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute; left: -9999px; top: 0;
+      background: var(--blue); color: #fff; padding: 0.65rem 1rem; z-index: 1000; font-weight: 700;
+    }
+    .skip-link:focus { left: 0; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 0.65rem 1.25rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+    .topbar-brand img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+    .topbar-title { font-size: 0.92rem; font-weight: 800; color: var(--navy); }
+    .topbar-sub { font-size: 0.74rem; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.83rem;
+      font-weight: 700;
+      padding: 0.44rem 0.88rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #F3F4F6; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+
+    .progress-track { height: 4px; background: var(--border-soft); width: 100%; }
+    .progress-fill { height: 100%; background: var(--gold-bright); width: 10%; transition: width 0.25s ease; }
+
+    .stage { max-width: 1120px; margin: 1.35rem auto 1rem; padding: 0 1rem; }
+    .slide {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-height: 590px;
+      padding: 2.15rem 2.4rem;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; }
+    .slide::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--navy); }
+    .slide.cover { background: var(--navy); color: #FFFFFF; border-color: var(--navy-deep); }
+    .slide.cover::before { background: var(--gold-bright); height: 8px; }
+
+    .eyebrow {
+      font-size: 0.74rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--gold); margin-bottom: 0.35rem;
+    }
+    .slide.cover .eyebrow { color: #FCD34D; }
+
+    h1 { font-size: clamp(1.85rem, 3.3vw, 2.65rem); line-height: 1.13; margin: 0 0 0.8rem; font-weight: 900; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(1.38rem, 2.3vw, 1.85rem); line-height: 1.18; margin: 0 0 0.35rem; color: var(--navy); font-weight: 800; }
+    h3 { font-size: 0.96rem; margin: 0 0 0.3rem; color: var(--navy); font-weight: 800; }
+    .lead { font-size: 0.95rem; color: var(--muted); margin: 0 0 1rem; max-width: 76ch; }
+    .slide.cover .lead { color: #E5E7EB; }
+
+    .slide-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.95rem; }
+    .slide-footer {
+      margin-top: 1.1rem; padding-top: 0.7rem; border-top: 1px solid var(--border-soft);
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+      font-size: 0.76rem; color: var(--muted); flex-wrap: wrap;
+    }
+    .slide.cover .slide-footer { border-top-color: rgba(255,255,255,0.2); color: #CBD5E1; }
+
+    .cover-grid { display: grid; grid-template-columns: 1.45fr 0.55fr; gap: 1.75rem; align-items: center; }
+    .crest-box {
+      background: #FFFFFF; border-radius: 14px; padding: 1.35rem; text-align: center;
+      border: 3px solid var(--gold-bright); color: var(--navy);
+    }
+    .crest-box img { width: 132px; height: 132px; object-fit: contain; display: block; margin: 0 auto 0.65rem; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-top: 1rem; }
+    .kpi-cover {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 8px; padding: 0.75rem 0.85rem;
+    }
+    .kpi-cover .val { font-size: 1.45rem; font-weight: 900; color: #FCD34D; line-height: 1.1; }
+    .kpi-cover .lbl { font-size: 0.74rem; color: #E2E8F0; margin-top: 0.2rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.95rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+
+    .card { background: #F9FAFB; border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.9rem 1rem; }
+    .card.navy { border-top: 4px solid var(--navy); background: var(--surface); }
+    .card.blue { border-top: 4px solid var(--blue); background: var(--surface); }
+    .card.gold { border-top: 4px solid var(--gold); background: #FFFBEB; border-color: #FDE68A; }
+    .card.green { border-top: 4px solid var(--success); background: var(--success-bg); border-color: #A7F3D0; }
+    .card p { font-size: 0.83rem; color: var(--muted); margin: 0; }
+
+    .badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 800; padding: 0.16rem 0.48rem;
+      border-radius: 999px; background: #EFF6FF; color: var(--blue); border: 1px solid #BFDBFE;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); border-color: #FCD34D; }
+    .badge.green { background: var(--success-bg); color: var(--success); border-color: #6EE7B7; }
+
+    .clean-list { margin: 0.28rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.34rem; font-size: 0.85rem; }
+    .clean-list li strong { color: var(--navy); }
+
+    .callout {
+      border-left: 4px solid var(--gold); background: var(--gold-soft); color: #78350F;
+      padding: 0.72rem 0.9rem; border-radius: 0 6px 6px 0; font-size: 0.84rem;
+    }
+    .callout.info { border-left-color: var(--blue); background: #EFF6FF; color: #1E3A8A; }
+    .callout.ok { border-left-color: var(--success); background: var(--success-bg); color: #064E3B; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: var(--surface); border: 1px solid var(--border); }
+    th, td { padding: 0.48rem 0.62rem; text-align: left; border-bottom: 1px solid var(--border-soft); }
+    th { background: var(--navy); color: #FFFFFF; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr.total-row td { background: #EFF6FF; font-weight: 800; color: var(--navy); border-top: 2px solid var(--navy); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Simulador */
+    .sim-controls {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem;
+      background: #F3F5F9; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1.1rem; align-items: center;
+    }
+    .sim-slider { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .sim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+    .sim-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem; }
+    .sim-kpi .lbl { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .sim-kpi .val { font-size: 1.48rem; font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; margin-top: 0.15rem; }
+    .sim-kpi .sub { font-size: 0.72rem; color: var(--muted); }
+    .sim-kpi.pos .val { color: var(--success); }
+    .sim-kpi.neg .val { color: var(--danger); }
+
+    .mod-num {
+      display: inline-flex; width: 24px; height: 24px; border-radius: 6px;
+      background: var(--navy); color: #fff; font-weight: 800; font-size: 0.76rem;
+      align-items: center; justify-content: center; margin-bottom: 0.35rem;
+    }
+
+    .nav-bar {
+      max-width: 1120px; margin: 0 auto 2.25rem; padding: 0 1rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+    .dots { display: flex; gap: 0.38rem; flex-wrap: wrap; justify-content: center; }
+    .dot {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    }
+    .dot.active { background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
+
+    @media (max-width: 860px) {
+      .slide { padding: 1.35rem 1.15rem; min-height: auto; }
+      .cover-grid, .grid-2, .grid-3, .grid-4, .kpi-strip, .sim-controls, .sim-kpis { grid-template-columns: 1fr; }
+      .crest-box img { width: 96px; height: 96px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    @page { size: landscape; margin: 9mm; }
+    @media print {
+      body { background: #FFFFFF; }
+      .topbar, .progress-track, .nav-bar, .no-print { display: none !important; }
+      .stage { max-width: none; margin: 0; padding: 0; }
+      .slide {
+        display: flex !important; page-break-after: always; break-after: page;
+        box-shadow: none; border: 1px solid #CBD5E1; min-height: 186mm; padding: 15mm 17mm;
+      }
+      .slide:last-of-type { page-break-after: auto; break-after: auto; }
+      .slide.cover, th, .mod-num, .slide::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#presentacion">Saltar a la presentación</a>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="../assets/images/logo-lasalle-tulcan.png" width="34" height="34" alt="Escudo U.E. Particular Hermano Miguel La Salle Tulcán" />
+      <div>
+        <div class="topbar-title">Presentación Completa al Comité de Padres — Bingo Virtual 2026–2027</div>
+        <div class="topbar-sub">Sistema completo · Premios · Combos · Referidos · Comisiones · Expansión · Seguridad</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="slideCounter" class="topbar-sub" aria-live="polite" style="font-weight:800;">Diapositiva 1 / 10</span>
+      <button type="button" class="btn" id="btnFullscreen">Pantalla completa</button>
+      <button type="button" class="btn btn-primary" id="btnPrint">Imprimir / PDF</button>
+    </div>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main id="presentacion" class="stage" tabindex="-1">
+
+    <!-- 1. PORTADA -->
+    <section class="slide cover active" aria-label="Diapositiva 1: Portada">
+      <div class="slide-body">
+        <div class="cover-grid">
+          <div>
+            <div class="eyebrow">Institución Privada · Período Lectivo 2026–2027 (1 Año)</div>
+            <h1>Gran Bingo Virtual Solidario<br />“Todo el Sistema Explicado”</h1>
+            <p class="lead">Guía completa y clara para el <strong>Comité de Padres de Familia</strong>: qué hace cada pantalla de la plataforma, cómo funcionan los <strong>18 premios ($200)</strong>, los <strong>combos</strong>, los <strong>referidos y porcentajes de ganancia</strong>, la <strong>expansión por Tulcán y Carchi</strong> y cómo blindamos cada dólar.</p>
+            <div class="kpi-strip">
+              <div class="kpi-cover"><div class="val">$1.00</div><div class="lbl">Tabla oficial base</div></div>
+              <div class="kpi-cover"><div class="val">18</div><div class="lbl">Premios ($200 total)</div></div>
+              <div class="kpi-cover"><div class="val">$90</div><div class="lbl">Colegiatura o efectivo</div></div>
+              <div class="kpi-cover"><div class="val">8</div><div class="lbl">Módulos listos en el sistema</div></div>
+            </div>
+          </div>
+          <div class="crest-box">
+            <img src="../assets/images/logo-lasalle-tulcan.png" width="132" height="132" alt="Escudo oficial La Salle Tulcán" />
+            <div style="font-weight:800;font-size:0.9rem;line-height:1.25;">U.E. Particular<br />Hermano Miguel “La Salle”</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem;">Tulcán, Carchi · Ecuador</div>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Organiza: Comité de Padres de Familia · Participación 100% voluntaria</span>
+        <span>Presentación oficial 2026–2027</span>
+      </footer>
+    </section>
+
+    <!-- 2. LOS 8 MÓDULOS REALES DEL SISTEMA -->
+    <section class="slide" aria-label="Diapositiva 2: Qué hace el sistema">
+      <div>
+        <div class="eyebrow">01 · Plataforma Lista y Funcional</div>
+        <h2>¿Qué hace nuestro sistema? (8 pantallas en 1 sola web)</h2>
+        <p class="lead">Funciona desde cualquier <strong>celular o computadora</strong> (sin instalar programas pagados). Cada rol ve solo lo que necesita para no confundirse.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <article class="card navy"><div class="mod-num">1</div><h3>Inicio</h3><p>Resumen en vivo, estado de ventas (L–V), ganadores, escudo oficial y botón <strong>Compartir sala / QR</strong>.</p></article>
+          <article class="card blue"><div class="mod-num">2</div><h3>Ventas (POS)</h3><p>Botones rápidos <strong>5+1 / 10+3 / 20+7</strong>, asigna mascota rotativa, vendedor, curso, comisión (%) y envía tabla por WhatsApp.</p></article>
+          <article class="card gold"><div class="mod-num">3</div><h3>Vendedores</h3><p>Control de delegados, restaurantes, papelerías y cantones. Calcula <strong>comisión y neto exacto</strong> + auditoría.</p></article>
+          <article class="card green"><div class="mod-num">4</div><h3>Imprimir PDF</h3><p>Genera <strong>1, 2, 4, 6 u 8 tablas por hoja A4</strong> únicas (cero repetidas) para vender en efectivo en locales.</p></article>
+          <article class="card navy"><div class="mod-num">5</div><h3>Locutor en Vivo</h3><p><strong>18 rondas precargadas</strong>, tómbola digital o física manual (TikTok/FB Live), radar automático y avisos WA.</p></article>
+          <article class="card blue"><div class="mod-num">6</div><h3>Jugador (Celular)</h3><p><strong>Un solo link abre 4 a 10+ tablas</strong>, marca todas a la vez, ordena las mejores arriba y permite deshacer errores.</p></article>
+          <article class="card gold"><div class="mod-num">7</div><h3>Pantalla TV</h3><p>Vista gigante y limpia para Zoom, Facebook Live, TikTok Live o proyector sincronizada al instante.</p></article>
+          <article class="card green"><div class="mod-num">8</div><h3>Configuración</h3><p>Logos, colores, precios, rondas, calculadora de equilibrio, horarios, notificaciones y conexión nube (Cloudflare).</p></article>
+        </div>
+        <div class="callout info">
+          <strong>Además incluye paneles sencillos por enlace:</strong> el jugador entra directo a <code>?vista=jugador</code> (solo sus tablas y TV) y el vendedor a <code>?vista=vendedor</code> (solo vender, <strong>sin poder anular, editar precios ni ver configuración</strong>).
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Desarrollado con estándares de seguridad, accesibilidad y 0 costo de licencias</span>
+        <span>2 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 3. 18 PREMIOS + MASCOTA REINTEGRO -->
+    <section class="slide" aria-label="Diapositiva 3: 18 premios y mascota de reintegro">
+      <div>
+        <div class="eyebrow">02 · Propuesta Atractiva para Todos</div>
+        <h2>18 premios en 1 sola noche ($200) + Mascota de Reintegro (5%)</h2>
+        <p class="lead">Por solo <strong>$1.00 USD</strong> jugamos en <strong>2 tandas corridas (45–55 min)</strong> para que ganen muchas familias sin hacer el Live eterno.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <table>
+            <thead><tr><th>Tanda 1 (sin reiniciar · 9 premios)</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+              <tr><td>5 Quinas Rápidas (Línea simple)</td><td class="num">$5 c/u ($25)</td></tr>
+              <tr><td>4 Esquinas #1</td><td class="num">$5.00</td></tr>
+              <tr><td>Cruz Central (+)</td><td class="num">$10.00</td></tr>
+              <tr><td>Letra X (2 diagonales)</td><td class="num">$10.00</td></tr>
+              <tr><td>Letra L</td><td class="num">$10.00</td></tr>
+              <tr class="total-row"><td>Subtotal Tanda 1 (9 ganadores)</td><td class="num">$60.00</td></tr>
+            </tbody>
+          </table>
+          <table>
+            <thead><tr><th>Tanda 2 (bolillero limpio · 9 premios)</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+              <tr><td>5 Quinas Rápidas (Línea simple)</td><td class="num">$5 c/u ($25)</td></tr>
+              <tr><td>4 Esquinas #2</td><td class="num">$5.00</td></tr>
+              <tr><td>Marco Externo</td><td class="num">$10.00</td></tr>
+              <tr><td>Consuelo (2 Líneas)</td><td class="num">$10.00</td></tr>
+              <tr><td><strong>PREMIO MAYOR · Tabla Completa*</strong></td><td class="num"><strong>$90.00</strong></td></tr>
+              <tr class="total-row"><td>TOTAL (18 ganadores exactos)</td><td class="num">$200.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid-2">
+          <div class="card gold">
+            <h3>🎟️ Mascota de Reintegro (20 animales = 5% exacto)</h3>
+            <p>El sistema asigna 20 animales (Cóndor, Caballo, León, Delfín, etc.) en <strong>ciclo rotativo exacto</strong>. En 200 tablas salen <strong>exactamente 10 de cada animal</strong> (imposible 200 caballos). Quien acierta gana <strong>1 tabla BONUS próximo viernes o $1 crédito ($0 efectivo)</strong>.</p>
+          </div>
+          <div class="card blue">
+            <h3>⚖️ ¿Qué pasa si empatan varios en un premio de $5?</h3>
+            <p><strong>2 empatados:</strong> se divide el premio ($2.50 c/u). <strong>3 o más:</strong> desempate en vivo con <strong>Bolilla Mayor</strong> (1 cobra completo y los demás reciben <strong>1 tabla BONUS</strong> para el próximo viernes). <em>*Ganadores externos cobran el Mayor ($90) en efectivo por cuenta legal.</em></p>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Presupuesto blindado: nunca se paga más de $200 USD sin importar cuántos jueguen o empaten</span>
+        <span>3 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 4. COMBOS PROGRESIVOS -->
+    <section class="slide" aria-label="Diapositiva 4: Combos progresivos BONUS">
+      <div>
+        <div class="eyebrow">03 · Psicología de Ventas</div>
+        <h2>Escalera real de combos: entre más compras, más ganas</h2>
+        <p class="lead">Vender solo <code>3×$3</code> o <code>5×$5</code> no motiva. Con nuestra escalera progresiva, <strong>subir de combo siempre da mayor beneficio</strong> sin tocar la ganancia del Comité.</p>
+      </div>
+      <div class="slide-body">
+        <table>
+          <thead><tr><th>Paquete</th><th class="num">Pagas</th><th class="num">Oficiales (juegan TODO incl. $90)</th><th class="num">BONUS (solo quinas $5)</th><th class="num">Total tablas</th><th class="num">% Extra</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Individual</strong></td><td class="num">$1.00</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">—</td></tr>
+            <tr><td><strong>Combo Familiar</strong></td><td class="num">$5.00</td><td class="num">5</td><td class="num"><strong>+1</strong></td><td class="num">6</td><td class="num">+20%</td></tr>
+            <tr><td><strong>Combo Grande ★</strong></td><td class="num">$10.00</td><td class="num">10</td><td class="num"><strong>+3</strong></td><td class="num">13</td><td class="num">+30%</td></tr>
+            <tr class="total-row"><td>Combo Súper / Grupo</td><td class="num">$20.00</td><td class="num">20</td><td class="num">+7</td><td class="num">27</td><td class="num">+35%</td></tr>
+          </tbody>
+        </table>
+        <div class="grid-2">
+          <div class="card green">
+            <h3>100% transparente (cero engaño)</h3>
+            <p>Cada tabla regalada lleva un borde dorado y la etiqueta impresa <strong>“TABLA BONUS — SOLO QUINAS (NO PARTICIPA POR $90)”</strong>. Además, el propio sistema <strong>bloquea</strong> que pueda registrarse como ganadora de premios de $10 o del Mayor ($90).</p>
+          </div>
+          <div class="card gold">
+            <h3>Por qué dispara las ventas</h3>
+            <p>En <strong>$20</strong> entregamos <strong>27 tablas</strong> (supera a comprar 2 combos de $10 = 26). Las oficinas, restaurantes, familias grandes y cursos de Bachillerato se unen entre 4–5 amigos y compran combos de <strong>$10 o $20</strong>. El Comité sigue cobrando <strong>$1.00 exacto por cada oficial</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Meta clave: solo 100 personas comprando Combo $10 = $1.000 recaudados</span>
+        <span>4 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 5. REFERIDOS, COMISIONES Y BENEFICIOS POR CURSO -->
+    <section class="slide" aria-label="Diapositiva 5: Referidos, comisiones y ganancias">
+      <div>
+        <div class="eyebrow">04 · Incentivos Completos de Venta</div>
+        <h2>Referidos, comisiones y beneficios por curso (todo cuadra al 10%)</h2>
+        <p class="lead">Todo vendedor, local o familia sabe exactamente <strong>cuánto gana</strong>. El costo para el Comité es parejo y controlado en cada canal.</p>
+      </div>
+      <div class="slide-body">
+        <table>
+          <thead><tr><th>Quién vende o refiere</th><th>Cómo gana</th><th>Ejemplo por cada $10</th><th class="num">Queda al Comité</th><th>Regla de control</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Local Aliado (“Padrino”)</strong></td><td><strong>0%</strong> — publicidad gratis en TV y Live</td><td>Logo en pantalla + cartel</td><td class="num"><strong>$1.00 / tabla</strong></td><td>Convenio firmado + corte vie 17:00</td></tr>
+            <tr><td><strong>Local / Vendedor Estándar</strong></td><td><strong>10% comisión</strong> (1 a 49 tablas pagadas)</td><td><strong>$1.00</strong> en efectivo</td><td class="num">$0.90 / tabla</td><td>Recarga prepago o consignación</td></tr>
+            <tr><td><strong>Promotor Destacado</strong></td><td><strong>15% comisión</strong> (50+ tablas pagadas)</td><td><strong>$1.50</strong> en efectivo</td><td class="num">$0.85 / tabla</td><td>Válido solo en tablas pagadas</td></tr>
+            <tr><td><strong>Padre / Alumno que Refiere</strong></td><td><strong>10% en tablas OFICIALES</strong></td><td><strong>1 tabla oficial ($1)</strong></td><td class="num">$0.90 equiv.</td><td>Comprador nuevo debe citar su nombre</td></tr>
+            <tr><td><strong>Curso Meta 100% (~27 tab.)</strong></td><td><strong>1 Tabla del Curso</strong> + diploma/mención</td><td>Juega para el aula</td><td class="num">~$0.96 / tabla</td><td>100% voluntario (cero sanciones)</td></tr>
+            <tr><td><strong>Curso Sobre-meta (50+ tab.)</strong></td><td><strong>10% al fondo del aula</strong></td><td><strong>$1.00</strong> para su curso</td><td class="num">$0.90 / tabla</td><td>Para agasajos / Navidad / Día del Niño</td></tr>
+            <tr class="total-row"><td><strong>Bono “Punto de la Suerte”</strong></td><td colspan="3"><strong>$5.00 extra</strong> al local o vendedor que haya vendido el Premio Mayor ($90)</td><td>Solo con venta registrada y pagada</td></tr>
+          </tbody>
+        </table>
+        <div class="callout ok">
+          <strong>Por qué esta tabla funciona en la práctica:</strong> El local comercial (restaurante/papelería), el padre que refiere y el curso que supera su meta reciben el <strong>mismo incentivo justo del 10%</strong>. Nadie siente ventaja injusta y el sistema calcula automáticamente <strong>Vendido − Comisión = Neto a entregar a Tesorería</strong>.
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Cero vendedores desconocidos: todo comisionista requiere registro previo con cédula/RUC y acta</span>
+        <span>5 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 6. SIMULADOR FINANCIERO Y BLINDAJE 100 TABLAS -->
+    <section class="slide" aria-label="Diapositiva 6: Ganancias reales y blindaje">
+      <div>
+        <div class="eyebrow">05 · Números Reales (Simulador Interactivo)</div>
+        <h2>¿Cuánto gana el Comité? (Y qué pasa si solo vendemos 100)</h2>
+        <p class="lead">Mueve el deslizador y el porcentaje promedio de comisión para ver la <strong>ganancia neta exacta</strong> del Comité después de pagar los <strong>$200 en premios</strong>.</p>
+      </div>
+      <div class="slide-body">
+        <div class="sim-controls">
+          <div>
+            <label for="simCards" style="display:flex;justify-content:space-between;font-weight:800;font-size:0.86rem;color:var(--navy);margin-bottom:0.35rem;">
+              <span>Tablas oficiales vendidas ($1.00 c/u)</span>
+              <span id="simCardsLbl">500 tablas</span>
+            </label>
+            <input id="simCards" class="sim-slider" type="range" min="100" max="1500" step="20" value="500" />
+            <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);">
+              <span>100</span><span>223</span><span>500</span><span>1.000</span><span>1.500</span>
+            </div>
+          </div>
+          <div>
+            <label for="simComm" style="display:block;font-weight:800;font-size:0.84rem;color:var(--navy);margin-bottom:0.3rem;">Comisión promedio del canal</label>
+            <select id="simComm" class="btn" style="width:100%;">
+              <option value="0">0% — Solo cursos / padres voluntarios</option>
+              <option value="5" selected>5% — Mixto (mitad cursos, mitad locales)</option>
+              <option value="10">10% — Todo por locales / referidos</option>
+              <option value="15">15% — Promotores destacados</option>
+            </select>
+          </div>
+        </div>
+        <div class="sim-kpis">
+          <div class="sim-kpi"><div class="lbl">Ingreso bruto</div><div class="val" id="simGross">$500</div><div class="sub">A $1.00 c/u</div></div>
+          <div class="sim-kpi"><div class="lbl">Comisiones</div><div class="val" id="simCommAmt">$25</div><div class="sub" id="simBe">Eq.: 211 tablas</div></div>
+          <div class="sim-kpi"><div class="lbl">Premios fijos</div><div class="val">$200</div><div class="sub">18 ganadores</div></div>
+          <div class="sim-kpi pos" id="simNetCard"><div class="lbl">Neto Comité</div><div class="val" id="simNet">+$275</div><div class="sub" id="simState">Ganancia limpia</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Escenario</th><th class="num">Tablas</th><th class="num">Bruto</th><th class="num">Com. 0% (cursos)</th><th class="num">Com. 10% (locales)</th><th>Regla</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Si la 1.ª semana es baja</strong></td><td class="num">100</td><td class="num">$100</td><td class="num"><strong>+$50</strong> (50/50)</td><td class="num"><strong>+$45</strong> (50/50)</td><td>Blindaje 50/50 o Pozo Acumulado*</td></tr>
+            <tr><td><strong>Punto de equilibrio</strong></td><td class="num">200–223</td><td class="num">$200–223</td><td class="num">$0 (200 tab.)</td><td class="num">$0 (223 tab.)</td><td>Cubres el 100% de premios</td></tr>
+            <tr><td><strong>Meta conservadora</strong></td><td class="num">500</td><td class="num">$500</td><td class="num">+$300</td><td class="num">+$250</td><td>Premios $200 completos</td></tr>
+            <tr class="total-row"><td><strong>Meta expansión Carchi</strong></td><td class="num">1.000</td><td class="num">$1.000</td><td class="num">+$800</td><td class="num">+$700</td><td>Premios $200 completos</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0;">*Con la <strong>Regla de Respaldo</strong> publicada desde el lunes (estilo Pozo Millonario), si no se alcanza el mínimo de 200 tablas se reparte 50/50 o se acumula el Mayor ($90) al próximo viernes para hacer publicidad viral.</p>
+      </div>
+      <footer class="slide-footer">
+        <span>Las cifras de 100–1.500 tablas son proyecciones matemáticas, no resultados previos</span>
+        <span>6 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 7. CÓMO MEJORAMOS VENTAS Y EXPANDIMOS -->
+    <section class="slide" aria-label="Diapositiva 7: Estrategia de expansión">
+      <div>
+        <div class="eyebrow">06 · Marketing Digital, Comercial y Ventas</div>
+        <h2>Cómo mejoramos las ventas y expandimos a todo Tulcán y Carchi</h2>
+        <p class="lead">Combinamos <strong>3 anillos de alcance</strong> + <strong>medios por tierra, aire y redes sociales</strong> usando piezas listas para publicar.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <article class="card navy">
+            <span class="badge">Anillo 1 · Interno</span>
+            <h3 style="margin-top:0.45rem;">26 Cursos (700 estudiantes)</h3>
+            <p><strong>Inicial/EGB:</strong> ahorro real de 1 colegiatura ($90) y juego en familia.<br /><strong>Bachillerato:</strong> combos $10/$20 entre amigos + <strong>10% al aula</strong> al superar 50 tablas.</p>
+          </article>
+          <article class="card blue">
+            <span class="badge">Anillo 2 · Tulcán</span>
+            <h3 style="margin-top:0.45rem;">Locales con Convenio y Recargas</h3>
+            <p>Restaurantes, papelerías, panaderías y tiendas firman acta con cédula/RUC. Modalidad <strong>recarga prepago</strong> ($20 o $50) o consignación con corte <strong>viernes 17:00</strong>.</p>
+          </article>
+          <article class="card gold">
+            <span class="badge gold">Anillo 3 · Carchi</span>
+            <h3 style="margin-top:0.45rem;">Cantones y Comunidad</h3>
+            <p>1 promotor en <strong>San Gabriel, Huaca, El Ángel, Bolívar y Mira</strong>. Ventas digitales por transferencia a cuenta legal + <strong>premios pagados por transferencia</strong>.</p>
+          </article>
+        </div>
+        <div class="grid-3">
+          <div class="card"><h3>Tierra (Presencial)</h3><p>Carteles oficiales con QR en mostradores, volantes en entradas/salidas de padres y hojas impresas A4 (8 tablas/hoja) para efectivo.</p></div>
+          <div class="card"><h3>Aire (Medios locales)</h3><p>Entrevistas en radios locales y medios digitales destacando la causa <strong>2026–2027</strong> y perifoneo corto jueves/viernes (según ordenanza).</p></div>
+          <div class="card"><h3>Redes Sociales ($0 orgánico)</h3><p>Flyers <strong>9:16 y 1:1</strong> + <strong>video animado 15s/30s</strong> con música alegre + estados de WA + <strong>Facebook/TikTok Live</strong> viernes 19:00.</p></div>
+        </div>
+        <div class="callout ok">
+          <strong>Ritmo semanal ganador:</strong> <strong>Lunes 08:00</strong> lanzamiento · <strong>Miércoles 18:00</strong> corte real (“Vamos X tablas”) · <strong>Jueves</strong> empuje a Carchi + urgencia de combos BONUS · <strong>Viernes 17:00</strong> arqueo locales · <strong>18:00</strong> cierre · <strong>19:00</strong> Live · <strong>Lunes siguiente</strong> rendición pública.
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Los primeros 50 combos de la semana pueden promoverse para evitar compras de último minuto</span>
+        <span>7 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 8. EXPERIENCIA EN VIVO Y AVISOS GRATIS WHATSAPP -->
+    <section class="slide" aria-label="Diapositiva 8: Juego en vivo y avisos WhatsApp">
+      <div>
+        <div class="eyebrow">07 · Experiencia Fácil y Cercana</div>
+        <h2>Así juega la gente y así avisamos GRATIS por WhatsApp (LOPDP)</h2>
+        <p class="lead"><strong>Ningún jugador se queda sin saber qué pasó con su tabla</strong> — sin pagar APIs mensuales de WhatsApp.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <article class="card blue">
+            <h3>1. Al comprar</h3>
+            <p>El jugador recibe <strong>un solo link por WhatsApp</strong> con todas sus tablas (ej. 6, 13 o 27), sus códigos únicos, si tiene <strong>BONUS</strong> y qué <strong>mascota de reintegro</strong> le tocó.</p>
+          </article>
+          <article class="card gold">
+            <h3>2. Durante el Live (19:00)</h3>
+            <p>En el celular las tablas más cercanas a ganar suben solas. Si ven el Live por TikTok/FB, escriben el número en <strong>“Marcar en todas”</strong> o usan el tablero interactivo.</p>
+          </article>
+          <article class="card green">
+            <h3>3. Al terminar ($0 costo)</h3>
+            <p>El Locutor pulsa <strong>“Sortear Mascota”</strong>, copia <strong>INICIO / RESULTADOS</strong> al Grupo WA y usa la cola privada <code>Avisar WA</code> para cada jugador (ganador, reintegro o gracias).</p>
+          </article>
+        </div>
+        <div class="callout info">
+          <strong>Protección de Datos Personales (LOPDP Ecuador):</strong> En el Grupo de WhatsApp y en la Pantalla TV <strong>jamás se publican teléfonos ni cédulas</strong>; los ganadores aparecen solo con <strong>primer nombre + inicial (ej. “María P.”) + código</strong>. Los premios y detalles se coordinan únicamente en privado por WhatsApp.
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Opcional futuro: WhatsApp Cloud API oficial de Meta ya está preparado en el backend ($0.0113/msg utility)</span>
+        <span>8 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 9. SEGURIDAD, CERO FRAUDE Y TRANSPARENCIA 2026-2027 -->
+    <section class="slide" aria-label="Diapositiva 9: Seguridad y transparencia">
+      <div>
+        <div class="eyebrow">08 · Confianza Total e Institucionalidad</div>
+        <h2>Cero fraude, cuenta legal y destino claro (Solo 2026–2027)</h2>
+        <p class="lead">Separamos con total honestidad <strong>lo que ya está implementado hoy</strong> y lo que se activa como siguiente mejora en la nube.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <article class="card green">
+            <span class="badge green">Ya implementado hoy en el sistema</span>
+            <ul class="clean-list" style="margin-top:0.5rem;">
+              <li><strong>Tablas irrepetibles</strong> (generador criptográfico + firma única).</li>
+              <li><strong>BONUS bloqueadas</strong> automáticamente para premios de $10 y $90.</li>
+              <li><strong>Mascotas en reparto rotativo exacto</strong> (5%, imposible 200 caballos).</li>
+              <li><strong>Arqueo automático y comisiones (%)</strong> por local/vendedor.</li>
+              <li><strong>Cero borrado físico:</strong> toda anulación exige motivo y autorizador.</li>
+              <li><strong>Bitácora de auditoría</strong> y exportación CSV de ventas/caja.</li>
+              <li><strong>Backend Cloudflare listo</strong> con 3 roles (Admin / Tesorero / Vendedor).</li>
+            </ul>
+          </article>
+          <article class="card gold">
+            <span class="badge gold">Destino 2026–2027 y Siguiente Fase</span>
+            <ul class="clean-list" style="margin-top:0.5rem;">
+              <li><strong>Solo período lectivo 2026–2027 (1 año)</strong>, institución privada, participación 100% voluntaria.</li>
+              <li><strong>Cuenta bancaria legal única:</strong> el vendedor nunca paga premios; solo Tesorería entrega o transfiere con acta.</li>
+              <li><strong>Inversión directa en estudiantes:</strong> apoyo en <strong>uniformes, infraestructura complementaria y Plan de Trabajo</strong>.</li>
+              <li><strong>Siguiente fase técnica (nube):</strong> desplegar Worker Cloudflare + buscador <em>“Recupera tu tabla”</em> + billetera de recargas prepago + QR de autenticidad + comprobante bancario único.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="callout">
+          <strong>Requisito previo obligatorio:</strong> antes de iniciar ventas abiertas en restaurantes, papelerías y cantones de Carchi, validar la autorización aplicable ante la <strong>Intendencia General de Policía de Carchi</strong> y aprobar el reglamento en Asamblea.
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Credibilidad = reglas escritas + cuenta legal + informe público cada lunes</span>
+        <span>9 / 10</span>
+      </footer>
+    </section>
+
+    <!-- 10. CIERRE Y APROBACIÓN -->
+    <section class="slide" aria-label="Diapositiva 10: Cierre y próximos pasos">
+      <div>
+        <div class="eyebrow">09 · Hoja de Ruta de Aprobación</div>
+        <h2>5 decisiones para arrancar el Bingo 2026–2027 en enero</h2>
+        <p class="lead">Todo el material ya está creado y listo para presentar: <strong>plataforma web, flyers PNG, video animado 15s/30s y calculadora</strong>.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <article class="card navy">
+            <h3>Checklist de aprobación del Comité</h3>
+            <ol class="clean-list" style="padding-left:1.2rem;margin-top:0.4rem;">
+              <li><strong>Aprobar premios:</strong> 18 premios = <strong>$200</strong> (Mayor $90 colegiatura o efectivo) + Mascota Reintegro (5%).</li>
+              <li><strong>Aprobar regla de respaldo (100 tablas):</strong> elegir <strong>50/50</strong> o <strong>Pozo Acumulado</strong> para el siguiente viernes.</li>
+              <li><strong>Aprobar combos e incentivos:</strong> <code>5+1 / 10+3 / 20+7</code>, comisión <strong>0/10/15%</strong>, referido <strong>1 tabla/$10</strong> y <strong>10% al aula</strong> sobre meta.</li>
+              <li><strong>Definir cuenta legal y permisos:</strong> representante, comprobantes e Intendencia de Carchi.</li>
+              <li><strong>Activar equipo y despliegue nube:</strong> Marketing, Comercial (convenios), Tesorería, Locutor y delegados voluntarios.</li>
+            </ol>
+          </article>
+          <article class="card gold">
+            <h3>Kit oficial ya listo para el Comité</h3>
+            <ul class="clean-list" style="margin-top:0.4rem;">
+              <li><strong>Plataforma web completa</strong> (8 vistas + paneles sencillos).</li>
+              <li><strong>Flyer Vertical 9:16 PNG</strong> (Estados WA / TikTok / Reels).</li>
+              <li><strong>Flyer Cuadrado 1:1 PNG</strong> (Facebook / Instagram / Grupos).</li>
+              <li><strong>Video promocional animado 15s y 30s</strong> con música alegre sin copyright.</li>
+              <li><strong>Resumen corto de 7 diapositivas</strong> (versión rápida de 5 min).</li>
+            </ul>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.85rem;" class="no-print">
+              <button type="button" class="btn btn-primary" onclick="window.print()">Guardar esta presentación en PDF</button>
+              <button type="button" class="btn" id="btnRestart">Volver a la portada</button>
+            </div>
+          </article>
+        </div>
+        <div class="callout ok">
+          <strong>Compromiso con las familias:</strong> Transparencia en cada venta, respeto total a los datos personales (LOPDP) y rendición de cuentas abierta durante todo el período <strong>2026–2027</strong>.
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>U.E. Particular Hermano Miguel “La Salle” — Tulcán · Comité de Padres de Familia</span>
+        <span>10 / 10</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <nav class="nav-bar" aria-label="Navegación de diapositivas">
+    <button type="button" class="btn" id="btnPrev" disabled>← Anterior</button>
+    <div class="dots" id="dots" role="tablist" aria-label="Ir a diapositiva"></div>
+    <button type="button" class="btn btn-primary" id="btnNext">Siguiente →</button>
+  </nav>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      let current = 0;
+
+      const counterEl = document.getElementById('slideCounter');
+      const progressFill = document.getElementById('progressFill');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const dotsEl = document.getElementById('dots');
+
+      slides.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot' + (idx === 0 ? ' active' : '');
+        dot.textContent = String(idx + 1);
+        dot.setAttribute('aria-label', `Ir a diapositiva ${idx + 1}`);
+        dot.addEventListener('click', () => goTo(idx));
+        dotsEl.appendChild(dot);
+      });
+
+      function goTo(idx) {
+        const next = Math.max(0, Math.min(total - 1, idx));
+        slides[current].classList.remove('active');
+        dotsEl.children[current].classList.remove('active');
+        current = next;
+        slides[current].classList.add('active');
+        dotsEl.children[current].classList.add('active');
+        counterEl.textContent = `Diapositiva ${current + 1} / ${total}`;
+        progressFill.style.width = `${((current + 1) / total) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      btnPrev.addEventListener('click', () => goTo(current - 1));
+      btnNext.addEventListener('click', () => goTo(current + 1));
+      document.getElementById('btnRestart').addEventListener('click', () => goTo(0));
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      document.getElementById('btnFullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current - 1); }
+      });
+
+      const simCards = document.getElementById('simCards');
+      const simComm = document.getElementById('simComm');
+      function updateSim() {
+        const cards = Number(simCards.value);
+        const pct = Number(simComm.value) / 100;
+        const commAmt = Number((cards * pct).toFixed(2));
+        const net = Number((cards - commAmt - 200).toFixed(2));
+        const be = Math.ceil(200 / (1 - pct));
+
+        document.getElementById('simCardsLbl').textContent = `${cards} tablas`;
+        document.getElementById('simGross').textContent = `$${cards}`;
+        document.getElementById('simCommAmt').textContent = `$${commAmt.toFixed(0)}`;
+        document.getElementById('simBe').textContent = `Eq.: ${be} tablas`;
+        const netEl = document.getElementById('simNet');
+        const netCard = document.getElementById('simNetCard');
+        const stEl = document.getElementById('simState');
+        netEl.textContent = net > 0 ? `+$${net.toFixed(0)}` : net < 0 ? `-$${Math.abs(net).toFixed(0)}` : '$0';
+        netCard.classList.toggle('pos', net >= 0);
+        netCard.classList.toggle('neg', net < 0);
+        stEl.textContent = net > 0 ? 'Ganancia limpia' : net === 0 ? 'Equilibrio exacto' : 'Usar regla 50/50 o Pozo';
+      }
+      simCards.addEventListener('input', updateSim);
+      simComm.addEventListener('change', updateSim);
+      updateSim();
+    })();
+  </script>
+</body>
+</html>
