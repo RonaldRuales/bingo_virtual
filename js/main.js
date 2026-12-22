@@ -53,6 +53,7 @@ const runtime = {
   playerAutoMark: true,
   playerSortByBest: true,
   playerCompactMode: false,
+  playerShowBoard: false,
   playerLocalBalls: [],
   manualMarksByCard: new Map(),
   cloudStatus: { connected: false, mode: 'local', message: 'Modo local activo' },
@@ -650,6 +651,48 @@ const actions = {
 
   togglePlayerCompactMode() {
     runtime.playerCompactMode = !runtime.playerCompactMode;
+    render();
+  },
+
+  togglePlayerBoard() {
+    runtime.playerShowBoard = !runtime.playerShowBoard;
+    render();
+  },
+
+  togglePlayerLocalBall(num) {
+    const n = Number(num);
+    const max = String(state.config.game.variant) === '90' ? 90 : 75;
+    if (!Number.isInteger(n) || n < 1 || n > max) return;
+    const idx = runtime.playerLocalBalls.indexOf(n);
+    if (idx !== -1) {
+      runtime.playerLocalBalls.splice(idx, 1);
+      showToast(`Se quitó la bolilla ${formatBallLabel(n, state.config.game.variant)} de tus tablas.`, 'info');
+    } else {
+      runtime.playerLocalBalls.push(n);
+      if (state.config.game.soundEffectsEnabled) playDrawSound();
+      showToast(`Bolilla ${formatBallLabel(n, state.config.game.variant)} marcada en todas tus tablas.`, 'success');
+    }
+    render();
+  },
+
+  undoLastPlayerLocalBall() {
+    if (runtime.playerLocalBalls.length === 0) return;
+    const removed = runtime.playerLocalBalls.pop();
+    showToast(`Se deshizo la última bolilla anotada (${formatBallLabel(removed, state.config.game.variant)}).`, 'info');
+    render();
+  },
+
+  refreshPlayerView() {
+    const latest = loadState();
+    state.config = latest.config;
+    state.session = latest.session;
+    state.sales = latest.sales;
+    state.payments = latest.payments;
+    state.notifications = latest.notifications;
+    showToast(
+      `Vista actualizada (${state.session.drawnNumbers.length} bolilla(s) oficial(es) en sala).`,
+      'success'
+    );
     render();
   },
 

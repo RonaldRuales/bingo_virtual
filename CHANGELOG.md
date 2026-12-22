@@ -89,3 +89,8 @@
 - **Ordenamiento inteligente automático ("Mejores arriba")**: en **Jugador**, las tablas con `¡BINGO!` o a 1 bolilla de ganar suben automáticamente al inicio de la pantalla con borde destacado verde/ámbar.
 - **Vista compacta (4–10 tablas)** para visualizar varias tablas a la vez sin perder visibilidad.
 - **Marcado global para TikTok/Facebook Live**: recuadro **"Marcar en todas"** donde el jugador ingresa una bolilla escuchada en el Live y se tacha al instante en **todas** sus tablas (4, 6 o 10) a la vez.
+
+## [1.10.0] - 2026-12-21
+### Agregado
+- **Tablero desplegable de bolillas (`1–75` / `1–90`) dentro de la Vista del Jugador**: muestra todos los números que van saliendo y permite **tocar cualquier número para marcarlo o quitarlo** en todas sus tablas a la vez.
+- **Corrección rápida si el jugador se equivoca**: cada bolilla anotada ahora es un botón clicable (`×`) para quitar solo ese número, más botón **Deshacer última** y botón **Actualizar** para recargar el estado más reciente de la sala.

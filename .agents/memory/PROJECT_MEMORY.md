@@ -66,3 +66,6 @@
 ## Actualización 2026-12-21 (v1.9.0 — Experiencia Multi-Tabla para 4 a 10+ Tablas)
 - Enlace único `buildShareableBundleUrl` para enviar múltiples tablas en un solo mensaje de WhatsApp.
 - Vista Jugador con orden automático por cercanía a ganar, vista compacta y marcado global de bolillas escuchadas en el Live.
+
+## Actualización 2026-12-21 (v1.10.0 — Tablero y Corrección de Bolillas en Vista Jugador)
+- Agregados botones `Ver tablero (1–75/1–90)`, `Actualizar`, `Deshacer última` y chips clicables `×` para quitar bolillas individuales equivocadas sin perder las demás tablas.

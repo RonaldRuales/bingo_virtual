@@ -1,7 +1,7 @@
 import { formatBallLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
 import { evaluateCardPattern } from '../../services/pattern-checker.service.js';
-import { h, openAppDialog, renderBingoCard, renderPatternMini, showToast } from '../ui-helpers.js';
+import { h, openAppDialog, renderBingoCard, renderCallerBoard, renderPatternMini, showToast } from '../ui-helpers.js';
 
 export function renderPlayerView({ state, actions, runtime }) {
   const { config, session, playerCards } = state;
@@ -131,20 +131,59 @@ export function renderPlayerView({ state, actions, runtime }) {
             onClick: () => actions.togglePlayerCompactMode(),
           },
           runtime.playerCompactMode ? 'Vista grande' : 'Vista compacta (4–10)'
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `btn btn-sm ${runtime.playerShowBoard ? 'btn-primary' : ''}`,
+            onClick: () => actions.togglePlayerBoard(),
+          },
+          runtime.playerShowBoard ? 'Ocultar tablero' : `Ver tablero (1–${maxBalls})`
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-sm btn-blue-2d',
+            onClick: () => actions.refreshPlayerView(),
+          },
+          'Actualizar'
         )
       )
     ),
+    runtime.playerShowBoard
+      ? h(
+          'div',
+          { style: 'margin-bottom:0.85rem;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);' },
+          h(
+            'div',
+            { style: 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;' },
+            h('strong', { style: 'font-size:0.9rem;' }, `Tablero de bolillas (1–${maxBalls}) — ${combinedDrawnList.length} marcada(s)`),
+            h('small', { style: 'color:var(--color-text-muted);' }, 'Toca cualquier número para marcarlo o quitarlo en todas tus tablas.')
+          ),
+          renderCallerBoard(
+            combinedDrawnList,
+            localBalls.length > 0 ? localBalls[localBalls.length - 1] : session.lastBall,
+            config.game.variant,
+            (n) => actions.togglePlayerLocalBall(n)
+          )
+        )
+      : null,
     playerCards.length > 0
       ? h(
           'div',
-          { style: 'display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface-alt);' },
-          h('strong', { style: 'font-size:0.88rem;' }, 'Escuchaste una bolilla en el Live? Márquela en TODAS tus tablas:'),
+          { style: 'display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface-alt);' },
+          h('strong', { style: 'font-size:0.88rem;' }, 'Marcar bolilla del Live en TODAS tus tablas:'),
           h(
             'form',
             { onSubmit: handleMarkInAll, style: 'display:flex;gap:0.4rem;align-items:center;' },
             globalBallInput,
             h('button', { type: 'submit', className: 'btn btn-primary btn-sm' }, 'Marcar en todas')
           ),
+          localBalls.length > 0
+            ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.undoLastPlayerLocalBall() }, 'Deshacer última')
+            : null,
           localBalls.length > 0
             ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.clearPlayerLocalBalls() }, `Limpiar (${localBalls.length})`)
             : null
@@ -154,9 +193,19 @@ export function renderPlayerView({ state, actions, runtime }) {
       ? h(
           'div',
           { style: 'display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;margin-top:0.65rem;' },
-          h('small', { style: 'font-weight:700;color:var(--color-text-muted);' }, 'Tus bolillas anotadas:'),
-          [...localBalls].slice(-10).reverse().map((n) =>
-            h('span', { className: 'badge badge-blue' }, formatBallLabel(n, config.game.variant))
+          h('small', { style: 'font-weight:700;color:var(--color-text-muted);' }, 'Tus bolillas (clic para quitar si te equivocaste):'),
+          [...localBalls].reverse().map((n) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'badge badge-blue',
+                style: 'cursor:pointer;',
+                'aria-label': `Quitar bolilla ${formatBallLabel(n, config.game.variant)}`,
+                onClick: () => actions.togglePlayerLocalBall(n),
+              },
+              `${formatBallLabel(n, config.game.variant)} ×`
+            )
           )
         )
       : null,
