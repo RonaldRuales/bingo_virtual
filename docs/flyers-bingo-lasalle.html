@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flyers Publicitarios — Gran Bingo Virtual Solidario La Salle Tulcán</title>
+  <style>
+    :root {
+      --navy: #1B2A59;
+      --navy-deep: #0F1A3A;
+      --blue: #0057B8;
+      --blue-hover: #004494;
+      --gold: #F59E0B;
+      --gold-dark: #B45309;
+      --bg: #EEF2F7;
+      --surface: #FFFFFF;
+      --ink: #111827;
+      --muted: #4B5563;
+      --border: #D1D5DB;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 0.7rem; }
+    .topbar-brand img { width: 38px; height: 38px; object-fit: contain; }
+    .topbar h1 { margin: 0; font-size: 1.05rem; color: var(--navy); font-weight: 800; }
+    .topbar p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+
+    .container { max-width: 1220px; margin: 1.25rem auto 2.5rem; padding: 0 1rem; }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 0.52rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: #FFFFFF;
+    }
+    .field input:focus-visible, .field select:focus-visible, .btn:focus-visible {
+      outline: 3px solid #2563EB;
+      outline-offset: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+
+    .note {
+      background: #EFF6FF;
+      border-left: 4px solid var(--blue);
+      color: #1E3A8A;
+      padding: 0.7rem 0.95rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.83rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(300px, 560px);
+      gap: 2rem;
+      justify-content: center;
+      align-items: start;
+    }
+    .flyer-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 10px 26px rgba(17, 24, 39, 0.07);
+    }
+    .flyer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .flyer-meta h2 { margin: 0; font-size: 0.95rem; color: var(--navy); font-weight: 800; }
+    .flyer-meta span { font-size: 0.75rem; color: var(--muted); }
+
+    /* FLYER 1: VERTICAL 9:16 */
+    .flyer-vertical {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--navy);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      padding: 6.2% 7%;
+      text-align: center;
+    }
+    .flyer-vertical .bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .flyer-vertical .scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 26, 58, 0.72) 0%, rgba(15, 26, 58, 0.56) 52%, rgba(15, 26, 58, 0.12) 76%, rgba(15, 26, 58, 0.85) 100%);
+      z-index: 1;
+    }
+    .flyer-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .crest-pill {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid var(--gold);
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+    }
+    .crest-pill img { width: 100%; height: 100%; object-fit: contain; }
+    .school-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FCD34D;
+    }
+    .org-label {
+      font-size: 0.66rem;
+      color: #E2E8F0;
+      margin-top: 2px;
+    }
+    .fv-title {
+      font-size: clamp(1.3rem, 3vw, 1.75rem);
+      font-weight: 900;
+      line-height: 1.08;
+      margin: 10px 0 6px;
+      letter-spacing: -0.015em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    .fv-prize-hero {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(252, 211, 77, 0.8);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin: 6px 0;
+    }
+    .fv-prize-hero .kicker {
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #FDE68A;
+      text-transform: uppercase;
+    }
+    .fv-prize-hero .amount {
+      font-size: 2.7rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #FCD34D;
+      margin: 2px 0;
+    }
+    .fv-prize-hero .sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .fv-prize-hero .ext {
+      font-size: 0.63rem;
+      color: #E2E8F0;
+      margin-top: 2px;
+    }
+    .fv-more {
+      background: rgba(15, 26, 58, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.7rem;
+      margin-top: 5px;
+      line-height: 1.38;
+    }
+    .fv-more strong { color: #FCD34D; }
+    .fv-price-cta {
+      background: var(--blue);
+      border: 2px solid #FFFFFF;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+    }
+    .fv-price-cta .big { font-size: 1.05rem; font-weight: 900; letter-spacing: 0.02em; }
+    .fv-price-cta .small { font-size: 0.68rem; color: #DBEAFE; font-weight: 600; }
+    .fv-schedule {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-top: 8px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+    .fv-schedule span { color: #FCD34D; }
+    .fv-spacer { flex: 1; min-height: 16%; }
+    .fv-bottom {
+      background: rgba(15, 26, 58, 0.86);
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .fv-wa {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #FCD34D;
+    }
+    .fv-ethics {
+      font-size: 0.56rem;
+      color: #CBD5E1;
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    /* FLYER 2: CUADRADO 1:1 */
+    .flyer-square {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 6%;
+      display: flex;
+      flex-direction: column;
+    }
+    .flyer-square .bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .flyer-square .scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(15, 26, 58, 0.72) 0%, rgba(15, 26, 58, 0.46) 58%, rgba(15, 26, 58, 0.04) 85%);
+      z-index: 1;
+    }
+    .sq-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sq-crest {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--gold);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .sq-crest img { width: 100%; height: 100%; object-fit: contain; }
+    .sq-title {
+      font-size: clamp(1.35rem, 2.7vw, 1.95rem);
+      font-weight: 900;
+      line-height: 1.06;
+      margin: 12px 0 6px;
+      max-width: 78%;
+    }
+    .sq-title span { color: #FCD34D; }
+    .sq-sub {
+      font-size: 0.76rem;
+      color: #E2E8F0;
+      max-width: 74%;
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+    .sq-combos {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 79%;
+      margin-bottom: 12px;
+    }
+    .combo-card {
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--navy);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 2px solid transparent;
+    }
+    .combo-card.featured {
+      border-color: var(--gold);
+      background: #FFFBEB;
+    }
+    .combo-card .tag {
+      font-size: 0.58rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--blue);
+      letter-spacing: 0.04em;
+    }
+    .combo-card.featured .tag { color: var(--gold-dark); }
+    .combo-card .price {
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 2px 0;
+    }
+    .combo-card .desc {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .sq-bullets {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 4px;
+      max-width: 64%;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #F8FAFC;
+    }
+    .sq-bullets li::before {
+      content: "✓ ";
+      color: #FCD34D;
+      font-weight: 900;
+    }
+    .sq-footer {
+      margin-top: auto;
+      max-width: 62%;
+      padding-top: 10px;
+    }
+    .sq-cta {
+      display: inline-block;
+      background: var(--blue);
+      border: 2px solid #FFFFFF;
+      color: #FFFFFF;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .sq-meta {
+      font-size: 0.58rem;
+      color: #E2E8F0;
+      margin-top: 5px;
+      line-height: 1.3;
+    }
+
+    @media (max-width: 960px) {
+      .controls { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+    }
+    @media print {
+      .topbar, .controls, .note, .no-print { display: none !important; }
+      body { background: #FFFFFF; }
+      .gallery { grid-template-columns: 1fr 1fr; max-width: none; gap: 10mm; }
+      .flyer-col { box-shadow: none; border: none; padding: 0; }
+      .flyer-vertical, .flyer-square { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="../assets/images/logo-lasalle-tulcan.png" width="38" height="38" alt="Escudo U.E.F. Hermano Miguel La Salle Tulcán" />
+      <div>
+        <h1>Estudio de Flyers Publicitarios — Bingo Virtual La Salle Tulcán</h1>
+        <p>Personaliza tu WhatsApp, fecha y escenario de premios; descarga en PNG (1080×1920 y 1080×1080)</p>
+      </div>
+    </div>
+    <button type="button" class="btn" onclick="window.print()">Imprimir / PDF</button>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="Opciones de personalización">
+      <div class="field">
+        <label for="optScenario">Escenario de premios</label>
+        <select id="optScenario">
+          <option value="A">Escenario A — $200 (Mayor $90 · 6 premios) ★</option>
+          <option value="B">Escenario B — $200 (Mayor $50 · 12 premios desde $3)</option>
+          <option value="C">Escenario C — $250 (Mayor $90 ampliado · 6 premios)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="optPhone">WhatsApp de pedidos</label>
+        <input id="optPhone" type="text" placeholder="Ej: 099 123 4567 (deja vacío para genérico)" />
+      </div>
+      <div class="field">
+        <label for="optDate">Horario del sorteo</label>
+        <input id="optDate" type="text" value="Viernes 19:00 (hora Ecuador)" />
+      </div>
+    </section>
+
+    <div class="note" id="statusMsg" role="status" aria-live="polite">
+      <strong>Nota:</strong> Las descargas en PNG de alta resolución (<code>1080×1920</code> y <code>1080×1080</code>) funcionan al abrir esta página desde <code>http://localhost:8080</code> o GitHub Pages. Si la abres como archivo local, puedes usar <strong>Imprimir / PDF</strong> o ver las muestras PNG en <code>assets/images/</code>.
+    </div>
+
+    <div class="gallery">
+      <!-- FLYER 1: VERTICAL 9:16 -->
+      <article class="flyer-col">
+        <div class="flyer-meta">
+          <div>
+            <h2>Flyer 1 — Vertical 9:16 (Estados WA / TikTok)</h2>
+            <span>1080 × 1920 px · Gancho principal $90</span>
+          </div>
+          <button type="button" class="btn btn-primary no-print" id="dlVertical">Descargar PNG</button>
+        </div>
+
+        <div class="flyer-vertical" id="previewVertical">
+          <img class="bg-img" src="../assets/images/flyer-fondo-vertical.jpg" alt="" />
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="flyer-content">
+            <div class="crest-pill">
+              <img src="../assets/images/logo-lasalle-tulcan.png" width="56" height="56" alt="Escudo U.E.F. Hermano Miguel La Salle" />
+            </div>
+            <div class="school-label">U.E.F. Hermano Miguel “La Salle” • Tulcán</div>
+            <div class="org-label">Organiza: Comité de Padres de Familia</div>
+
+            <div class="fv-title">GRAN BINGO<br />VIRTUAL SOLIDARIO</div>
+
+            <div class="fv-prize-hero">
+              <div class="kicker">Premio Mayor</div>
+              <div class="amount" id="fvAmount">$90</div>
+              <div class="sub" id="fvSub">1 Colegiatura o Efectivo</div>
+              <div class="ext">Si ganas desde fuera del colegio, recibes el valor en efectivo</div>
+            </div>
+
+            <div class="fv-more" id="fvMore">
+              <strong>+ 5 premios adicionales (6 ganadores):</strong><br />
+              Quinas y figuras: $15 · $15 · $20 · $25 · $35<br />
+              Total en premios: <strong>$200 USD</strong>
+            </div>
+
+            <div class="fv-price-cta">
+              <div class="big">TABLA A $1.00 USD</div>
+              <div class="small">Combo Trío 3×$3 · Combo Familiar 5×$5</div>
+            </div>
+
+            <div class="fv-schedule">
+              Ventas: Lunes a viernes (cierre 18:00)<br />
+              Sorteo en vivo: <span id="fvDate">Viernes 19:00 (hora Ecuador)</span>
+            </div>
+
+            <div class="fv-spacer"></div>
+
+            <div class="fv-bottom">
+              <div class="fv-wa" id="fvWa">Pide tu tabla por WhatsApp</div>
+              <div class="fv-ethics">Participación 100% voluntaria · Fondo para el Plan de Trabajo del Comité de Padres en beneficio directo de los estudiantes.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- FLYER 2: CUADRADO 1:1 -->
+      <article class="flyer-col">
+        <div class="flyer-meta">
+          <div>
+            <h2>Flyer 2 — Cuadrado 1:1 (Facebook / Grupos WA)</h2>
+            <span>1080 × 1080 px · Combos y público externo</span>
+          </div>
+          <button type="button" class="btn btn-primary no-print" id="dlSquare">Descargar PNG</button>
+        </div>
+
+        <div class="flyer-square" id="previewSquare">
+          <img class="bg-img" src="../assets/images/flyer-fondo-cuadrado.jpg" alt="" />
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="flyer-content">
+            <div class="sq-header">
+              <div class="sq-crest">
+                <img src="../assets/images/logo-lasalle-tulcan.png" width="42" height="42" alt="Escudo La Salle Tulcán" />
+              </div>
+              <div>
+                <div class="school-label" style="text-align:left;">U.E.F. Hermano Miguel “La Salle” • Tulcán</div>
+                <div class="org-label" style="text-align:left;">Comité de Padres de Familia</div>
+              </div>
+            </div>
+
+            <div class="sq-title" id="sqTitle">JUEGA POR <span>$1</span><br />Y GANA <span>$90</span></div>
+            <p class="sq-sub" id="sqSub">1 colegiatura o equivalente en efectivo si ganas desde fuera del plantel.</p>
+
+            <div class="sq-combos">
+              <div class="combo-card">
+                <div class="tag">Individual</div>
+                <div class="price">$1</div>
+                <div class="desc">1 tabla</div>
+              </div>
+              <div class="combo-card">
+                <div class="tag">Combo Trío</div>
+                <div class="price">$3</div>
+                <div class="desc">3 tablas</div>
+              </div>
+              <div class="combo-card featured">
+                <div class="tag">Familiar ★</div>
+                <div class="price">$5</div>
+                <div class="desc">5 tablas</div>
+              </div>
+            </div>
+
+            <ul class="sq-bullets" id="sqBullets">
+              <li>6 premios en 1 sola noche ($200 total)</li>
+              <li>Abierto a familia, amigos y Tulcán</li>
+              <li>Todas tus tablas en 1 solo link WA</li>
+              <li>Código único y verificación en vivo</li>
+            </ul>
+
+            <div class="sq-footer">
+              <div class="sq-cta" id="sqCta">Pídelas por WhatsApp</div>
+              <div class="sq-meta"><span id="sqDate">Viernes 19:00 (hora Ecuador)</span> · Participación 100% voluntaria.<br />Plan de Trabajo del Comité de Padres en beneficio estudiantil.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      A: {
+        amount: '$90',
+        sub: '1 Colegiatura o Efectivo',
+        moreLines: ['+ 5 premios adicionales (6 ganadores):', 'Quinas y figuras: $15 · $15 · $20 · $25 · $35', 'Total en premios: $200 USD'],
+        bullet1: '6 premios en 1 sola noche ($200 total)',
+        sqAmount: '$90',
+      },
+      B: {
+        amount: '$50',
+        sub: 'Premio Mayor (Abono o Efectivo)',
+        moreLines: ['+ 11 premios adicionales (12 ganadores):', '5 yapas de $3 · $10 · $15 · $20 · $25 · $30 · $35', 'Total en premios: $200 USD'],
+        bullet1: '12 premios desde $3 ($200 total)',
+        sqAmount: '$50',
+      },
+      C: {
+        amount: '$90',
+        sub: '1 Colegiatura o Efectivo',
+        moreLines: ['+ 5 premios adicionales (6 ganadores):', 'Quinas y figuras: $20 · $25 · $30 · $35 · $50', 'Total en premios: $250 USD'],
+        bullet1: '6 premios ampliados ($250 total)',
+        sqAmount: '$90',
+      },
+    };
+
+    const optScenario = document.getElementById('optScenario');
+    const optPhone = document.getElementById('optPhone');
+    const optDate = document.getElementById('optDate');
+    const statusMsg = document.getElementById('statusMsg');
+
+    function getState() {
+      const sc = SCENARIOS[optScenario.value] || SCENARIOS.A;
+      const phone = optPhone.value.trim();
+      const date = optDate.value.trim() || 'Viernes 19:00 (hora Ecuador)';
+      return { sc, phone, date };
+    }
+
+    function updatePreviews() {
+      const { sc, phone, date } = getState();
+      document.getElementById('fvAmount').textContent = sc.amount;
+      document.getElementById('fvSub').textContent = sc.sub;
+      const fvMore = document.getElementById('fvMore');
+      fvMore.textContent = '';
+      sc.moreLines.forEach((line, i) => {
+        if (i === 0 || i === 2) {
+          const st = document.createElement('strong');
+          st.textContent = line;
+          fvMore.appendChild(st);
+        } else {
+          fvMore.appendChild(document.createTextNode(line));
+        }
+        if (i < sc.moreLines.length - 1) fvMore.appendChild(document.createElement('br'));
+      });
+      document.getElementById('fvDate').textContent = date;
+      document.getElementById('fvWa').textContent = phone ? `WhatsApp pedidos: ${phone}` : 'Pide tu tabla por WhatsApp';
+
+      const sqTitle = document.getElementById('sqTitle');
+      sqTitle.textContent = '';
+      sqTitle.appendChild(document.createTextNode('JUEGA POR '));
+      const s1 = document.createElement('span'); s1.textContent = '$1'; sqTitle.appendChild(s1);
+      sqTitle.appendChild(document.createElement('br'));
+      sqTitle.appendChild(document.createTextNode('Y GANA '));
+      const s2 = document.createElement('span'); s2.textContent = sc.sqAmount; sqTitle.appendChild(s2);
+
+      document.getElementById('sqBullets').children[0].textContent = sc.bullet1;
+      document.getElementById('sqCta').textContent = phone ? `WhatsApp: ${phone}` : 'Pídelas por WhatsApp';
+      document.getElementById('sqDate').textContent = date;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawCover(ctx, img, w, h) {
+      const ir = img.width / img.height;
+      const cr = w / h;
+      let dw, dh, dx, dy;
+      if (ir > cr) { dh = h; dw = h * ir; dx = (w - dw) / 2; dy = 0; }
+      else { dw = w; dh = w / ir; dx = 0; dy = (h - dh) / 2; }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    async function downloadVertical() {
+      const { sc, phone, date } = getState();
+      try {
+        const [bg, logo] = await Promise.all([
+          loadImage('../assets/images/flyer-fondo-vertical.jpg'),
+          loadImage('../assets/images/logo-lasalle-tulcan.png'),
+        ]);
+        const c = document.createElement('canvas');
+        c.width = 1080; c.height = 1920;
+        const ctx = c.getContext('2d');
+        drawCover(ctx, bg, 1080, 1920);
+
+        const g = ctx.createLinearGradient(0, 0, 0, 1920);
+        g.addColorStop(0, 'rgba(15,26,58,0.74)');
+        g.addColorStop(0.54, 'rgba(15,26,58,0.58)');
+        g.addColorStop(0.76, 'rgba(15,26,58,0.12)');
+        g.addColorStop(1, 'rgba(15,26,58,0.88)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        // Escudo
+        ctx.save();
+        ctx.beginPath(); ctx.arc(540, 195, 86, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.lineWidth = 7; ctx.strokeStyle = '#F59E0B'; ctx.stroke();
+        ctx.drawImage(logo, 540 - 70, 195 - 70, 140, 140);
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE” • TULCÁN', 540, 326);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '600 24px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Organiza: Comité de Padres de Familia', 540, 362);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('GRAN BINGO', 540, 468);
+        ctx.fillText('VIRTUAL SOLIDARIO', 540, 558);
+
+        // Hero Premio
+        roundRect(ctx, 90, 608, 900, 310, 26);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(252,211,77,0.85)'; ctx.stroke();
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('PREMIO MAYOR', 540, 658);
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '900 132px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(sc.amount, 540, 788);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 36px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(sc.sub, 540, 842);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '600 23px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Si ganas desde fuera del colegio, recibes el valor en efectivo', 540, 886);
+
+        // Más premios
+        roundRect(ctx, 90, 948, 900, 152, 22);
+        ctx.fillStyle = 'rgba(15,26,58,0.68)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.stroke();
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(sc.moreLines[0], 540, 996);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(sc.moreLines[1], 540, 1036);
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(sc.moreLines[2], 540, 1076);
+
+        // CTA Azul 2D
+        roundRect(ctx, 90, 1134, 900, 134, 20);
+        ctx.fillStyle = '#0057B8'; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 50px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('TABLA A $1.00 USD', 540, 1196);
+        ctx.fillStyle = '#DBEAFE';
+        ctx.font = '700 28px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Combo Trío 3×$3  ·  Combo Familiar 5×$5', 540, 1242);
+
+        // Horario
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Ventas: Lunes a viernes (cierre 18:00)', 540, 1326);
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 32px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(`Sorteo en vivo: ${date}`, 540, 1372);
+
+        // Pie
+        roundRect(ctx, 76, 1700, 928, 146, 20);
+        ctx.fillStyle = 'rgba(15,26,58,0.88)'; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(252,211,77,0.6)'; ctx.stroke();
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(phone ? `WhatsApp pedidos: ${phone}` : 'Pide tu tabla por WhatsApp', 540, 1756);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Participación 100% voluntaria · Fondo para el Plan de Trabajo', 540, 1796);
+        ctx.fillText('del Comité de Padres en beneficio directo de los estudiantes.', 540, 1824);
+
+        const a = document.createElement('a');
+        a.download = `flyer-vertical-bingo-lasalle-${optScenario.value}.png`;
+        a.href = c.toDataURL('image/png');
+        a.click();
+      } catch (err) {
+        statusMsg.textContent = 'Para descargar PNG directo, abre esta página desde http://localhost:8080 o GitHub Pages (o usa Imprimir / PDF).';
+      }
+    }
+
+    async function downloadSquare() {
+      const { sc, phone, date } = getState();
+      try {
+        const [bg, logo] = await Promise.all([
+          loadImage('../assets/images/flyer-fondo-cuadrado.jpg'),
+          loadImage('../assets/images/logo-lasalle-tulcan.png'),
+        ]);
+        const c = document.createElement('canvas');
+        c.width = 1080; c.height = 1080;
+        const ctx = c.getContext('2d');
+        drawCover(ctx, bg, 1080, 1080);
+
+        const g = ctx.createLinearGradient(0, 0, 920, 860);
+        g.addColorStop(0, 'rgba(15,26,58,0.74)');
+        g.addColorStop(0.62, 'rgba(15,26,58,0.44)');
+        g.addColorStop(1, 'rgba(15,26,58,0.02)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1080, 1080);
+
+        // Escudo
+        ctx.save();
+        ctx.beginPath(); ctx.arc(124, 118, 56, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = '#F59E0B'; ctx.stroke();
+        ctx.drawImage(logo, 124 - 44, 118 - 44, 88, 88);
+        ctx.restore();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#FCD34D';
+        ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE” • TULCÁN', 202, 108);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '600 21px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Comité de Padres de Familia', 202, 140);
+
+        // Título
+        ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#FFFFFF'; ctx.fillText('JUEGA POR', 68, 286);
+        ctx.fillStyle = '#FCD34D'; ctx.fillText('$1', 556, 286);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillText('Y GANA', 68, 376);
+        ctx.fillStyle = '#FCD34D'; ctx.fillText(sc.sqAmount, 396, 376);
+
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '600 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('1 colegiatura o equivalente en efectivo', 68, 428);
+        ctx.fillText('si ganas desde fuera del plantel.', 68, 462);
+
+        // Combos
+        const combos = [
+          { tag: 'INDIVIDUAL', price: '$1', desc: '1 tabla', feat: false },
+          { tag: 'COMBO TRÍO', price: '$3', desc: '3 tablas', feat: false },
+          { tag: 'FAMILIAR ★', price: '$5', desc: '5 tablas', feat: true },
+        ];
+        combos.forEach((cb, i) => {
+          const x = 68 + i * 224;
+          roundRect(ctx, x, 502, 206, 160, 18);
+          ctx.fillStyle = cb.feat ? '#FFFBEB' : 'rgba(255,255,255,0.96)';
+          ctx.fill();
+          if (cb.feat) { ctx.lineWidth = 5; ctx.strokeStyle = '#F59E0B'; ctx.stroke(); }
+          ctx.textAlign = 'center';
+          ctx.fillStyle = cb.feat ? '#B45309' : '#0057B8';
+          ctx.font = '800 18px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(cb.tag, x + 103, 540);
+          ctx.fillStyle = '#1B2A59';
+          ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(cb.price, x + 103, 606);
+          ctx.fillStyle = '#4B5563';
+          ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(cb.desc, x + 103, 642);
+        });
+
+        // Viñetas
+        ctx.textAlign = 'left';
+        const bullets = [
+          sc.bullet1,
+          'Abierto a familia, amigos y Tulcán',
+          'Todas tus tablas en 1 solo link WA',
+          'Código único y verificación en vivo',
+        ];
+        bullets.forEach((b, i) => {
+          const y = 720 + i * 44;
+          ctx.fillStyle = '#FCD34D';
+          ctx.font = '900 28px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('✓', 68, y);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '600 26px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(b, 106, y);
+        });
+
+        // CTA
+        roundRect(ctx, 68, 892, 490, 74, 14);
+        ctx.fillStyle = '#0057B8'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(phone ? `WhatsApp: ${phone}` : 'Pídelas por WhatsApp', 313, 939);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(`${date} · Participación 100% voluntaria.`, 68, 1002);
+        ctx.fillText('Plan de Trabajo del Comité de Padres en beneficio estudiantil.', 68, 1028);
+
+        const a = document.createElement('a');
+        a.download = `flyer-cuadrado-bingo-lasalle-${optScenario.value}.png`;
+        a.href = c.toDataURL('image/png');
+        a.click();
+      } catch (err) {
+        statusMsg.textContent = 'Para descargar PNG directo, abre esta página desde http://localhost:8080 o GitHub Pages (o usa Imprimir / PDF).';
+      }
+    }
+
+    optScenario.addEventListener('change', updatePreviews);
+    optPhone.addEventListener('input', updatePreviews);
+    optDate.addEventListener('input', updatePreviews);
+    document.getElementById('dlVertical').addEventListener('click', downloadVertical);
+    document.getElementById('dlSquare').addEventListener('click', downloadSquare);
+    updatePreviews();
+  </script>
+</body>
+</html>

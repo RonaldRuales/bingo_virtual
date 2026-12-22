@@ -75,3 +75,7 @@
 
 ## Actualización 2026-12-22 (v1.10.2 — Premios $90 vs. $50, Externos en Efectivo y Plan de Trabajo)
 - Ampliada [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) a **11 diapositivas**: regla de entrega en **efectivo** para ganadores externos, comparativa **Mayor $90 (6 premios)** vs. **Mayor $50 (12 premios desde $3)** en el mismo presupuesto de $200, simulador con 4 escenarios y nueva diapositiva dedicada al manejo cuidadoso de fondos (**Plan de Trabajo del Comité de Padres**, sin sustituir gastos administrativos de la institución fiscomisional).
+
+## Actualización 2026-12-22 (v1.10.3 — Flyers Publicitarios 9:16 y 1:1 + Generador Editable)
+- Creados dos flyers PNG finales (`assets/images/flyer-vertical-9x16-lasalle.png` y `assets/images/flyer-cuadrado-1x1-lasalle.png`) con escudo oficial, fondos editoriales propios (`flyer-fondo-vertical.jpg`, `flyer-fondo-cuadrado.jpg`) y contraste revisado visualmente.
+- Agregado el estudio editable [flyers-bingo-lasalle.html](../../docs/flyers-bingo-lasalle.html) para insertar el WhatsApp real, cambiar fecha/escenario de premios y exportar PNG (`1080×1920` / `1080×1080`).

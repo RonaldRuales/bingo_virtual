@@ -108,3 +108,11 @@
   - Regla explícita de **pago en efectivo equivalente** cuando el ganador sea una persona externa al colegio.
   - Comparativa directa entre **Escenario A ($200 · Mayor $90 · 6 premios — recomendado)** vs. **Escenario B ($200 · Mayor $50 · 12 premios desde $3)** con veredicto comercial y simulador actualizado (4 escenarios incluyendo $250 y $90 con auspiciantes).
   - Nueva **Diapositiva 5** sobre comunicación delicada y ética del destino de fondos (institución fiscomisional con aporte familiar): enfocado en el **Plan de Trabajo del Comité de Padres** y proyectos complementarios aprobados en Asamblea, aclarando que no reemplaza obligaciones administrativas del plantel.
+
+## [1.10.3] - 2026-12-22
+### Agregado
+- **Dos flyers publicitarios oficiales de alta resolución** con escudo real de la U.E.F. Hermano Miguel "La Salle" — Tulcán, fondos editoriales propios sin texto basura, regla de efectivo para externos y mención ética al Plan de Trabajo del Comité de Padres:
+  - `assets/images/flyer-vertical-9x16-lasalle.png` (**1080×1920** para Estados de WhatsApp, TikTok e Historias).
+  - `assets/images/flyer-cuadrado-1x1-lasalle.png` (**1080×1080** para Feed Facebook, Instagram y grupos de WhatsApp, destacando Combos `$1 / $3 / $5`).
+  - Fondos base limpios (`assets/images/flyer-fondo-vertical.jpg` y `assets/images/flyer-fondo-cuadrado.jpg`).
+- **Estudio editable de flyers** (`docs/flyers-bingo-lasalle.html`) para personalizar número de WhatsApp, fecha y escenario de premios (`$200 Mayor $90`, `$200 Mayor $50 / 12 premios`, `$250`) y descargar en PNG desde `localhost:8080` o GitHub Pages.
