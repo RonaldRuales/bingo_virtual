@@ -32,3 +32,7 @@
 - **Tema institucional:** `lasalle-azul-dorado` (azul marino `#1B2A59`, botones azules 2D `#0057B8`, dorado `#B45309`).
 - **Arrendamiento / Marca Blanca:** Subida segura de logo principal y secundario (PNG/JPG/WebP), presets rápidos y exportar/importar perfil `.json`.
 - **Ganadores y rondas 100% configurables:** Modos `unico`, `empates` (con división automática del premio en USD) y `puestos` (1.º, 2.º, 3.º…), editor de secuencia de rondas y lista completa de ganadores en Locutor, Inicio y Pantalla TV.
+
+## Actualización 2026-12-21 (v1.2.0 — Enlace de Sala, Redes Sociales y QR para WhatsApp)
+- Flujo completo **Compartir sala / QR** en Inicio, Locutor y Pantalla TV (WhatsApp, Facebook, X, compartir nativo, QR escaneable, enlace a Grupo/Canal de WhatsApp y enlace opcional a transmisión en vivo).
+- Botón **Copiar aviso grupo WA** en Locutor para avisos instantáneos sin depender de Telegram ni pagar Meta Business API.

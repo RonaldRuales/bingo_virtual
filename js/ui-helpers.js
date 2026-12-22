@@ -94,6 +94,84 @@ export function openAppDialog({ title, bodyNodes = [], footerButtons = [] }) {
   }
 }
 
+/**
+ * Abre el modal reutilizable para compartir el enlace de la sala en WhatsApp,
+ * Facebook, X, compartir nativo del celular y código QR.
+ */
+export function openShareRoomDialog({ shareData, roomCode, brandName }) {
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: brandName, text: shareData.text, url: shareData.url });
+        return;
+      } catch {
+        // Cancelado por el usuario
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      showToast('Enlace de la sala copiado para compartir.', 'success');
+    } catch {
+      showToast(shareData.url, 'info');
+    }
+  };
+
+  openAppDialog({
+    title: `Invitar a la sala ${roomCode}`,
+    bodyNodes: [
+      h('p', { style: 'font-size:0.9rem;color:var(--color-text-muted);' }, 'Comparte este enlace por WhatsApp, grupos de padres, estados, Facebook o código QR para que se conecten desde cualquier celular:'),
+      h(
+        'div',
+        { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;' },
+        h('input', { type: 'text', className: 'input', value: shareData.url, readonly: true, 'aria-label': 'Enlace de invitación a la sala', style: 'flex:1;min-width:220px;' }),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-blue-2d',
+            onClick: async () => {
+              try {
+                await navigator.clipboard.writeText(shareData.url);
+                showToast('Enlace copiado al portapapeles.', 'success');
+              } catch {
+                showToast('Copia manualmente el enlace del recuadro.', 'warning');
+              }
+            },
+          },
+          'Copiar enlace'
+        )
+      ),
+      h(
+        'div',
+        { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;' },
+        h('a', { className: 'btn btn-success btn-sm', href: shareData.whatsappUrl, target: '_blank', rel: 'noopener noreferrer' }, 'WhatsApp'),
+        h('a', { className: 'btn btn-blue-2d btn-sm', href: shareData.facebookUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Facebook'),
+        h('a', { className: 'btn btn-sm', href: shareData.xUrl, target: '_blank', rel: 'noopener noreferrer' }, 'X / Twitter'),
+        h('button', { type: 'button', className: 'btn btn-sm', onClick: handleNativeShare }, 'Más redes / Celular'),
+        shareData.groupUrl
+          ? h('a', { className: 'btn btn-success btn-sm', href: shareData.groupUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Grupo / Canal WA')
+          : null,
+        shareData.liveUrl
+          ? h('a', { className: 'btn btn-primary btn-sm', href: shareData.liveUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Ver transmisión en vivo')
+          : null
+      ),
+      h(
+        'div',
+        { style: 'display:flex;flex-direction:column;align-items:center;gap:0.4rem;padding:0.75rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:#ffffff;' },
+        h('img', {
+          src: shareData.qrImageUrl,
+          alt: `Código QR para ingresar a la sala ${roomCode}`,
+          width: 200,
+          height: 200,
+          loading: 'lazy',
+        }),
+        h('small', { style: 'color:#475569;' }, 'Escanea para abrir la sala desde el celular')
+      ),
+      h('div', { className: 'notice is-warning', style: 'font-size:0.84rem;' }, 'Importante: para que las bolillas del locutor se actualicen solas en todos los celulares por internet, activa el backend gratuito (Cloudflare Workers o Supabase). Mientras tanto, puedes enviar el enlace del cartón por WhatsApp y transmitir el tablero por Zoom, Meet o Facebook Live.'),
+    ],
+  });
+}
+
 export function closeAppDialog() {
   const dialog = document.getElementById('app-dialog');
   if (!dialog) return;

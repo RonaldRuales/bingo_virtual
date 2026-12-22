@@ -37,6 +37,78 @@ export function buildShareableCardUrl(card, baseUrl = '') {
   return `${origin}?${params.toString()}`;
 }
 
+/**
+ * Construye el enlace público de conexión a la sala para compartir en redes y WhatsApp.
+ */
+export function buildRoomInviteUrl({ roomCode = 'LASALLE-01', view = 'jugador', baseUrl = '' } = {}) {
+  const origin = baseUrl || (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
+  const params = new URLSearchParams({
+    vista: view,
+    sala: String(roomCode || 'LASALLE-01').toUpperCase(),
+  });
+  return `${origin}?${params.toString()}`;
+}
+
+/**
+ * Construye enlaces de invitación para redes sociales (0 costo, sin APIs ni tokens).
+ */
+export function buildSocialShareData({ config, session, notificationsConfig, view = 'jugador' }) {
+  const roomCode = session?.roomCode || config?.cloud?.roomCode || 'LASALLE-01';
+  const url = buildRoomInviteUrl({ roomCode, view });
+  const tpl =
+    notificationsConfig?.whatsapp?.inviteTemplate ||
+    '¡Participa en {marca}! {organizador}\nSala: {sala}\nConéctate aquí: {enlace}';
+  const text = interpolateTemplate(tpl, {
+    marca: config?.brand?.name || 'Bingo Virtual Pro',
+    organizador: config?.brand?.organizer || '',
+    sala: roomCode,
+    precio: `${config?.brand?.currencySymbol || '$'}${Number(config?.game?.cardPrice || 0).toFixed(2)}`,
+    enlace: url,
+  });
+  const encodedText = encodeURIComponent(text);
+  const encodedUrl = encodeURIComponent(url);
+  const liveUrl = String(notificationsConfig?.whatsapp?.liveStreamUrl || '').trim();
+  const groupUrl = String(notificationsConfig?.whatsapp?.groupInviteUrl || '').trim();
+
+  return {
+    url,
+    text,
+    whatsappUrl: `https://wa.me/?text=${encodedText}`,
+    facebookUrl: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+    xUrl: `https://twitter.com/intent/tweet?text=${encodedText}`,
+    qrImageUrl: `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodedUrl}`,
+    liveUrl: /^https:\/\//i.test(liveUrl) ? liveUrl : '',
+    groupUrl: /^https:\/\//i.test(groupUrl) ? groupUrl : '',
+  };
+}
+
+/**
+ * Genera el texto listo para copiar y pegar en un Grupo o Canal de WhatsApp del evento.
+ */
+export function buildGroupAnnouncementText({ config, session, activeRound, activePattern }) {
+  const url = buildRoomInviteUrl({ roomCode: session.roomCode, view: 'jugador' });
+  const lines = [
+    `🔔 ${config.brand.name}`,
+    config.brand.organizer || '',
+    `• ${activeRound?.label || 'Partida en vivo'} — Patrón: ${activePattern?.name || ''}`,
+    `• Bolillas cantadas: ${session.drawnNumbers.length}`,
+  ];
+  if (session.lastBall !== null) {
+    lines.push(`• Última bolilla: ${session.lastBall}`);
+  }
+  if (activeRound?.prizeLabel) {
+    lines.push(`• Premio: ${activeRound.prizeLabel}`);
+  }
+  if (session.winners?.length > 0) {
+    lines.push(`🏆 Ganadores registrados (${session.winners.length}):`);
+    for (const w of session.winners.slice(0, 5)) {
+      lines.push(`  - ${w.placeLabel ? `${w.placeLabel}: ` : ''}${w.buyerName} (${w.cardCode})`);
+    }
+  }
+  lines.push(`👉 Conéctate aquí: ${url}`);
+  return lines.filter(Boolean).join('\n');
+}
+
 export function buildWhatsAppSaleUrl({ sale, card, config, notificationsConfig }) {
   const phone = normalizePhone(sale.buyerPhone, notificationsConfig.whatsapp.countryCode);
   const round = config.game.roundSequence[config.game.activeRoundIndex] || { label: 'Partida en vivo' };

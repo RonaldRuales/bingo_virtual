@@ -1,6 +1,7 @@
 import { getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
-import { formatMoney, h, renderPatternMini } from '../ui-helpers.js';
+import { buildSocialShareData } from '../../services/notification.service.js';
+import { formatMoney, h, openShareRoomDialog, renderPatternMini } from '../ui-helpers.js';
 
 export function renderDashboardView({ state, actions }) {
   const { config, session, sales } = state;
@@ -53,7 +54,21 @@ export function renderDashboardView({ state, actions }) {
         { className: 'hero-actions' },
         h('button', { type: 'button', className: 'btn btn-blue-2d btn-lg', onClick: () => actions.navigate('ventas') }, 'Vender cartones'),
         h('button', { type: 'button', className: 'btn btn-primary btn-lg', onClick: () => actions.navigate('locutor') }, 'Abrir panel de locutor'),
-        h('button', { type: 'button', className: 'btn btn-lg', onClick: () => actions.navigate('tv') }, 'Pantalla TV en vivo')
+        h('button', { type: 'button', className: 'btn btn-lg', onClick: () => actions.navigate('tv') }, 'Pantalla TV en vivo'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-success btn-lg',
+            onClick: () =>
+              openShareRoomDialog({
+                shareData: buildSocialShareData({ config, session, notificationsConfig: state.notifications, view: 'jugador' }),
+                roomCode: session.roomCode,
+                brandName: config.brand.name,
+              }),
+          },
+          'Compartir sala / QR'
+        )
       )
     ),
     h(

@@ -1,12 +1,13 @@
 import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById, getPatternsByVariant } from '../../data/patterns.js';
-import { buildWhatsAppWinnerUrl } from '../../services/notification.service.js';
+import { buildGroupAnnouncementText, buildSocialShareData, buildWhatsAppWinnerUrl } from '../../services/notification.service.js';
 import { evaluateCardPattern, scanCardsStatus } from '../../services/pattern-checker.service.js';
 import {
   formatDateTime,
   formatMoney,
   h,
   openAppDialog,
+  openShareRoomDialog,
   renderBingoCard,
   renderCallerBoard,
   renderHeroBall,
@@ -138,6 +139,37 @@ export function renderCallerView({ state, actions, runtime }) {
               )
             : null,
           h('button', { type: 'button', className: 'btn', onClick: () => actions.navigate('tv') }, 'Abrir pantalla TV'),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-success',
+              onClick: () =>
+                openShareRoomDialog({
+                  shareData: buildSocialShareData({ config, session, notificationsConfig: notifications, view: 'jugador' }),
+                  roomCode: session.roomCode,
+                  brandName: config.brand.name,
+                }),
+            },
+            'Compartir sala / QR'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn',
+              onClick: async () => {
+                const msg = buildGroupAnnouncementText({ config, session, activeRound, activePattern });
+                try {
+                  await navigator.clipboard.writeText(msg);
+                  showToast('Aviso copiado. Pégalo en tu grupo o canal de WhatsApp.', 'success');
+                } catch {
+                  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                }
+              },
+            },
+            'Copiar aviso grupo WA'
+          ),
           h(
             'button',
             {

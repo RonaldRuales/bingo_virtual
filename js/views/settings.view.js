@@ -447,20 +447,26 @@ export function renderSettingsView({ state, actions }) {
   const hookUrl = h('input', { id: 'cfg-hook-url', className: 'input', value: notifications.backendWebhook.endpointUrl, placeholder: 'https://tu-worker.workers.dev/api/notify' });
   const tgViaBackend = h('input', { type: 'checkbox', checked: Boolean(notifications.backendWebhook.notifyTelegramViaBackend) });
   const emailViaBackend = h('input', { type: 'checkbox', checked: Boolean(notifications.backendWebhook.notifyEmailViaBackend) });
+  const waGroupUrl = h('input', { id: 'cfg-wa-group', className: 'input', type: 'url', value: notifications.whatsapp.groupInviteUrl || '', placeholder: 'https://chat.whatsapp.com/...' });
+  const liveStreamUrl = h('input', { id: 'cfg-live-url', className: 'input', type: 'url', value: notifications.whatsapp.liveStreamUrl || '', placeholder: 'https://youtube.com/live/... o Zoom/Meet/FB Live' });
   const waTemplate = h('textarea', { id: 'cfg-wa-tpl', className: 'textarea' }, notifications.whatsapp.saleTemplate);
   const notifTestResult = h('div', { role: 'status', 'aria-live': 'polite' });
 
   const notifCard = h(
     'section',
     { className: 'card' },
-    h('div', { className: 'card-header' }, h('h2', {}, 'Notificaciones gratuitas multicanal'), h('span', { className: 'badge badge-success' }, 'Cero secretos en navegador')),
+    h('div', { className: 'card-header' }, h('h2', {}, 'Notificaciones gratuitas multicanal y redes'), h('span', { className: 'badge badge-success' }, 'Cero secretos en navegador')),
     h(
       'form',
       {
         onSubmit: (evt) => {
           evt.preventDefault();
           actions.updateNotificationsPatch({
-            whatsapp: { saleTemplate: waTemplate.value },
+            whatsapp: {
+              saleTemplate: waTemplate.value,
+              groupInviteUrl: waGroupUrl.value.trim(),
+              liveStreamUrl: liveStreamUrl.value.trim(),
+            },
             ntfy: { enabled: ntfyEnabled.checked, topic: ntfyTopic.value.trim() },
             backendWebhook: {
               enabled: hookEnabled.checked,
@@ -469,13 +475,15 @@ export function renderSettingsView({ state, actions }) {
               notifyEmailViaBackend: emailViaBackend.checked,
             },
           });
-          showToast('Configuración de notificaciones guardada.', 'success');
+          showToast('Configuración de notificaciones y redes guardada.', 'success');
         },
         style: 'display:flex;flex-direction:column;gap:1rem;',
       },
       h(
         'div',
         { className: 'form-grid' },
+        h('div', { className: 'field' }, h('label', { for: 'cfg-wa-group' }, 'Enlace de Grupo o Canal de WhatsApp'), waGroupUrl, h('small', {}, 'Se incluye en el botón Compartir sala / QR.')),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-live-url' }, 'Enlace de transmisión en vivo (Zoom / FB / YT)'), liveStreamUrl, h('small', {}, 'Opcional para proyectar el bolillero en vivo.')),
         h('div', { className: 'field' }, h('label', { for: 'cfg-ntfy-topic' }, 'Tópico ntfy.sh (Push gratis al celular)'), ntfyTopic, h('label', { className: 'checkbox-row' }, ntfyEnabled, 'Activar ntfy.sh')),
         h('div', { className: 'field' }, h('label', { for: 'cfg-hook-url' }, 'Webhook Backend (Telegram / Resend)'), hookUrl, h('label', { className: 'checkbox-row' }, hookEnabled, 'Activar webhook'))
       ),

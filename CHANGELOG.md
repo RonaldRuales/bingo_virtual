@@ -26,3 +26,9 @@
 - **Política configurable de ganadores**: `Solo 1 ganador por ronda`, `Permitir empates en la misma bolilla` (con división automática del premio monetario) y `Varios puestos (1.º, 2.º, 3.º…)`.
 - **Editor completo de secuencia de rondas y premios** en Configuración, botón **"Siguiente ronda"** en Locutor, botón **Quitar ganador** y listado completo de ganadores en Pantalla TV e Inicio.
 - Actualización de `STORAGE_KEY` y caché del Service Worker a `v2`.
+
+## [1.2.0] - 2026-12-21
+### Agregado
+- Botón **Compartir sala / QR** en **Inicio**, **Locutor** y **Pantalla TV** con enlace directo de conexión (`?vista=jugador&sala=...`), **WhatsApp**, **Facebook**, **X / Twitter**, compartir nativo del celular (`navigator.share`) y **código QR** escaneable.
+- Botón **Copiar aviso grupo WA** en **Locutor** para pegar el estado de la ronda, última bolilla, premio y ganadores en un Grupo o Canal de WhatsApp en 1 segundo.
+- Campos configurables de **Enlace de Grupo o Canal de WhatsApp** y **Enlace de transmisión en vivo (Zoom / Meet / Facebook Live / YouTube Live)** en Configuración.

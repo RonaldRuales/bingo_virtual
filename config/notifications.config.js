@@ -15,6 +15,14 @@ export const DEFAULT_NOTIFICATIONS_CONFIG = Object.freeze({
     enabled: true,
     organizerPhone: '', // Formato internacional sin '+' (ej: 593991234567)
     countryCode: '593',
+    groupInviteUrl: '', // Opcional: enlace al Grupo o Canal de WhatsApp del evento
+    liveStreamUrl: '', // Opcional: enlace de Zoom, Meet, Facebook Live o YouTube Live
+    inviteTemplate:
+      '¡Participa en {marca}!\n' +
+      '{organizador}\n' +
+      '• Sala: {sala}\n' +
+      '• Precio por cartón: {precio}\n' +
+      '• Conéctate aquí: {enlace}',
     saleTemplate:
       'Hola {jugador}, tu cartón de {marca} ya está registrado.\n' +
       '• Código: {codigo}\n' +
