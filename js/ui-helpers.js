@@ -222,16 +222,40 @@ export function renderHeroBall(num, variant = '75', isTv = false) {
 
 /**
  * Renderiza el tablero completo de control (1–75 o 1–90).
+ * Si se pasa `onToggleBall`, cada número es un botón clicable para marcar/desmarcar
+ * bolillas físicas durante transmisiones en TikTok Live o Facebook Live.
  */
-export function renderCallerBoard(drawnNumbers, lastBall, variant = '75') {
+export function renderCallerBoard(drawnNumbers, lastBall, variant = '75', onToggleBall = null) {
   const drawnSet = new Set(drawnNumbers.map(Number));
+  const interactive = typeof onToggleBall === 'function';
+
+  const makeCell = (n, labelText) => {
+    const isDrawn = drawnSet.has(n);
+    const cls = ['board-cell'];
+    if (isDrawn) cls.push('is-drawn');
+    if (Number(lastBall) === n) cls.push('is-last');
+
+    if (interactive) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: cls.join(' '),
+          style: 'cursor:pointer;font-family:inherit;',
+          'aria-pressed': isDrawn ? 'true' : 'false',
+          'aria-label': `${labelText}${isDrawn ? ' cantada (clic para desmarcar)' : ' (clic para marcar)'}`,
+          onClick: () => onToggleBall(n),
+        },
+        String(n)
+      );
+    }
+    return h('div', { className: cls.join(' '), 'aria-label': `${labelText}${isDrawn ? ' cantada' : ''}` }, String(n));
+  };
+
   if (String(variant) === '90') {
     const cells = [];
     for (let n = 1; n <= 90; n++) {
-      const cls = ['board-cell'];
-      if (drawnSet.has(n)) cls.push('is-drawn');
-      if (Number(lastBall) === n) cls.push('is-last');
-      cells.push(h('div', { className: cls.join(' '), 'aria-label': `Número ${n}${drawnSet.has(n) ? ' cantado' : ''}` }, String(n)));
+      cells.push(makeCell(n, `Número ${n}`));
     }
     return h('div', { className: 'caller-board-90' }, cells);
   }
@@ -256,14 +280,7 @@ export function renderCallerBoard(drawnNumbers, lastBall, variant = '75') {
           h('div', { className: `board-letter-badge col-${row.letter}` }, row.letter),
           Array.from({ length: row.max - row.min + 1 }, (_, i) => {
             const n = row.min + i;
-            const cls = ['board-cell'];
-            if (drawnSet.has(n)) cls.push('is-drawn');
-            if (Number(lastBall) === n) cls.push('is-last');
-            return h(
-              'div',
-              { className: cls.join(' '), 'aria-label': `${row.letter} ${n}${drawnSet.has(n) ? ' cantado' : ''}` },
-              String(n)
-            );
+            return makeCell(n, `${row.letter} ${n}`);
           })
         )
       )

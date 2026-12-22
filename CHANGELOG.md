@@ -65,3 +65,11 @@
   - **Bitácora de Auditoría** con filtro por acción y exportación CSV para rendición de cuentas.
 - Selector de **Responsable / Vendedor** y **Canal (`fisico`/`virtual`)** en **Ventas** y en **Imprimir PDF**.
 - **Anulación auditable obligatoria**: al anular una venta se exige motivo y quién autoriza; ninguna venta ni entrega se borra del historial.
+
+## [1.7.0] - 2026-12-21
+### Agregado
+- **Modo Bolillero Físico / Manual** en el **Panel de Locutor** (ideal para **TikTok Live** y **Facebook Live** con tómbola real):
+  - Cada número del tablero `1–75` / `1–90` ahora es un botón clicable para **marcar o desmarcar** bolillas físicas al instante, actualizando la **Pantalla TV**, la voz en español y el radar automático de ganadores.
+  - Recuadro de **ingreso rápido por teclado** (ej. escribir `52` o `G52` + `Enter`).
+  - Botón **Deshacer última** para corregir un clic equivocado en vivo sin reiniciar el tablero.
+  - Registro automático en la **Bitácora de Auditoría** (`BOLILLA_FISICA_MARCADA`, `BOLILLA_DESMARCADA`, `BOLILLA_DESHECHA`).

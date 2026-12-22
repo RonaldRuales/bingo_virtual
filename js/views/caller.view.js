@@ -262,16 +262,59 @@ export function renderCallerView({ state, actions, runtime }) {
     )
   );
 
+  const quickBallInput = h('input', {
+    id: 'quick-physical-ball',
+    className: 'input',
+    type: 'text',
+    placeholder: `Ej: ${config.game.variant === '90' ? '42' : '52 o G52'}`,
+    style: 'max-width:150px;',
+    'aria-label': 'Escribir número de bolilla física',
+  });
+
+  const handleQuickBall = (evt) => {
+    evt.preventDefault();
+    const digits = quickBallInput.value.replace(/\D/g, '');
+    const num = Number(digits);
+    if (!num || num < 1 || num > maxBalls) {
+      showToast(`Ingresa un número válido entre 1 y ${maxBalls}.`, 'warning');
+      return;
+    }
+    actions.toggleManualBall(num, true);
+    quickBallInput.value = '';
+    quickBallInput.focus();
+  };
+
   const boardPanel = h(
     'section',
     { className: 'card' },
     h(
       'div',
       { className: 'card-header' },
-      h('h2', {}, `Tablero oficial (1–${maxBalls})`),
+      h(
+        'div',
+        {},
+        h('h2', {}, `Tablero oficial (1–${maxBalls}) — Toca para marcar bolillas físicas`),
+        h('small', { style: 'color:var(--color-text-muted);' }, 'Ideal para TikTok Live / Facebook Live con tómbola física: clic en un número lo marca o desmarca al instante y actualiza la Pantalla TV y el radar de ganadores.')
+      ),
       h(
         'div',
         { style: 'display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;' },
+        h(
+          'form',
+          { onSubmit: handleQuickBall, style: 'display:flex;gap:0.35rem;align-items:center;' },
+          quickBallInput,
+          h('button', { type: 'submit', className: 'btn btn-blue-2d btn-sm' }, 'Marcar')
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-sm',
+            disabled: session.drawnNumbers.length === 0,
+            onClick: () => actions.undoLastBall(),
+          },
+          'Deshacer última'
+        ),
         h(
           'label',
           { className: 'checkbox-row' },
@@ -280,7 +323,7 @@ export function renderCallerView({ state, actions, runtime }) {
             checked: config.game.voiceEnabled,
             onChange: (e) => actions.updateConfigPatch({ game: { voiceEnabled: e.target.checked } }),
           }),
-          'Voz en español'
+          'Voz'
         ),
         h(
           'label',
@@ -294,7 +337,7 @@ export function renderCallerView({ state, actions, runtime }) {
         )
       )
     ),
-    renderCallerBoard(session.drawnNumbers, session.lastBall, config.game.variant)
+    renderCallerBoard(session.drawnNumbers, session.lastBall, config.game.variant, (n) => actions.toggleManualBall(n))
   );
 
   const codeInput = h('input', { id: 'verify-card-code', className: 'input', type: 'text', placeholder: 'Ej: LST-A8K3P2', style: 'max-width:260px;' });

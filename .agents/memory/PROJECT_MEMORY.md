@@ -55,3 +55,6 @@
 - Nueva vista **Vendedores** con registro de responsables físicos/virtuales, conciliación automática de caja (`settlements`), alertas de anulaciones y bitácora filtrable exportable a CSV.
 - Anulaciones con motivo y autorizador obligatorio; cero borrado físico de ventas o entregas.
 - Pendiente para blindaje total multi-usuario en la nube: desplegar backend Cloudflare Workers + D1 con roles autenticados (Administrador / Tesorero / Vendedor) para que la bitácora sea 100% centralizada e inalterable desde el navegador del vendedor.
+
+## Actualización 2026-12-21 (v1.7.0 — Marcado Manual de Bolillas Físicas para TikTok/Facebook Live)
+- Tablero 1–75 / 1–90 interactivo en Locutor con ingreso rápido por teclado, deshacer última bolilla y sincronización inmediata hacia Pantalla TV y auditoría.

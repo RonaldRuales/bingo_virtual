@@ -302,6 +302,65 @@ const actions = {
     persistAndRender();
   },
 
+  /**
+   * Permite marcar o desmarcar manualmente bolillas físicas durante transmisiones
+   * en TikTok Live / Facebook Live con tómbola real.
+   */
+  toggleManualBall(num, onlyMark = false) {
+    const n = Number(num);
+    const max = String(state.config.game.variant) === '90' ? 90 : 75;
+    if (!Number.isInteger(n) || n < 1 || n > max) return;
+
+    ensurePoolInitialized();
+    const idx = state.session.drawnNumbers.indexOf(n);
+
+    if (idx !== -1) {
+      if (onlyMark) {
+        showToast(`La bolilla ${formatBallLabel(n, state.config.game.variant)} ya estaba marcada.`, 'info');
+        return;
+      }
+      state.session.drawnNumbers.splice(idx, 1);
+      if (!state.session.remainingPool.includes(n)) {
+        state.session.remainingPool.push(n);
+      }
+      state.session.lastBall = state.session.drawnNumbers.length > 0
+        ? state.session.drawnNumbers[state.session.drawnNumbers.length - 1]
+        : null;
+      appendAudit(state, 'BOLILLA_DESMARCADA', `${formatBallLabel(n, state.config.game.variant)} (corrección manual)`);
+      persistAndRender();
+      showToast(`Bolilla ${formatBallLabel(n, state.config.game.variant)} desmarcada.`, 'info');
+      return;
+    }
+
+    state.session.drawnNumbers.push(n);
+    state.session.remainingPool = state.session.remainingPool.filter((x) => x !== n);
+    state.session.lastBall = n;
+    state.session.status = 'en_curso';
+    if (!state.session.startedAt) state.session.startedAt = new Date().toISOString();
+
+    if (state.config.game.soundEffectsEnabled) playDrawSound();
+    if (state.config.game.voiceEnabled) {
+      speakBall(n, state.config.game.variant, state.config.game.voiceRate);
+    }
+
+    appendAudit(state, 'BOLILLA_FISICA_MARCADA', formatBallLabel(n, state.config.game.variant));
+    persistAndRender();
+  },
+
+  undoLastBall() {
+    if (state.session.drawnNumbers.length === 0) return;
+    const removed = state.session.drawnNumbers.pop();
+    if (!state.session.remainingPool.includes(removed)) {
+      state.session.remainingPool.push(removed);
+    }
+    state.session.lastBall = state.session.drawnNumbers.length > 0
+      ? state.session.drawnNumbers[state.session.drawnNumbers.length - 1]
+      : null;
+    appendAudit(state, 'BOLILLA_DESHECHA', formatBallLabel(removed, state.config.game.variant));
+    persistAndRender();
+    showToast(`Se deshizo la última bolilla (${formatBallLabel(removed, state.config.game.variant)}).`, 'info');
+  },
+
   toggleAutoDraw() {
     if (runtime.autoDrawActive) {
       stopAutoDraw();
