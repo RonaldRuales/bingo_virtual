@@ -1,3 +1,16 @@
+import {
+  MENU_LABELS,
+  USER_ROLES,
+  clearAuthSession,
+  createUserRecord,
+  formatActorForAudit,
+  getActiveAuthSession,
+  getAllowedViewsForUserRole,
+  getCompactDeviceLabel,
+  hashPasswordPbkdf2,
+  saveAuthSession,
+  verifyUserCredentials,
+} from '../services/auth.service.js';
 import { formatBallLabel, getActiveRound } from '../config/app.config.js';
 import { REINTEGRO_MASCOTS } from '../data/mascots.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
@@ -18,17 +31,20 @@ import { playBingoFanfare, playDrawSound, speakAnnouncement, speakBall } from '.
 import { clearEl, h, showToast } from './ui-helpers.js';
 import { renderCallerView } from './views/caller.view.js';
 import { renderDashboardView } from './views/dashboard.view.js';
+import { renderLoginView } from './views/login.view.js';
 import { renderPlayerView } from './views/player.view.js';
 import { renderPosView } from './views/pos.view.js';
 import { renderPrintView } from './views/print.view.js';
 import { computeSellerSummary, renderSellersView } from './views/sellers.view.js';
 import { renderSettingsView } from './views/settings.view.js';
 import { renderTvView } from './views/tv.view.js';
+import { renderUsersView } from './views/users.view.js';
 
 const ALL_NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'ventas', label: 'Ventas' },
   { id: 'vendedores', label: 'Vendedores' },
+  { id: 'usuarios', label: 'Usuarios' },
   { id: 'imprimir', label: 'Imprimir PDF' },
   { id: 'locutor', label: 'Locutor' },
   { id: 'jugador', label: 'Jugador' },
@@ -36,12 +52,16 @@ const ALL_NAV_ITEMS = [
   { id: 'config', label: 'Configuración' },
 ];
 
-function getVisibleNavItems(roleMode) {
+function getVisibleNavItems(roleMode, currentUser = null) {
   if (roleMode === 'jugador') {
     return [
       { id: 'jugador', label: 'Mis cartones' },
       { id: 'tv', label: 'Ver en vivo' },
     ];
+  }
+  if (currentUser) {
+    const allowedIds = getAllowedViewsForUserRole(currentUser.role);
+    return ALL_NAV_ITEMS.filter((i) => allowedIds.includes(i.id));
   }
   if (roleMode === 'vendedor') {
     return [
@@ -49,14 +69,23 @@ function getVisibleNavItems(roleMode) {
       { id: 'tv', label: 'Ver en vivo' },
     ];
   }
-  return ALL_NAV_ITEMS;
+  return [];
 }
 
 const state = loadState();
+if (!Array.isArray(state.users)) state.users = [];
 
 const runtime = {
   roleMode: 'admin', // 'admin' | 'jugador' | 'vendedor'
   activeView: 'inicio',
+  currentUser: getActiveAuthSession(),
+  authError: '',
+  showDeletedUsers: false,
+  showDeletedSellers: false,
+  forensicUserFilter: 'todos',
+  forensicMenuFilter: 'todos',
+  forensicActionFilter: 'todas',
+  forensicSearch: '',
   autoDrawActive: false,
   autoDrawTimer: null,
   playerAutoMark: true,
@@ -142,6 +171,17 @@ function recalculateRoundPrizeShares(roundIndex) {
   }
 }
 
+function auditEvent(action, detail, menuOverride = '', extra = {}) {
+  const menuLabel = menuOverride || MENU_LABELS[runtime.activeView] || 'General';
+  appendAudit(state, action, detail, {
+    actor: extra.actor || formatActorForAudit(runtime.currentUser),
+    menu: menuLabel,
+    entityType: extra.entityType || '',
+    entityId: extra.entityId || '',
+    device: getCompactDeviceLabel(),
+  });
+}
+
 function persistAndRender() {
   saveState(state);
   render();
@@ -149,10 +189,16 @@ function persistAndRender() {
 
 const actions = {
   navigate(viewId) {
-    const allowed = getVisibleNavItems(runtime.roleMode);
+    const allowed = getVisibleNavItems(runtime.roleMode, runtime.currentUser);
+    if (allowed.length === 0) {
+      runtime.activeView = viewId;
+      render();
+      return;
+    }
     if (!allowed.some((i) => i.id === viewId)) {
       viewId = allowed[0].id;
     }
+    const changed = runtime.activeView !== viewId;
     runtime.activeView = viewId;
     if (viewId !== 'locutor' && viewId !== 'tv' && runtime.autoDrawActive) {
       stopAutoDraw();
@@ -160,8 +206,214 @@ const actions = {
     const url = new URL(window.location.href);
     url.searchParams.set('vista', viewId);
     window.history.replaceState({}, '', url.toString());
+    if (changed && runtime.currentUser) {
+      auditEvent('MENU_INGRESO', `Ingresó al menú "${MENU_LABELS[viewId] || viewId}"`, MENU_LABELS[viewId] || viewId);
+      saveState(state);
+    }
     render();
     document.getElementById('main-content')?.focus({ preventScroll: true });
+  },
+
+  enterPublicPlayerMode() {
+    runtime.roleMode = 'jugador';
+    runtime.activeView = 'jugador';
+    render();
+  },
+
+  enterPublicTvMode() {
+    runtime.roleMode = 'jugador';
+    runtime.activeView = 'tv';
+    render();
+  },
+
+  async bootstrapAdminUser({ name, username, password }) {
+    try {
+      if ((state.users || []).some((u) => u.status !== 'eliminado')) {
+        runtime.authError = 'Ya existe un administrador registrado. Inicia sesión.';
+        render();
+        return false;
+      }
+      const adminUser = await createUserRecord({
+        name,
+        username,
+        role: 'admin',
+        password,
+        createdBy: 'Configuración inicial',
+      });
+      state.users = [adminUser];
+      runtime.currentUser = saveAuthSession(adminUser);
+      runtime.authError = '';
+      runtime.roleMode = 'admin';
+      runtime.activeView = 'inicio';
+      auditEvent('ADMIN_BOOTSTRAP', `Administrador inicial creado: ${adminUser.username} (${adminUser.name})`, 'Acceso', {
+        actor: formatActorForAudit(runtime.currentUser),
+        entityType: 'usuario',
+        entityId: adminUser.id,
+      });
+      persistAndRender();
+      showToast(`Bienvenido, ${adminUser.name}. Acceso completo activado.`, 'success');
+      return true;
+    } catch (err) {
+      runtime.authError = err.message || 'No se pudo crear la cuenta.';
+      render();
+      return false;
+    }
+  },
+
+  async loginWithCredentials(username, password) {
+    const res = await verifyUserCredentials(state.users, username, password);
+    if (!res.ok) {
+      const failActor = res.user
+        ? { userId: res.user.id, username: res.user.username, userName: res.user.name, userRole: res.user.role }
+        : { userId: '', username: String(username || '').trim().toLowerCase(), userName: 'Intento no autorizado', userRole: 'desconocido' };
+      const act = res.reason === 'locked_now' || res.reason === 'locked' ? 'LOGIN_BLOQUEADO' : 'LOGIN_FALLIDO';
+      auditEvent(act, res.message, 'Acceso', { actor: failActor, entityType: 'acceso' });
+      runtime.authError = res.message;
+      persistAndRender();
+      return false;
+    }
+    const user = res.user;
+    runtime.currentUser = saveAuthSession(user);
+    runtime.authError = '';
+    runtime.roleMode = user.role === 'vendedor' ? 'vendedor' : 'admin';
+    const allowedViews = getAllowedViewsForUserRole(user.role);
+    runtime.activeView = allowedViews.includes(runtime.activeView) ? runtime.activeView : allowedViews[0];
+    auditEvent('LOGIN_OK', `Ingreso exitoso al sistema → menú "${MENU_LABELS[runtime.activeView] || runtime.activeView}"`, 'Acceso', {
+      actor: formatActorForAudit(runtime.currentUser),
+      entityType: 'usuario',
+      entityId: user.id,
+    });
+    persistAndRender();
+    showToast(`Sesión iniciada: ${user.name} (${USER_ROLES[user.role]?.label || user.role}).`, 'success');
+    return true;
+  },
+
+  logoutUser() {
+    if (runtime.currentUser) {
+      auditEvent('LOGOUT', `Cerró sesión desde el menú "${MENU_LABELS[runtime.activeView] || runtime.activeView}"`, 'Acceso');
+      saveState(state);
+    }
+    stopAutoDraw();
+    clearAuthSession();
+    runtime.currentUser = null;
+    runtime.authError = '';
+    render();
+    showToast('Sesión cerrada de forma segura.', 'info');
+  },
+
+  async createUserAccount({ name, username, role, sellerId = '', password }) {
+    try {
+      const exists = (state.users || []).some((u) => u.username === String(username || '').trim().toLowerCase());
+      if (exists) {
+        showToast('Ese nombre de usuario ya está registrado. Elige otro.', 'warning');
+        return false;
+      }
+      const seller = sellerId ? (state.sellers || []).find((s) => s.id === sellerId) : null;
+      const user = await createUserRecord({
+        name,
+        username,
+        role,
+        password,
+        sellerId: seller ? seller.id : '',
+        sellerName: seller ? seller.name : '',
+        createdBy: runtime.currentUser?.username || 'admin',
+      });
+      if (!Array.isArray(state.users)) state.users = [];
+      state.users.unshift(user);
+      auditEvent('USUARIO_CREADO', `${user.username} (${user.name}) • Rol: ${user.role}${seller ? ` • Local: ${seller.name}` : ''}`, 'Usuarios', { entityType: 'usuario', entityId: user.id });
+      persistAndRender();
+      showToast(`Usuario ${user.username} creado correctamente.`, 'success');
+      return true;
+    } catch (err) {
+      showToast(err.message || 'No se pudo crear el usuario.', 'warning');
+      return false;
+    }
+  },
+
+  updateUserAccount(userId, patch) {
+    const user = (state.users || []).find((u) => u.id === userId);
+    if (!user) return;
+    if (user.role === 'admin' && patch.role !== 'admin') {
+      const otherAdmins = (state.users || []).filter((u) => u.id !== userId && u.role === 'admin' && u.status === 'activo').length;
+      if (otherAdmins === 0) {
+        showToast('No puedes quitar el rol Admin al último administrador activo.', 'warning');
+        return;
+      }
+    }
+    const changes = [];
+    if (patch.name && patch.name !== user.name) { changes.push(`nombre: "${user.name}" → "${patch.name}"`); user.name = patch.name; }
+    if (patch.role && patch.role !== user.role) { changes.push(`rol: ${user.role} → ${patch.role}`); user.role = patch.role; }
+    if (patch.status && patch.status !== user.status) { changes.push(`estado: ${user.status} → ${patch.status}`); user.status = patch.status; }
+    if (patch.sellerId !== undefined && patch.sellerId !== (user.sellerId || '')) {
+      const seller = patch.sellerId ? (state.sellers || []).find((s) => s.id === patch.sellerId) : null;
+      changes.push(`local: "${user.sellerName || 'ninguno'}" → "${seller ? seller.name : 'ninguno'}"`);
+      user.sellerId = seller ? seller.id : '';
+      user.sellerName = seller ? seller.name : '';
+    }
+    user.updatedAt = new Date().toISOString();
+    auditEvent('USUARIO_EDITADO', `${user.username}: ${changes.length ? changes.join(', ') : 'sin cambios'}`, 'Usuarios', { entityType: 'usuario', entityId: user.id });
+    persistAndRender();
+    showToast(`Usuario ${user.username} actualizado.`, 'success');
+  },
+
+  async resetUserPassword(userId, newPassword) {
+    const user = (state.users || []).find((u) => u.id === userId);
+    if (!user) return;
+    const { hash, salt, algo } = await hashPasswordPbkdf2(newPassword);
+    user.passwordHash = hash;
+    user.passwordSalt = salt;
+    user.passwordAlgo = algo;
+    user.failedAttempts = 0;
+    user.lockedUntil = null;
+    user.updatedAt = new Date().toISOString();
+    auditEvent('USUARIO_CLAVE_RESET', `Contraseña restablecida y cuenta desbloqueada para ${user.username}`, 'Usuarios', { entityType: 'usuario', entityId: user.id });
+    persistAndRender();
+    showToast(`Contraseña actualizada para ${user.username}.`, 'success');
+  },
+
+  softDeleteUser(userId, reason) {
+    const user = (state.users || []).find((u) => u.id === userId);
+    if (!user) return;
+    if (runtime.currentUser?.userId === user.id) {
+      showToast('No puedes archivar tu propia sesión activa.', 'warning');
+      return;
+    }
+    if (user.role === 'admin') {
+      const otherAdmins = (state.users || []).filter((u) => u.id !== userId && u.role === 'admin' && u.status === 'activo').length;
+      if (otherAdmins === 0) {
+        showToast('Debe existir al menos un administrador activo.', 'warning');
+        return;
+      }
+    }
+    user.status = 'eliminado';
+    user.deleteReason = String(reason || '').trim();
+    user.updatedAt = new Date().toISOString();
+    auditEvent('USUARIO_ELIMINADO', `${user.username} archivado — Motivo: ${user.deleteReason}`, 'Usuarios', { entityType: 'usuario', entityId: user.id });
+    persistAndRender();
+    showToast(`Usuario ${user.username} archivado.`, 'info');
+  },
+
+  restoreUserAccount(userId) {
+    const user = (state.users || []).find((u) => u.id === userId);
+    if (!user) return;
+    user.status = 'activo';
+    user.deleteReason = '';
+    user.failedAttempts = 0;
+    user.lockedUntil = null;
+    user.updatedAt = new Date().toISOString();
+    auditEvent('USUARIO_REACTIVADO', `${user.username} reactivado`, 'Usuarios', { entityType: 'usuario', entityId: user.id });
+    persistAndRender();
+    showToast(`Usuario ${user.username} reactivado.`, 'success');
+  },
+
+  setShowDeletedUsers(val) { runtime.showDeletedUsers = Boolean(val); render(); },
+  setShowDeletedSellers(val) { runtime.showDeletedSellers = Boolean(val); render(); },
+  setForensicFilters(patch) {
+    if (patch.user !== undefined) runtime.forensicUserFilter = patch.user;
+    if (patch.menu !== undefined) runtime.forensicMenuFilter = patch.menu;
+    if (patch.action !== undefined) runtime.forensicActionFilter = patch.action;
+    if (patch.search !== undefined) runtime.forensicSearch = patch.search;
+    render();
   },
 
   createSale({ buyerName, buyerPhone, course = '', sellerId = '', sellerName = 'Venta directa (Comité)', channel = 'virtual', quantity, bonusQty = 0, amount, commissionPct = 0, commissionAmount, status, paymentMethod, externalTxRef = '' }) {
@@ -263,7 +515,7 @@ const actions = {
     state.sales.unshift(sale);
     const commLog = pct > 0 ? `, com ${pct}% ${state.config.brand.currencySymbol}${commAmt.toFixed(2)}` : '';
     const bonusLog = safeBonus > 0 ? ` + ${safeBonus} BONUS` : '';
-    appendAudit(state, 'VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${quantity} of.${bonusLog}, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)}${commLog})`);
+    auditEvent('VENTA_CREADA', `${sale.id} • ${sale.sellerName} [${sale.channel}] (${quantity} of.${bonusLog}, ${status}, ${state.config.brand.currencySymbol}${sale.amount.toFixed(2)}${commLog})`, 'Ventas', { entityType: 'venta', entityId: sale.id });
     persistAndRender();
     syncSaleToCloud(state.config.cloud, sale).catch(() => {});
     showToast(`Venta ${sale.id} creada: ${quantity} oficial(es)${bonusLog}.`, 'success');
@@ -278,21 +530,131 @@ const actions = {
     }
   },
 
+  updateSale(saleId, patch) {
+    const sale = state.sales.find((s) => s.id === saleId);
+    if (!sale) return;
+    const cleanRef = String(patch.externalTxRef || '').trim().toUpperCase();
+    if (cleanRef) {
+      const dup = state.sales.find((s) => s.id !== saleId && s.status !== 'anulado' && s.externalTxRef && String(s.externalTxRef).toUpperCase() === cleanRef);
+      if (dup) {
+        showToast(`Alerta anti-fraude: comprobante "${cleanRef}" ya está en ${dup.id}.`, 'danger');
+        return;
+      }
+    }
+    const diffs = [];
+    if (patch.buyerName !== undefined && patch.buyerName !== sale.buyerName) { diffs.push(`jugador: "${sale.buyerName}" → "${patch.buyerName}"`); sale.buyerName = patch.buyerName; }
+    if (patch.course !== undefined && patch.course !== (sale.course || '')) { diffs.push(`curso: "${sale.course || ''}" → "${patch.course}"`); sale.course = patch.course; }
+    if (patch.buyerPhone !== undefined && patch.buyerPhone !== (sale.buyerPhone || '')) { diffs.push('teléfono actualizado'); sale.buyerPhone = patch.buyerPhone; }
+    if (patch.paymentMethod !== undefined && patch.paymentMethod !== sale.paymentMethod) { diffs.push(`medio: "${sale.paymentMethod}" → "${patch.paymentMethod}"`); sale.paymentMethod = patch.paymentMethod; }
+    if (cleanRef !== (sale.externalTxRef || '')) { diffs.push(`ref: "${sale.externalTxRef || '—'}" → "${cleanRef || '—'}"`); sale.externalTxRef = cleanRef; }
+    if (patch.sellerId !== undefined && patch.sellerId !== (sale.sellerId || '')) {
+      const sl = patch.sellerId ? (state.sellers || []).find((x) => x.id === patch.sellerId) : null;
+      const oldName = sale.sellerName || 'Venta directa (Comité)';
+      const newName = sl ? sl.name : 'Venta directa (Comité)';
+      diffs.push(`vendedor: "${oldName}" → "${newName}"`);
+      sale.sellerId = sl ? sl.id : '';
+      sale.sellerName = newName;
+      sale.commissionPct = sl ? Math.max(0, Math.min(30, Number(sl.commissionPct) || 0)) : 0;
+      sale.commissionAmount = Number(((Number(sale.amount) || 0) * (sale.commissionPct / 100)).toFixed(2));
+      sale.netAmount = Number(((Number(sale.amount) || 0) - sale.commissionAmount).toFixed(2));
+    }
+    sale.updatedAt = new Date().toISOString();
+    sale.updatedBy = runtime.currentUser?.username || 'admin';
+    auditEvent('VENTA_EDITADA', `${sale.id} (${diffs.join(', ') || 'sin cambios'}) • Motivo: ${patch.reason || 'actualización'}`, 'Ventas', { entityType: 'venta', entityId: sale.id });
+    persistAndRender();
+    showToast(`Venta ${sale.id} actualizada y auditada.`, 'success');
+  },
+
   updateSaleStatus(saleId, newStatus, meta = {}) {
     const sale = state.sales.find((s) => s.id === saleId);
     if (!sale) return;
+    const prevStatus = sale.status;
     sale.status = newStatus;
     if (newStatus === 'anulado') {
       sale.cancelReason = String(meta.cancelReason || 'Sin motivo').trim();
-      sale.cancelledBy = String(meta.cancelledBy || 'Admin').trim();
+      sale.cancelledBy = String(meta.cancelledBy || runtime.currentUser?.name || 'Admin').trim();
       sale.cancelledAt = new Date().toISOString();
-      appendAudit(state, 'VENTA_ANULADA', `${sale.id} (${sale.sellerName || 'Sin asignar'}) — Motivo: ${sale.cancelReason} • Autorizó: ${sale.cancelledBy}`);
+      auditEvent('VENTA_ANULADA', `${sale.id} (${sale.sellerName || 'Sin asignar'}) — Motivo: ${sale.cancelReason} • Autorizó: ${sale.cancelledBy}`, 'Ventas', { entityType: 'venta', entityId: sale.id });
+    } else if (prevStatus === 'anulado') {
+      auditEvent('VENTA_REACTIVADA', `${sale.id}: anulado → ${newStatus} (${meta.reason || 'reactivada'})`, 'Ventas', { entityType: 'venta', entityId: sale.id });
     } else {
-      appendAudit(state, 'VENTA_ESTADO', `${sale.id} -> ${newStatus}`);
+      auditEvent('VENTA_ESTADO', `${sale.id}: ${prevStatus} → ${newStatus}`, 'Ventas', { entityType: 'venta', entityId: sale.id });
     }
     persistAndRender();
     syncSaleStatusToCloud(state.config.cloud, sale.id, newStatus, meta).catch(() => {});
     showToast(`Venta ${sale.id} actualizada a "${newStatus}".`, 'success');
+  },
+
+  updateSeller(sellerId, patch) {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    const diffs = [];
+    for (const [k, label] of [['name', 'nombre'], ['role', 'rol'], ['channel', 'canal'], ['course', 'sector'], ['quota', 'cupo'], ['commissionPct', 'comisión']]) {
+      if (patch[k] !== undefined && String(patch[k]) !== String(seller[k] ?? '')) {
+        diffs.push(`${label}: "${seller[k] ?? ''}" → "${patch[k]}"`);
+        seller[k] = patch[k];
+      }
+    }
+    if (patch.phone !== undefined && patch.phone !== (seller.phone || '')) {
+      diffs.push('teléfono actualizado');
+      seller.phone = patch.phone;
+    }
+    seller.updatedAt = new Date().toISOString();
+    auditEvent('VENDEDOR_EDITADO', `${seller.id} (${seller.name}): ${diffs.join(', ') || 'sin cambios'}`, 'Vendedores', { entityType: 'vendedor', entityId: seller.id });
+    persistAndRender();
+    syncSellerToCloud(state.config.cloud, seller).catch(() => {});
+    showToast(`Vendedor ${seller.name} actualizado.`, 'success');
+  },
+
+  softDeleteSeller(sellerId, reason) {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    seller.status = 'eliminado';
+    seller.deleteReason = String(reason || '').trim();
+    seller.deletedAt = new Date().toISOString();
+    seller.deletedBy = runtime.currentUser?.username || 'admin';
+    auditEvent('VENDEDOR_ELIMINADO', `${seller.id} — ${seller.name} archivado. Motivo: ${seller.deleteReason}`, 'Vendedores', { entityType: 'vendedor', entityId: seller.id });
+    persistAndRender();
+    showToast(`Vendedor ${seller.name} archivado (historial preservado).`, 'info');
+  },
+
+  restoreSeller(sellerId) {
+    const seller = (state.sellers || []).find((s) => s.id === sellerId);
+    if (!seller) return;
+    seller.status = 'activo';
+    seller.deleteReason = '';
+    auditEvent('VENDEDOR_REACTIVADO', `${seller.id} — ${seller.name} reactivado`, 'Vendedores', { entityType: 'vendedor', entityId: seller.id });
+    persistAndRender();
+    showToast(`Vendedor ${seller.name} reactivado.`, 'success');
+  },
+
+  updateSettlement(settlementId, patch) {
+    const entry = (state.settlements || []).find((t) => t.id === settlementId);
+    if (!entry) return;
+    const diffs = [];
+    if (patch.amount !== undefined && Number(patch.amount) !== Number(entry.amount)) {
+      diffs.push(`monto: $${Number(entry.amount).toFixed(2)} → $${Number(patch.amount).toFixed(2)}`);
+      entry.amount = Number(patch.amount);
+    }
+    if (patch.method !== undefined && patch.method !== entry.method) { diffs.push(`medio: "${entry.method}" → "${patch.method}"`); entry.method = patch.method; }
+    if (patch.reference !== undefined && patch.reference !== (entry.reference || '')) { diffs.push(`ref: "${entry.reference || '—'}" → "${patch.reference || '—'}"`); entry.reference = patch.reference; }
+    if (patch.receivedBy !== undefined && patch.receivedBy !== entry.receivedBy) { diffs.push(`recibió: "${entry.receivedBy}" → "${patch.receivedBy}"`); entry.receivedBy = patch.receivedBy; }
+    entry.updatedAt = new Date().toISOString();
+    auditEvent('ENTREGA_EDITADA', `${entry.id} (${entry.sellerName}): ${diffs.join(', ') || 'sin cambios'} • Motivo: ${patch.reason || ''}`, 'Vendedores', { entityType: 'entrega', entityId: entry.id });
+    persistAndRender();
+    showToast(`Entrega ${entry.id} actualizada y auditada.`, 'success');
+  },
+
+  voidSettlement(settlementId, reason) {
+    const entry = (state.settlements || []).find((t) => t.id === settlementId);
+    if (!entry) return;
+    entry.status = 'anulado';
+    entry.cancelReason = String(reason || '').trim();
+    entry.cancelledBy = runtime.currentUser?.name || runtime.currentUser?.username || 'admin';
+    entry.cancelledAt = new Date().toISOString();
+    auditEvent('ENTREGA_ANULADA', `${entry.id} (${entry.sellerName} $${Number(entry.amount).toFixed(2)}) — Motivo: ${entry.cancelReason}`, 'Vendedores', { entityType: 'entrega', entityId: entry.id });
+    persistAndRender();
+    showToast(`Entrega ${entry.id} anulada (historial preservado).`, 'info');
   },
 
   createSeller({ name, role, channel, course, phone, quota, commissionPct = 0 }) {
@@ -1064,7 +1426,7 @@ function renderHeader() {
   const nav = document.getElementById('main-nav');
   if (!nav) return;
   clearEl(nav);
-  for (const item of getVisibleNavItems(runtime.roleMode)) {
+  for (const item of getVisibleNavItems(runtime.roleMode, runtime.currentUser)) {
     nav.appendChild(
       h(
         'button',
@@ -1078,6 +1440,23 @@ function renderHeader() {
       )
     );
   }
+
+  const userSlot = document.getElementById('header-user-slot');
+  if (userSlot) {
+    clearEl(userSlot);
+    if (runtime.currentUser && runtime.roleMode !== 'jugador') {
+      const rInfo = USER_ROLES[runtime.currentUser.role] || { label: runtime.currentUser.role, badge: 'badge-neutral' };
+      userSlot.appendChild(
+        h(
+          'div',
+          { className: 'user-session-pill' },
+          h('span', { className: `badge ${rInfo.badge}` }, rInfo.label),
+          h('strong', { style: 'font-size:0.82rem;' }, runtime.currentUser.username),
+          h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.logoutUser() }, 'Salir')
+        )
+      );
+    }
+  }
 }
 
 function render() {
@@ -1088,15 +1467,33 @@ function render() {
   clearEl(main);
 
   const adminLink = document.getElementById('admin-access-link');
-  if (adminLink) adminLink.hidden = runtime.roleMode === 'admin';
+  if (adminLink) adminLink.hidden = runtime.roleMode === 'admin' && Boolean(runtime.currentUser);
+
+  // Puerta de seguridad para vistas de operadores/vendedores (jugador y TV público siguen libres)
+  const needsAuth = runtime.roleMode !== 'jugador';
+  if (needsAuth && !runtime.currentUser) {
+    main.appendChild(renderLoginView({ state, actions, runtime }));
+    return;
+  }
+
+  // Asegurar que el usuario autenticado no acceda a vistas fuera de su rol
+  if (runtime.currentUser && runtime.roleMode !== 'jugador') {
+    const allowed = getAllowedViewsForUserRole(runtime.currentUser.role);
+    if (!allowed.includes(runtime.activeView)) {
+      runtime.activeView = allowed[0];
+    }
+  }
 
   let viewNode;
   switch (runtime.activeView) {
     case 'ventas':
-      viewNode = renderPosView({ state, actions, simplifiedSellerMode: runtime.roleMode === 'vendedor' });
+      viewNode = renderPosView({ state, actions, runtime, simplifiedSellerMode: runtime.currentUser?.role === 'vendedor' || runtime.roleMode === 'vendedor' });
       break;
     case 'vendedores':
       viewNode = renderSellersView({ state, actions, runtime });
+      break;
+    case 'usuarios':
+      viewNode = renderUsersView({ state, actions, runtime });
       break;
     case 'imprimir':
       viewNode = renderPrintView({ state, actions, runtime });
@@ -1137,7 +1534,7 @@ function hydrateFromUrl() {
     runtime.activeView = 'tv';
   }
 
-  const allowed = getVisibleNavItems(runtime.roleMode);
+  const allowed = getVisibleNavItems(runtime.roleMode, runtime.currentUser);
   if (view && allowed.some((n) => n.id === view)) {
     runtime.activeView = view;
   }
@@ -1197,6 +1594,7 @@ subscribeUpdates((payload) => {
   state.payments = latest.payments;
   state.notifications = latest.notifications;
   state.sellers = latest.sellers || [];
+  state.users = latest.users || [];
   state.settlements = latest.settlements || [];
   state.auditLog = latest.auditLog || [];
   render();

@@ -46,6 +46,76 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+async function sha256Hex(text) {
+  const enc = new TextEncoder();
+  const digest = await crypto.subtle.digest('SHA-256', enc.encode(String(text || '')));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  const clean = String(hex || '');
+  const out = new Uint8Array(Math.floor(clean.length / 2));
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function hashPasswordWorker(password, saltHex = '') {
+  const salt = saltHex || bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(password || '')), { name: 'PBKDF2' }, false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexToBytes(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return { hash: bytesToHex(new Uint8Array(bits)), salt, algo: 'PBKDF2-SHA256-100000' };
+}
+
+function getClientMeta(request) {
+  return {
+    ip: request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '',
+    ua: String(request.headers.get('User-Agent') || '').slice(0, 180),
+  };
+}
+
+async function resolveAuthActor(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const token = match[1];
+  if (env.ADMIN_API_KEY && timingSafeEqual(token, env.ADMIN_API_KEY)) {
+    return { role: 'admin', userId: '', username: 'api-admin', userName: 'API Admin', sellerId: '' };
+  }
+  if (env.TREASURER_API_KEY && timingSafeEqual(token, env.TREASURER_API_KEY)) {
+    return { role: 'treasurer', userId: '', username: 'api-tesoreria', userName: 'API Tesorería', sellerId: '' };
+  }
+  if (env.SELLER_API_KEY && timingSafeEqual(token, env.SELLER_API_KEY)) {
+    return { role: 'seller', userId: '', username: 'api-vendedor', userName: 'API Vendedor', sellerId: '' };
+  }
+  // Sesión real de usuario emitida por /api/auth/login (hash SHA-256 en D1)
+  try {
+    const tokenHash = await sha256Hex(token);
+    const sess = await env.DB.prepare(
+      `SELECT user_id, username, full_name, role, seller_id, expires_at, revoked_at
+       FROM user_sessions WHERE token_hash = ?1`
+    ).bind(tokenHash).first();
+    if (!sess || sess.revoked_at) return null;
+    if (Date.now() > new Date(sess.expires_at).getTime()) return null;
+    const mappedRole = sess.role === 'tesoreria' ? 'treasurer' : sess.role === 'vendedor' ? 'seller' : sess.role;
+    return {
+      role: mappedRole,
+      rawRole: sess.role,
+      userId: sess.user_id,
+      username: sess.username,
+      userName: sess.full_name,
+      sellerId: sess.seller_id || '',
+      tokenHash,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function getAuthRole(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
@@ -67,16 +137,39 @@ function maskPhone(phone) {
   return `${'*'.repeat(Math.max(0, d.length - 4))}${d.slice(-4)}`;
 }
 
-async function logAudit(env, roomCode, actorRole, action, detail) {
+async function logAudit(env, roomCode, actorOrRole, action, detail, extra = {}) {
+  const actor = typeof actorOrRole === 'object' && actorOrRole
+    ? actorOrRole
+    : { userId: '', username: String(actorOrRole || 'sistema'), userName: String(actorOrRole || 'Sistema'), role: String(actorOrRole || 'system') };
   try {
     await env.DB.prepare(
-      `INSERT INTO audit_logs (room_code, actor_role, action, detail, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5)`
+      `INSERT INTO audit_logs (room_code, user_id, username, user_name, actor_role, menu, action, entity_type, entity_id, detail, ip_address, user_agent, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`
     )
-      .bind(roomCode || null, actorRole || 'system', String(action).slice(0, 64), String(detail).slice(0, 500), new Date().toISOString())
+      .bind(
+        roomCode || null,
+        actor.userId || '',
+        actor.username || 'sistema',
+        actor.userName || 'Sistema',
+        actor.rawRole || actor.role || 'system',
+        String(extra.menu || 'API').slice(0, 40),
+        String(action).slice(0, 64),
+        String(extra.entityType || '').slice(0, 32),
+        String(extra.entityId || '').slice(0, 48),
+        String(detail).slice(0, 500),
+        String(extra.ip || '').slice(0, 64),
+        String(extra.ua || '').slice(0, 180),
+        new Date().toISOString()
+      )
       .run();
   } catch {
-    // No interrumpir respuesta si D1 audit aún no existe
+    // Fallback compatible con esquema antiguo sin columnas extendidas
+    try {
+      await env.DB.prepare(
+        `INSERT INTO audit_logs (room_code, actor_role, action, detail, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)`
+      ).bind(roomCode || null, actor.role || 'system', String(action).slice(0, 64), String(detail).slice(0, 500), new Date().toISOString()).run();
+    } catch { /* noop */ }
   }
 }
 
@@ -170,10 +263,165 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
-    const role = getAuthRole(request, env);
+    const actor = await resolveAuthActor(request, env);
+    const role = actor ? actor.role : getAuthRole(request, env);
+    const meta = getClientMeta(request);
 
     if (path === '/api/health') {
-      return json({ status: 'ok', service: 'Bingo Virtual Pro API', version: '1.11.0', time: new Date().toISOString() }, 200, cors);
+      return json({ status: 'ok', service: 'Bingo Virtual Pro API', version: '1.15.0', time: new Date().toISOString() }, 200, cors);
+    }
+
+    // --- AUTENTICACIÓN DE USUARIOS / VENDEDORES LOCALES (PBKDF2-SHA256 + D1 SESSIONS) ---
+    if (path === '/api/auth/bootstrap' && request.method === 'POST') {
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const existing = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM users WHERE status != 'eliminado'`).first();
+      if (Number(existing?.cnt) > 0) {
+        return json({ ok: false, error: 'Ya existe un usuario administrador. Inicia sesión.' }, 409, cors);
+      }
+      const username = String(b.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+      const fullName = String(b.name || '').trim().slice(0, 120);
+      const password = String(b.password || '');
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      if (username.length < 3 || !fullName || password.length < 8) {
+        return json({ ok: false, error: 'Usuario (>=3), nombre y contraseña (>=8) obligatorios.' }, 422, cors);
+      }
+      const { hash, salt, algo } = await hashPasswordWorker(password);
+      const id = `USR-${bytesToHex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase()}`;
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        `INSERT INTO users (id, room_code, username, full_name, role, password_hash, password_salt, password_algo, status, created_by, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'admin', ?5, ?6, ?7, 'activo', 'bootstrap', ?8, ?8)`
+      ).bind(id, roomCode, username, fullName, hash, salt, algo, now).run();
+      await logAudit(env, roomCode, { userId: id, username, userName: fullName, role: 'admin' }, 'ADMIN_BOOTSTRAP', `Admin inicial ${username}`, { menu: 'Acceso', entityType: 'usuario', entityId: id, ...meta });
+      return json({ ok: true, id, username }, 201, cors);
+    }
+
+    if (path === '/api/auth/login' && request.method === 'POST') {
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const username = String(b.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+      const password = String(b.password || '');
+      const user = await env.DB.prepare(`SELECT * FROM users WHERE username = ?1 AND status != 'eliminado'`).bind(username).first();
+      if (!user) {
+        await logAudit(env, null, { username: username || 'desconocido', userName: 'No registrado', role: 'desconocido' }, 'LOGIN_FALLIDO', 'Usuario no encontrado', { menu: 'Acceso', ...meta });
+        return json({ ok: false, error: 'Usuario o contraseña incorrectos.' }, 401, cors);
+      }
+      if (user.status === 'suspendido') {
+        await logAudit(env, user.room_code, { userId: user.id, username: user.username, userName: user.full_name, role: user.role }, 'LOGIN_FALLIDO', 'Cuenta suspendida', { menu: 'Acceso', ...meta });
+        return json({ ok: false, error: 'Cuenta suspendida.' }, 403, cors);
+      }
+      if (user.locked_until && Date.now() < new Date(user.locked_until).getTime()) {
+        return json({ ok: false, error: 'Cuenta bloqueada temporalmente por intentos fallidos.' }, 423, cors);
+      }
+      const { hash } = await hashPasswordWorker(password, user.password_salt);
+      if (!timingSafeEqual(hash, user.password_hash)) {
+        const attempts = Number(user.failed_attempts || 0) + 1;
+        const lockUntil = attempts >= 5 ? new Date(Date.now() + 5 * 60 * 1000).toISOString() : '';
+        await env.DB.prepare(`UPDATE users SET failed_attempts = ?1, locked_until = ?2, updated_at = ?3 WHERE id = ?4`)
+          .bind(attempts, lockUntil, new Date().toISOString(), user.id).run();
+        await logAudit(env, user.room_code, { userId: user.id, username: user.username, userName: user.full_name, role: user.role }, lockUntil ? 'LOGIN_BLOQUEADO' : 'LOGIN_FALLIDO', `Intento fallido #${attempts}`, { menu: 'Acceso', ...meta });
+        return json({ ok: false, error: lockUntil ? 'Cuenta bloqueada por 5 minutos.' : 'Usuario o contraseña incorrectos.' }, lockUntil ? 423 : 401, cors);
+      }
+
+      const rawToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+      const tokenHash = await sha256Hex(rawToken);
+      const now = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+      await env.DB.prepare(`UPDATE users SET failed_attempts = 0, locked_until = '', last_login_at = ?1, updated_at = ?1 WHERE id = ?2`).bind(now, user.id).run();
+      await env.DB.prepare(
+        `INSERT INTO user_sessions (token_hash, user_id, username, full_name, role, seller_id, room_code, ip_address, user_agent, created_at, expires_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
+      ).bind(tokenHash, user.id, user.username, user.full_name, user.role, user.seller_id || '', user.room_code, meta.ip, meta.ua, now, expiresAt).run();
+      await logAudit(env, user.room_code, { userId: user.id, username: user.username, userName: user.full_name, role: user.role }, 'LOGIN_OK', 'Ingreso exitoso', { menu: 'Acceso', entityType: 'usuario', entityId: user.id, ...meta });
+
+      return json({
+        ok: true,
+        token: rawToken,
+        user: { id: user.id, username: user.username, name: user.full_name, role: user.role, sellerId: user.seller_id || '', roomCode: user.room_code, expiresAt },
+      }, 200, cors);
+    }
+
+    if (path === '/api/auth/logout' && request.method === 'POST') {
+      if (actor?.tokenHash) {
+        await env.DB.prepare(`UPDATE user_sessions SET revoked_at = ?1 WHERE token_hash = ?2`).bind(new Date().toISOString(), actor.tokenHash).run();
+        await logAudit(env, null, actor, 'LOGOUT', 'Cierre de sesión', { menu: 'Acceso', ...meta });
+      }
+      return json({ ok: true }, 200, cors);
+    }
+
+    if (path === '/api/auth/me' && request.method === 'GET') {
+      if (!actor) return json({ ok: false, error: 'No autenticado.' }, 401, cors);
+      return json({ ok: true, user: actor }, 200, cors);
+    }
+
+    // --- CRUD DE USUARIOS (SOLO ADMIN) ---
+    if (path === '/api/users' && request.method === 'GET') {
+      if (!hasRole(role, ['admin'])) return json({ ok: false, error: 'Solo administrador.' }, 401, cors);
+      const { results } = await env.DB.prepare(
+        `SELECT id, room_code, username, full_name, role, seller_id, status, delete_reason, last_login_at, created_at FROM users ORDER BY created_at DESC`
+      ).all();
+      return json({ ok: true, users: results || [] }, 200, cors);
+    }
+
+    if (path === '/api/users' && request.method === 'POST') {
+      if (!hasRole(role, ['admin'])) return json({ ok: false, error: 'Solo administrador.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const username = String(b.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+      const fullName = String(b.name || '').trim().slice(0, 120);
+      const uRole = ['admin', 'tesoreria', 'locutor', 'vendedor'].includes(b.role) ? b.role : 'vendedor';
+      const password = String(b.password || '');
+      if (username.length < 3 || !fullName || password.length < 8) {
+        return json({ ok: false, error: 'Datos de usuario inválidos (clave mín. 8 caracteres).' }, 422, cors);
+      }
+      const { hash, salt, algo } = await hashPasswordWorker(password);
+      const id = `USR-${bytesToHex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase()}`;
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        `INSERT INTO users (id, room_code, username, full_name, role, seller_id, password_hash, password_salt, password_algo, status, created_by, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'activo', ?10, ?11, ?11)`
+      ).bind(id, roomCode, username, fullName, uRole, String(b.sellerId || '').slice(0, 32), hash, salt, algo, actor?.username || 'admin', now).run();
+      await logAudit(env, roomCode, actor || role, 'USUARIO_CREADO', `${username} (${fullName}) rol=${uRole}`, { menu: 'Usuarios', entityType: 'usuario', entityId: id, ...meta });
+      return json({ ok: true, id, username }, 201, cors);
+    }
+
+    const userUpdateMatch = path.match(/^\/api\/users\/([A-Za-z0-9_-]{3,32})\/(update|password|delete)$/);
+    if (userUpdateMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin'])) return json({ ok: false, error: 'Solo administrador.' }, 401, cors);
+      const [, userId, op] = userUpdateMatch;
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const now = new Date().toISOString();
+      if (op === 'update') {
+        const uRole = ['admin', 'tesoreria', 'locutor', 'vendedor'].includes(b.role) ? b.role : 'vendedor';
+        const status = ['activo', 'suspendido'].includes(b.status) ? b.status : 'activo';
+        await env.DB.prepare(`UPDATE users SET full_name = ?1, role = ?2, seller_id = ?3, status = ?4, updated_at = ?5 WHERE id = ?6`)
+          .bind(String(b.name || '').trim().slice(0, 120), uRole, String(b.sellerId || '').slice(0, 32), status, now, userId).run();
+        await logAudit(env, null, actor || role, 'USUARIO_EDITADO', `${userId} rol=${uRole} estado=${status}`, { menu: 'Usuarios', entityType: 'usuario', entityId: userId, ...meta });
+      } else if (op === 'password') {
+        const pw = String(b.password || '');
+        if (pw.length < 8) return json({ ok: false, error: 'Mínimo 8 caracteres.' }, 422, cors);
+        const { hash, salt, algo } = await hashPasswordWorker(pw);
+        await env.DB.prepare(`UPDATE users SET password_hash = ?1, password_salt = ?2, password_algo = ?3, failed_attempts = 0, locked_until = '', updated_at = ?4 WHERE id = ?5`)
+          .bind(hash, salt, algo, now, userId).run();
+        await logAudit(env, null, actor || role, 'USUARIO_CLAVE_RESET', `Clave restablecida para ${userId}`, { menu: 'Usuarios', entityType: 'usuario', entityId: userId, ...meta });
+      } else if (op === 'delete') {
+        const reason = String(b.reason || '').trim().slice(0, 240);
+        if (!reason) return json({ ok: false, error: 'Motivo obligatorio.' }, 422, cors);
+        await env.DB.prepare(`UPDATE users SET status = 'eliminado', delete_reason = ?1, updated_at = ?2 WHERE id = ?3`).bind(reason, now, userId).run();
+        await logAudit(env, null, actor || role, 'USUARIO_ELIMINADO', `${userId} archivado: ${reason}`, { menu: 'Usuarios', entityType: 'usuario', entityId: userId, ...meta });
+      }
+      return json({ ok: true, id: userId }, 200, cors);
+    }
+
+    if (path === '/api/audit/event' && request.method === 'POST') {
+      if (!actor) return json({ ok: false, error: 'No autenticado.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      await logAudit(env, String(b.roomCode || '').toUpperCase(), actor, String(b.action || 'MENU_INGRESO').slice(0, 64), String(b.detail || '').slice(0, 400), { menu: b.menu || 'General', entityType: b.entityType || '', entityId: b.entityId || '', ...meta });
+      return json({ ok: true }, 201, cors);
     }
 
     // WebSocket público de sala: /ws/room/:roomCode
@@ -533,13 +781,78 @@ export default {
       return json({ ok: true, id }, 201, cors);
     }
 
+    // --- CRUD EXTRA: VENDEDORES (EDIT/DELETE), VENTAS (EDIT), ENTREGAS (EDIT/VOID) ---
+    const sellerCrudMatch = path.match(/^\/api\/sellers\/([A-Za-z0-9_-]{3,32})\/(update|delete)$/);
+    if (sellerCrudMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const [, sellerId, op] = sellerCrudMatch;
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const now = new Date().toISOString();
+      if (op === 'update') {
+        const commPct = Math.max(0, Math.min(30, Number(b.commissionPct) || 0));
+        await env.DB.prepare(
+          `UPDATE sellers SET name = ?1, role = ?2, channel = ?3, course_or_sector = ?4, quota = ?5, commission_pct = ?6, updated_at = ?7 WHERE id = ?8`
+        ).bind(String(b.name || '').trim().slice(0, 120), String(b.role || '').slice(0, 60), ['fisico', 'virtual', 'ambos'].includes(b.channel) ? b.channel : 'ambos', String(b.course || '').slice(0, 80), Math.max(0, Math.floor(Number(b.quota) || 0)), commPct, now, sellerId).run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'VENDEDOR_EDITADO', `${sellerId} actualizado`, { menu: 'Vendedores', entityType: 'vendedor', entityId: sellerId, ...meta });
+      } else {
+        const reason = String(b.reason || '').trim().slice(0, 240);
+        if (!reason) return json({ ok: false, error: 'Motivo obligatorio.' }, 422, cors);
+        await env.DB.prepare(`UPDATE sellers SET status = 'eliminado', delete_reason = ?1, deleted_by = ?2, deleted_at = ?3, updated_at = ?3 WHERE id = ?4`)
+          .bind(reason, actor?.username || role, now, sellerId).run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'VENDEDOR_ELIMINADO', `${sellerId} archivado: ${reason}`, { menu: 'Vendedores', entityType: 'vendedor', entityId: sellerId, ...meta });
+      }
+      return json({ ok: true, id: sellerId }, 200, cors);
+    }
+
+    const saleUpdateMatch = path.match(/^\/api\/sales\/([A-Za-z0-9_-]{3,32})\/update$/);
+    if (saleUpdateMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const saleId = saleUpdateMatch[1];
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const extRef = String(b.externalTxRef || '').trim().toUpperCase().slice(0, 80);
+      if (extRef) {
+        const dup = await env.DB.prepare(`SELECT id FROM sales WHERE id != ?1 AND payment_status != 'anulado' AND UPPER(external_tx_ref) = ?2`).bind(saleId, extRef).first();
+        if (dup) return json({ ok: false, error: `Comprobante duplicado en ${dup.id}.` }, 409, cors);
+      }
+      await env.DB.prepare(
+        `UPDATE sales SET buyer_name = ?1, course = ?2, buyer_phone_masked = ?3, payment_method = ?4, external_tx_ref = ?5, updated_by = ?6, updated_at = ?7 WHERE id = ?8`
+      ).bind(String(b.buyerName || '').trim().slice(0, 120), String(b.course || '').slice(0, 60), maskPhone(b.buyerPhone), String(b.paymentMethod || '').slice(0, 40), extRef, actor?.username || role, new Date().toISOString(), saleId).run();
+      await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'VENTA_EDITADA', `${saleId}: ${String(b.reason || 'editada').slice(0, 180)}`, { menu: 'Ventas', entityType: 'venta', entityId: saleId, ...meta });
+      return json({ ok: true, id: saleId }, 200, cors);
+    }
+
+    const settleCrudMatch = path.match(/^\/api\/settlements\/([A-Za-z0-9_-]{3,32})\/(update|void)$/);
+    if (settleCrudMatch && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const [, settleId, op] = settleCrudMatch;
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const now = new Date().toISOString();
+      if (op === 'update') {
+        const amt = Number(b.amount) || 0;
+        if (!(amt > 0)) return json({ ok: false, error: 'Monto inválido.' }, 422, cors);
+        await env.DB.prepare(`UPDATE settlements SET amount = ?1, method = ?2, reference = ?3, received_by = ?4, updated_at = ?5 WHERE id = ?6`)
+          .bind(amt, String(b.method || 'Efectivo').slice(0, 40), String(b.reference || '').slice(0, 80), String(b.receivedBy || '').slice(0, 80), now, settleId).run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'ENTREGA_EDITADA', `${settleId} $${amt.toFixed(2)}: ${String(b.reason || '').slice(0, 120)}`, { menu: 'Vendedores', entityType: 'entrega', entityId: settleId, ...meta });
+      } else {
+        const reason = String(b.reason || '').trim().slice(0, 240);
+        if (!reason) return json({ ok: false, error: 'Motivo obligatorio.' }, 422, cors);
+        await env.DB.prepare(`UPDATE settlements SET status = 'anulado', cancel_reason = ?1, cancelled_by = ?2, cancelled_at = ?3 WHERE id = ?4`)
+          .bind(reason, actor?.username || role, now, settleId).run();
+        await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'ENTREGA_ANULADA', `${settleId}: ${reason}`, { menu: 'Vendedores', entityType: 'entrega', entityId: settleId, ...meta });
+      }
+      return json({ ok: true, id: settleId }, 200, cors);
+    }
+
     // --- BITÁCORA DE AUDITORÍA ---
     if (path === '/api/audit' && request.method === 'GET') {
       if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
       const roomCode = String(url.searchParams.get('roomCode') || '').toUpperCase().slice(0, 32);
       const stmt = roomCode
-        ? env.DB.prepare(`SELECT id, room_code, actor_role, action, detail, created_at FROM audit_logs WHERE room_code = ?1 ORDER BY id DESC LIMIT 150`).bind(roomCode)
-        : env.DB.prepare(`SELECT id, room_code, actor_role, action, detail, created_at FROM audit_logs ORDER BY id DESC LIMIT 150`);
+        ? env.DB.prepare(`SELECT id, room_code, user_id, username, user_name, actor_role, menu, action, entity_type, entity_id, detail, ip_address, created_at FROM audit_logs WHERE room_code = ?1 ORDER BY id DESC LIMIT 300`).bind(roomCode)
+        : env.DB.prepare(`SELECT id, room_code, user_id, username, user_name, actor_role, menu, action, entity_type, entity_id, detail, ip_address, created_at FROM audit_logs ORDER BY id DESC LIMIT 300`);
       const { results } = await stmt.all();
       return json({ ok: true, logs: results || [] }, 200, cors);
     }

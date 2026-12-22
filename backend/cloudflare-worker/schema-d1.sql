@@ -29,12 +29,55 @@ CREATE TABLE IF NOT EXISTS sellers (
   quota INTEGER NOT NULL DEFAULT 0,
   commission_pct REAL NOT NULL CHECK (commission_pct >= 0 AND commission_pct <= 50) DEFAULT 0,
   prepaid_balance REAL NOT NULL DEFAULT 0,
-  status TEXT NOT NULL CHECK (status IN ('activo', 'suspendido')) DEFAULT 'activo',
+  status TEXT NOT NULL CHECK (status IN ('activo', 'suspendido', 'eliminado')) DEFAULT 'activo',
+  delete_reason TEXT DEFAULT '',
+  deleted_by TEXT DEFAULT '',
+  deleted_at TEXT DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_sellers_room ON sellers (room_code, status);
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  room_code TEXT NOT NULL,
+  username TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin', 'tesoreria', 'locutor', 'vendedor')) DEFAULT 'vendedor',
+  seller_id TEXT DEFAULT '',
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  password_algo TEXT NOT NULL DEFAULT 'PBKDF2-SHA256-100000',
+  status TEXT NOT NULL CHECK (status IN ('activo', 'suspendido', 'eliminado')) DEFAULT 'activo',
+  delete_reason TEXT DEFAULT '',
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT DEFAULT '',
+  last_login_at TEXT DEFAULT '',
+  created_by TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_room_status ON users (room_code, status);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  username TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  seller_id TEXT DEFAULT '',
+  room_code TEXT NOT NULL,
+  ip_address TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT DEFAULT '',
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions (user_id, expires_at);
 
 CREATE TABLE IF NOT EXISTS sales (
   id TEXT PRIMARY KEY,
@@ -59,6 +102,8 @@ CREATE TABLE IF NOT EXISTS sales (
   cancel_reason TEXT DEFAULT '',
   cancelled_by TEXT DEFAULT '',
   cancelled_at TEXT DEFAULT '',
+  updated_by TEXT DEFAULT '',
+  updated_at TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );
 
@@ -95,6 +140,11 @@ CREATE TABLE IF NOT EXISTS settlements (
   reference TEXT DEFAULT '',
   received_by TEXT NOT NULL,
   note TEXT DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('activo', 'anulado')) DEFAULT 'activo',
+  cancel_reason TEXT DEFAULT '',
+  cancelled_by TEXT DEFAULT '',
+  cancelled_at TEXT DEFAULT '',
+  updated_at TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );
 
@@ -129,10 +179,19 @@ CREATE INDEX IF NOT EXISTS idx_winners_room ON winners (room_code, verified_at D
 CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   room_code TEXT,
+  user_id TEXT DEFAULT '',
+  username TEXT DEFAULT 'sistema',
+  user_name TEXT DEFAULT 'Sistema',
   actor_role TEXT DEFAULT 'admin',
+  menu TEXT DEFAULT 'General',
   action TEXT NOT NULL,
+  entity_type TEXT DEFAULT '',
+  entity_id TEXT DEFAULT '',
   detail TEXT NOT NULL,
+  ip_address TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_room_time ON audit_logs (room_code, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_logs (username, created_at DESC);

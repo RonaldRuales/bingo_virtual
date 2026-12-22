@@ -3,7 +3,8 @@
  * y exportación/importación segura de respaldos JSON/CSV.
  *
  * NOTA LOPDP / SEGURIDAD:
- * No almacena contraseñas, tokens privados ni claves de pago.
+ * Las contraseñas se almacenan únicamente como hashes PBKDF2-SHA256 con salt único.
+ * Nunca guarda contraseñas en texto plano, tokens privados de API ni claves de pago.
  */
 import { DEFAULT_APP_CONFIG } from '../config/app.config.js';
 import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
@@ -36,8 +37,9 @@ export function createInitialState() {
     },
     sales: [], // Ventas reales creadas por el organizador (cero datos inventados)
     sellers: [], // Registro de vendedores/responsables físicos y virtuales
+    users: [], // Cuentas de acceso con hash PBKDF2-SHA256 (cero contraseñas en texto plano)
     settlements: [], // Entregas de dinero / arqueos recibidos por Tesorería
-    auditLog: [], // Bitácora operativa inmutable ISO 9001
+    auditLog: [], // Bitácora operativa forense inmutable ISO 9001 / 27001
     playerCards: [], // Cartones cargados en la vista de jugador
   };
 }
@@ -107,16 +109,50 @@ export function subscribeUpdates(handler) {
   return () => ch.removeEventListener('message', listener);
 }
 
-export function appendAudit(state, action, detail) {
+export function appendAudit(state, action, detail, meta = {}) {
+  const actor = meta.actor || {};
   state.auditLog.unshift({
     id: generateCode('AUD', 6),
     at: new Date().toISOString(),
+    userId: actor.userId || '',
+    username: actor.username || 'sistema',
+    userName: actor.userName || 'Sistema',
+    userRole: actor.userRole || 'sistema',
+    menu: String(meta.menu || 'General'),
     action: String(action),
+    entityType: String(meta.entityType || ''),
+    entityId: String(meta.entityId || ''),
     detail: String(detail),
+    device: String(meta.device || ''),
   });
-  if (state.auditLog.length > 150) {
-    state.auditLog = state.auditLog.slice(0, 150);
+  if (state.auditLog.length > 1000) {
+    state.auditLog = state.auditLog.slice(0, 1000);
   }
+}
+
+export function exportFullAuditCsv(auditLog) {
+  const headers = ['ID', 'Fecha / Hora', 'Usuario', 'Nombre', 'Rol', 'Menu', 'Accion', 'Entidad', 'ID Registro', 'Detalle / Cambios', 'Dispositivo'];
+  const rows = (auditLog || []).map((log) => [
+    log.id,
+    log.at,
+    log.username || 'sistema',
+    log.userName || 'Sistema',
+    log.userRole || 'sistema',
+    log.menu || 'General',
+    log.action,
+    log.entityType || '',
+    log.entityId || '',
+    log.detail,
+    log.device || '',
+  ].map(escapeCsvCell).join(','));
+  const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `auditoria-forense-bingo-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export function exportBackupJson(state) {

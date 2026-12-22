@@ -31,8 +31,46 @@ create table if not exists public.bingo_sellers (
   quota integer not null default 0,
   commission_pct numeric(5, 2) not null default 0 check (commission_pct >= 0 and commission_pct <= 50),
   prepaid_balance numeric(10, 2) not null default 0,
-  status text not null check (status in ('activo', 'suspendido')) default 'activo',
+  status text not null check (status in ('activo', 'suspendido', 'eliminado')) default 'activo',
+  delete_reason text default '',
+  deleted_by text default '',
+  deleted_at timestamptz,
   created_at timestamptz not null default now()
+);
+
+create table if not exists public.bingo_users (
+  id text primary key,
+  room_code text not null references public.bingo_rooms(code) on delete cascade,
+  username text not null unique,
+  full_name text not null,
+  role text not null check (role in ('admin', 'tesoreria', 'locutor', 'vendedor')) default 'vendedor',
+  seller_id text default '',
+  password_hash text not null,
+  password_salt text not null,
+  password_algo text not null default 'PBKDF2-SHA256-100000',
+  status text not null check (status in ('activo', 'suspendido', 'eliminado')) default 'activo',
+  delete_reason text default '',
+  failed_attempts integer not null default 0,
+  locked_until timestamptz,
+  last_login_at timestamptz,
+  created_by text default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.bingo_user_sessions (
+  token_hash text primary key,
+  user_id text not null references public.bingo_users(id) on delete cascade,
+  username text not null,
+  full_name text not null,
+  role text not null,
+  seller_id text default '',
+  room_code text not null,
+  ip_address text default '',
+  user_agent text default '',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz
 );
 
 create table if not exists public.bingo_sales (
@@ -84,21 +122,35 @@ create table if not exists public.bingo_settlements (
   method text not null default 'Efectivo',
   reference text default '',
   received_by text not null,
+  status text not null check (status in ('activo', 'anulado')) default 'activo',
+  cancel_reason text default '',
+  cancelled_by text default '',
+  cancelled_at timestamptz,
   created_at timestamptz not null default now()
 );
 
 create table if not exists public.bingo_audit_logs (
   id bigint generated always as identity primary key,
   room_code text,
+  user_id text default '',
+  username text default 'sistema',
+  user_name text default 'Sistema',
   actor_role text default 'admin',
+  menu text default 'General',
   action text not null,
+  entity_type text default '',
+  entity_id text default '',
   detail text not null,
+  ip_address text default '',
+  user_agent text default '',
   created_at timestamptz not null default now()
 );
 
 -- Seguridad por filas (RLS)
 alter table public.bingo_rooms enable row level security;
 alter table public.bingo_sellers enable row level security;
+alter table public.bingo_users enable row level security;
+alter table public.bingo_user_sessions enable row level security;
 alter table public.bingo_sales enable row level security;
 alter table public.bingo_cards enable row level security;
 alter table public.bingo_settlements enable row level security;

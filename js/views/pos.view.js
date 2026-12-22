@@ -4,13 +4,16 @@ import { getScheduleStatus } from '../../services/schedule.service.js';
 import { exportSalesCsv } from '../../services/storage.service.js';
 import { formatDateTime, formatMoney, h, openAppDialog, renderBingoCard, showToast } from '../ui-helpers.js';
 
-export function renderPosView({ state, actions, simplifiedSellerMode = false }) {
+export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMode = false }) {
   const { config, payments, notifications, sales, sellers = [] } = state;
+  const currentUser = runtime.currentUser || null;
+  const isLockedSeller = currentUser?.role === 'vendedor' && Boolean(currentUser.sellerId);
   const symbol = config.brand.currencySymbol;
   const payphoneStatus = getPayphoneStatus(payments);
   const nuveiStatus = getNuveiStatus(payments);
   const schedule = getScheduleStatus(config.game.schedule);
   const activeSellers = sellers.filter((s) => s.status === 'activo');
+  const visibleSales = isLockedSeller ? sales.filter((s) => s.sellerId === currentUser.sellerId) : sales;
 
   const activeCardsCount = sales.filter((s) => s.status !== 'anulado').reduce((sum, s) => sum + (s.cards?.length || 0), 0);
   const maxTotalCards = Number(config.game.maxTotalCards) || 0;
@@ -21,13 +24,15 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
   const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
   const sellerSelect = h(
     'select',
-    { id: 'pos-seller', className: 'select' },
-    h('option', { value: '' }, 'Venta directa (Comité / Admin)'),
-    activeSellers.map((s) => {
-      const pct = Number(s.commissionPct) || 0;
-      const commTag = pct > 0 ? ` • ${pct}%` : '';
-      return h('option', { value: s.id }, `${s.name} (${s.course || s.role}${commTag})`);
-    })
+    { id: 'pos-seller', className: 'select', disabled: isLockedSeller },
+    isLockedSeller ? null : h('option', { value: '' }, 'Venta directa (Comité / Admin)'),
+    activeSellers
+      .filter((s) => !isLockedSeller || s.id === currentUser.sellerId)
+      .map((s) => {
+        const pct = Number(s.commissionPct) || 0;
+        const commTag = pct > 0 ? ` • ${pct}%` : '';
+        return h('option', { value: s.id, selected: isLockedSeller && s.id === currentUser.sellerId }, `${s.name} (${s.course || s.role}${commTag})`);
+      })
   );
   const channelSelect = h(
     'select',
@@ -323,8 +328,72 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
     });
   };
 
+  const openEditSaleDialog = (sale) => {
+    const eName = h('input', { id: 'es-name', className: 'input', value: sale.buyerName, required: true });
+    const eCourse = h('input', { id: 'es-course', className: 'input', value: sale.course || '' });
+    const ePhone = h('input', { id: 'es-phone', className: 'input', value: sale.buyerPhone || '' });
+    const eMethod = h(
+      'select',
+      { id: 'es-method', className: 'select' },
+      ['Transferencia / Efectivo', 'PayPhone', 'Nuvei', 'Impreso / En efectivo', 'Otro canal'].map((m) =>
+        h('option', { value: m, selected: sale.paymentMethod === m }, m)
+      )
+    );
+    const eRef = h('input', { id: 'es-ref', className: 'input', value: sale.externalTxRef || '', placeholder: 'N.º comprobante único' });
+    const eSeller = h(
+      'select',
+      { id: 'es-seller', className: 'select' },
+      h('option', { value: '', selected: !sale.sellerId }, 'Venta directa (Comité)'),
+      sellers
+        .filter((s) => s.status !== 'eliminado' || s.id === sale.sellerId)
+        .map((s) => h('option', { value: s.id, selected: sale.sellerId === s.id }, `${s.name} (${Number(s.commissionPct) || 0}%)`))
+    );
+    const eReason = h('input', { id: 'es-reason', className: 'input', required: true, placeholder: 'Ej: corrección de nombre o comprobante' });
+
+    openAppDialog({
+      title: `Editar venta ${sale.id} (Auditada)`,
+      bodyNodes: [
+        h('div', { className: 'notice', style: 'font-size:0.84rem;' }, 'Todos los cambios se guardan con tu usuario, fecha/hora y valores antes → después en la bitácora.'),
+        h('div', { className: 'field' }, h('label', { for: 'es-name' }, 'Nombre del jugador *'), eName),
+        h('div', { className: 'field' }, h('label', { for: 'es-course' }, 'Curso / Paralelo'), eCourse),
+        h('div', { className: 'field' }, h('label', { for: 'es-phone' }, 'WhatsApp / Teléfono'), ePhone),
+        h('div', { className: 'field' }, h('label', { for: 'es-method' }, 'Medio de pago'), eMethod),
+        h('div', { className: 'field' }, h('label', { for: 'es-ref' }, 'N.º comprobante'), eRef),
+        h('div', { className: 'field' }, h('label', { for: 'es-seller' }, 'Vendedor responsable'), eSeller),
+        h('div', { className: 'field' }, h('label', { for: 'es-reason' }, 'Motivo de la edición *'), eReason),
+      ],
+      footerButtons: [
+        h('button', { type: 'button', className: 'btn', onClick: () => document.getElementById('app-dialog').close() }, 'Cancelar'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-blue-2d',
+            onClick: () => {
+              if (!eName.value.trim() || !eReason.value.trim()) {
+                showToast('Completa nombre y motivo de la edición.', 'warning');
+                return;
+              }
+              document.getElementById('app-dialog').close();
+              actions.updateSale(sale.id, {
+                buyerName: eName.value.trim(),
+                course: eCourse.value.trim(),
+                buyerPhone: ePhone.value.trim(),
+                paymentMethod: eMethod.value,
+                externalTxRef: eRef.value.trim(),
+                sellerId: eSeller.value,
+                reason: eReason.value.trim(),
+              });
+            },
+          },
+          'Guardar cambios'
+        ),
+      ],
+    });
+  };
+
   const salesContent =
-    sales.length === 0
+    visibleSales.length === 0
       ? h(
           'div',
           { className: 'empty-state' },
@@ -355,7 +424,7 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
             h(
               'tbody',
               {},
-              sales.map((sale) => {
+              visibleSales.map((sale) => {
                 const badgeClass =
                   sale.status === 'pagado' ? 'badge-success' : sale.status === 'anulado' ? 'badge-danger' : 'badge-warning';
                 const firstCard = sale.cards?.[0];
@@ -398,8 +467,14 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
                             'WhatsApp'
                           )
                         : null,
+                      !simplifiedSellerMode && sale.status !== 'anulado'
+                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openEditSaleDialog(sale) }, 'Editar')
+                        : null,
                       !simplifiedSellerMode && sale.status === 'reservado'
                         ? h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'pagado') }, 'Marcar pagado')
+                        : null,
+                      !simplifiedSellerMode && sale.status === 'anulado' && currentUser?.role === 'admin'
+                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'reservado', { reason: 'Reactivada por administrador' }) }, 'Reactivar')
                         : null,
                       !simplifiedSellerMode && sale.status !== 'anulado'
                         ? h(
@@ -409,7 +484,7 @@ export function renderPosView({ state, actions, simplifiedSellerMode = false }) 
                               className: 'btn btn-sm',
                               onClick: () => {
                                 const reasonInput = h('input', { id: 'cancel-reason-input', className: 'input', required: true, placeholder: 'Ej: error de digitación / devolución autorizada' });
-                                const authInput = h('input', { id: 'cancel-auth-input', className: 'input', required: true, placeholder: 'Nombre de quien autoriza (ej. Tesorera)' });
+                                const authInput = h('input', { id: 'cancel-auth-input', className: 'input', required: true, value: currentUser ? `${currentUser.name} (${currentUser.username})` : '', placeholder: 'Nombre de quien autoriza (ej. Tesorera)' });
                                 openAppDialog({
                                   title: `Anular venta ${sale.id} (Auditable)`,
                                   bodyNodes: [

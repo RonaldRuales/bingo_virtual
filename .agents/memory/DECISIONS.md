@@ -77,3 +77,14 @@
   3. Preservar `cardType` y `mascotId` en URLs compartibles (`buildShareableBundleUrl` / `buildShareableCardUrl`) y bloquear `BONUS` fuera de quinas tanto en radar de Locutor como en vista Jugador.
   4. Mantener los datos de prueba (8 vendedores Carchi, 400 ventas) estrictamente aislados en pruebas Playwright efímeras, respetando la Regla 01 (cero datos ficticios en producción).
 - **Consecuencias:** Sistema validado con Playwright (0 errores, 0 hallazgos), resistente a manipulación de precios/comprobantes/CSV/XSS y listo para despliegue real en Cloudflare en cuanto el usuario cargue su cuenta y secretos.
+
+## ADR-010: Autenticación por Roles (`PBKDF2-SHA256`), CRUDs con Soft-Delete y Auditoría Forense
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** Se requiere dar acceso seguro al sistema completo con login individual para vendedores locales, registrar en auditoría qué usuario (fecha/hora, menú y acción) realizó cada operación y contar con CRUDs completos (agregar, editar, actualizar, eliminar lógico) para identificar al responsable de cualquier anomalía.
+- **Decisión:**
+  1. Implementar `PBKDF2-SHA256` (100 000 iteraciones + salt aleatorio) con bloqueo tras 5 intentos fallidos y sesiones efímeras (`sessionStorage` en frontend; hash SHA-256 revocable en `user_sessions` en D1). Sin contraseñas maestras incrustadas: primera ejecución solicita crear el Administrador inicial (`bootstrap`).
+  2. Mantener **cero borrado físico** en ventas, arqueos, vendedores, usuarios y auditoría; todo "Eliminar" opera como archivo lógico (`eliminado`/`anulado`) con motivo obligatorio y registro antes → después.
+  3. Mantener libres sin login las vistas públicas de jugador (`?vista=jugador`, `?tablas=`, `?codigo=`, Pantalla TV pública) para no afectar la experiencia de compra por WhatsApp.
+  4. Registrar automáticamente `LOGIN_OK`, `LOGIN_FALLIDO`, `LOGIN_BLOQUEADO`, `LOGOUT`, `MENU_INGRESO` y cada acción CRUD con usuario, rol, menú, fecha/hora y dispositivo (hasta 1 000 eventos locales y sin límite en D1/Supabase).
+- **Consecuencias:** Trazabilidad total ante anomalías y cumplimiento ISO/IEC 27001 / LOPDP. En modo local la persistencia se limita al navegador actual; para enforcement multi-equipo centralizado es indispensable desplegar el Cloudflare Worker + D1.

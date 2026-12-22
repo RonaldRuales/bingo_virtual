@@ -198,3 +198,22 @@
 - **Comprobante bancario único anti-duplicado (`externalTxRef`)** en Punto de Venta (`js/views/pos.view.js` y `js/main.js`).
 - **Recuperación de tablas (`Recuperar tabla`)** en Vista Jugador por código `LST-XXXXXX` o últimos 4 dígitos del teléfono en la sesión local (sin exponer teléfonos).
 - **Recargas prepagadas opcionales (`+ Recarga`)** en **Vendedores** con descuento automático del neto tras comisión y registro en la bitácora de auditoría (`RECARGA_VENDEDOR`, `RECARGA_DESCONTADA`).
+
+## [1.15.0] - 2026-12-22
+### Agregado (Control de Acceso, Login para Vendedores, CRUDs Completos y Auditoría Forense)
+- **Autenticación real con `PBKDF2-SHA256` (`services/auth.service.js`):**
+  - Hash criptográfico con salt único (`100 000` iteraciones), comparación en tiempo constante, bloqueo automático tras **5 intentos fallidos** (5 min) y sesión efímera en `sessionStorage` (12 h).
+  - Cero contraseñas maestras ni usuarios ficticios precargados: pantalla inicial **Configurar Administrador Inicial** (`js/views/login.view.js`) para crear la primera cuenta real.
+  - Acceso público de jugadores (`?vista=jugador`, `?tablas=...`, `?codigo=...`, Pantalla TV pública) intacto sin fricción.
+- **Roles y permisos (RBAC):** `admin` (acceso total), `tesoreria` (Inicio, Ventas, Vendedores, Imprimir PDF, TV), `locutor` (Inicio, Locutor, TV) y `vendedor` (solo sus ventas con selector de local bloqueado y Pantalla TV). Indicador de sesión activa y botón **`Salir`** en cabecera.
+- **Nueva pestaña `Usuarios` (`js/views/users.view.js`):** CRUD completo (crear, editar, restablecer contraseña con desbloqueo, archivar/eliminar lógico con motivo y reactivar), protección contra eliminar el último `admin` o a sí mismo, y **Historial Forense** filtrable por usuario, menú, tipo de acción y texto con exportación CSV (`exportFullAuditCsv`).
+- **CRUDs completos con auditoría antes → después (cero borrado físico):**
+  - **Ventas (`js/views/pos.view.js`):** crear, **editar** (nombre, curso, teléfono, medio, comprobante, vendedor), cambiar estado, anular con motivo/autorizador prellenado y reactivar (solo admin).
+  - **Vendedores (`js/views/sellers.view.js`):** crear, **editar** todos los campos, recarga prepagada, % comisión, suspender/reactivar, **eliminar lógico (archivar)** con motivo y toggle `Mostrar archivados`.
+  - **Entregas / Arqueos (`settlements`):** crear, **editar** y **anular** con motivo (se excluyen del total entregado sin borrarse del historial).
+- **Auditoría forense ampliada (`services/storage.service.js`):** cada evento registra `fecha/hora`, `userId`, `username`, `userName`, `userRole`, `menu`, `action`, `entityType`, `entityId`, `detail` (antes → después) y `device`; retención ampliada a **1 000 eventos**. Registra `ADMIN_BOOTSTRAP`, `LOGIN_OK`, `LOGIN_FALLIDO`, `LOGIN_BLOQUEADO`, `LOGOUT`, `MENU_INGRESO` y todas las operaciones CRUD.
+- **Backend nube actualizado (`backend/cloudflare-worker/src/index.js`, `schema-d1.sql`, `backend/supabase/schema.sql`):**
+  - Tablas `users` y `user_sessions` (tokens SHA-256 revocables en D1), columnas forenses en `audit_logs`, soft-delete en `sellers` y estado/anulación en `settlements`.
+  - Endpoints `/api/auth/bootstrap`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/users` (CRUD), `/api/sellers/:id/update|delete`, `/api/sales/:id/update`, `/api/settlements/:id/update|void` y `/api/audit/event`.
+### Corregido
+- Deshabilitación preventiva de botones durante el cálculo asíncrono `PBKDF2-SHA256` en `login.view.js` y cierre del modal *después* de guardar en `resetUserPassword` (`users.view.js`) para evitar condiciones de carrera.
