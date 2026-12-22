@@ -91,3 +91,7 @@
 
 ## Actualización 2026-12-22 (v1.11.2 — Animación Viva, Confeti y Música Alegre Sin Copyright)
 - Renovado [video-promo-bingo-lasalle.html](../../docs/video-promo-bingo-lasalle.html) con bolillas `B-I-N-G-O` animadas al ritmo, rayos dorados giratorios, confeti, destello *shimmer*, ecualizador y pista alegre `Pop/Marimba` (120 BPM) o `Fiesta` (128 BPM), más opción para cargar pista MP3/WAV propia sin copyright.
+
+## Actualización 2026-12-22 (v1.11.3 — Propuesta Ejecutiva 7 Diapositivas y Corrección Institucional)
+- **Hecho verificado corregido por el usuario:** La Salle Tulcán es actualmente **institución privada / particular** (`U.E. Particular Hermano Miguel "La Salle"`), **no fiscomisional**; actualizado en `config/app.config.js`, `data/tenant-presets.js` y la presentación.
+- Simplificada [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) de 11 a **7 diapositivas ejecutivas** (5 min): vigencia **solo período 2026–2027 (1 año)**, premios `$90 + 5` (`$200`), segmentación (Inicial/EGB, Bachillerato, Externos), **convenios formales + recargas prepago** (`0/10/15%`), **cuenta bancaria legal**, **recuperación de tabla perdida**, destino transparente (**uniformes, infraestructura complementaria y Plan de Trabajo**) y **6 mejoras propuestas al sistema** (buscador de tabla, billetera recargas, QR autenticidad, comprobante único, PIN/cierre 18:00 y nube Cloudflare).

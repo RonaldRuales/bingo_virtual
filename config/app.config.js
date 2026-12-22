@@ -1,21 +1,21 @@
 /**
  * Configuración base por defecto de Bingo Virtual Pro (Marca Blanca / Multi-Institución).
- * Perfil inicial: Unidad Educativa Fiscomisional Hermano Miguel "La Salle" — Tulcán, Ecuador
+ * Perfil inicial: Unidad Educativa Particular (Privada) Hermano Miguel "La Salle" — Tulcán, Ecuador
  * Organizador: Comité de Padres de Familia.
  * Fuente institucional verificada: https://lasalletulcan.edu.ec/
  * Todos estos parámetros son 100% editables desde "Configuración".
  */
 export const DEFAULT_APP_CONFIG = Object.freeze({
   brand: {
-    name: 'U.E.F. Hermano Miguel "La Salle"',
+    name: 'U.E. Particular Hermano Miguel "La Salle"',
     organizer: 'Organiza: Comité de Padres de Familia',
     city: 'Tulcán, Ecuador',
-    tagline: 'Gran Bingo Virtual Solidario — Unidad Educativa Fiscomisional Hermano Miguel "La Salle", Tulcán',
+    tagline: 'Gran Bingo Virtual Solidario 2026–2027 — Unidad Educativa Particular Hermano Miguel "La Salle", Tulcán',
     websiteUrl: 'https://lasalletulcan.edu.ec/',
     supportPhone: '', // Ej: '593991234567' (solo dígitos con código de país)
     supportEmail: '',
     logoUrl: './assets/images/logo-lasalle-tulcan.png',
-    logoAlt: 'Escudo oficial de la Unidad Educativa Fiscomisional Hermano Miguel La Salle Tulcán',
+    logoAlt: 'Escudo oficial de la Unidad Educativa Particular Hermano Miguel La Salle Tulcán',
     organizerLogoUrl: '',
     organizerLogoAlt: 'Logo del organizador',
     showLogoOnCards: true,

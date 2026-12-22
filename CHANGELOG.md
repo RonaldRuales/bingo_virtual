@@ -139,3 +139,12 @@
 - Renovación completa de animación y música en `docs/video-promo-bingo-lasalle.html`:
   - Bolillas de bingo `B-7 / I-24 / N-41 / G-56 / O-72` flotando y botando al ritmo musical, rayos dorados giratorios, confeti animado, transiciones elásticas (*easeOutBack*), efecto destello (*shimmer*) en botones/premios y ecualizador reactivo.
   - Nuevo motor musical alegre en Do mayor (bombo suave, shaker, bajo cálido, acordes tipo marimba, melodía feliz, *whoosh* y campanita de premio) con selector: **Pop Alegre (120 BPM)**, **Fiesta Suave (128 BPM)**, **Solo efectos** o **Silencio**, además de carga opcional de audio propio **MP3/WAV sin copyright**.
+
+## [1.11.3] - 2026-12-22
+### Cambiado
+- **Corrección institucional:** actualizado de *"Fiscomisional"* a **"U.E. Particular (Privada) Hermano Miguel 'La Salle'"** en `config/app.config.js`, `data/tenant-presets.js` y la presentación ejecutiva.
+- **Presentación comercial resumida y ejecutiva** (`docs/presentacion-bingo-lasalle.html`, reducida de 11 a **7 diapositivas** entendibles en 5 minutos):
+  - Vigencia explícita **solo período lectivo 2026–2027 (1 año)** y destino transparente desde **cuenta bancaria legal** (*apoyo en uniformes, infraestructura complementaria y Plan de Trabajo*).
+  - Segmentos diferenciados (**Inicial/EGB**, **Bachillerato** y **externos de Tulcán/Carchi**).
+  - **Convenios formales + sistema de "Recargas" prepago** para restaurantes/papelerías/cantones (evitar vendedores desconocidos) con porcentajes claros (`0%`, `10%`, `15%` + bono).
+  - **Recuperación fácil de tabla perdida** + **5 candados anti-fraude** + **6 mejoras técnicas propuestas** para el equipo de desarrollo.
