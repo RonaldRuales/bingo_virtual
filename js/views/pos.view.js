@@ -1,3 +1,4 @@
+import { hasCapability } from '../../services/auth.service.js';
 import { buildShareableCardUrl, buildWhatsAppSaleUrl } from '../../services/notification.service.js';
 import { calculateSaleTotal, getNuveiStatus, getPayphoneStatus } from '../../services/payment.service.js';
 import { getScheduleStatus } from '../../services/schedule.service.js';
@@ -467,16 +468,16 @@ export function renderPosView({ state, actions, runtime = {}, simplifiedSellerMo
                             'WhatsApp'
                           )
                         : null,
-                      !simplifiedSellerMode && sale.status !== 'anulado'
+                      !simplifiedSellerMode && sale.status !== 'anulado' && hasCapability(currentUser, 'editSales', state.roles)
                         ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openEditSaleDialog(sale) }, 'Editar')
                         : null,
                       !simplifiedSellerMode && sale.status === 'reservado'
                         ? h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'pagado') }, 'Marcar pagado')
                         : null,
-                      !simplifiedSellerMode && sale.status === 'anulado' && currentUser?.role === 'admin'
-                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'reservado', { reason: 'Reactivada por administrador' }) }, 'Reactivar')
+                      !simplifiedSellerMode && sale.status === 'anulado' && (currentUser?.role === 'superadmin' || currentUser?.role === 'admin')
+                        ? h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.updateSaleStatus(sale.id, 'reservado', { reason: 'Reactivada por Super Admin' }) }, 'Reactivar')
                         : null,
-                      !simplifiedSellerMode && sale.status !== 'anulado'
+                      !simplifiedSellerMode && sale.status !== 'anulado' && hasCapability(currentUser, 'voidSales', state.roles)
                         ? h(
                             'button',
                             {

@@ -9,6 +9,7 @@
 import { DEFAULT_APP_CONFIG } from '../config/app.config.js';
 import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
 import { DEFAULT_NOTIFICATIONS_CONFIG } from '../config/notifications.config.js';
+import { DEFAULT_ROLE_DEFINITIONS } from './auth.service.js';
 import { generateCode } from './rng.service.js';
 
 const STORAGE_KEY = 'bingo_virtual_pro_state_v5';
@@ -34,10 +35,22 @@ export function createInitialState() {
       startedAt: null,
       endedAt: null,
       winners: [], // { roundIndex, patternName, cardCode, buyerName, verifiedAt }
+      accumulated: {
+        active: false,
+        weekCount: 1,
+        carryAmount: 0,
+        policy: 'tope_2x_seguro',
+        sponsorFund: 0,
+        lastDeclaredAt: null,
+        lastDeclaredBy: '',
+      },
+      accumulatedHistory: [],
     },
     sales: [], // Ventas reales creadas por el organizador (cero datos inventados)
     sellers: [], // Registro de vendedores/responsables físicos y virtuales
+    roles: clone(DEFAULT_ROLE_DEFINITIONS), // Catálogo editable de roles (CRUD Super Admin)
     users: [], // Cuentas de acceso con hash PBKDF2-SHA256 (cero contraseñas en texto plano)
+    reports: [], // Informes oficiales sellados con SHA-256 (inmutables, append-only)
     settlements: [], // Entregas de dinero / arqueos recibidos por Tesorería
     auditLog: [], // Bitácora operativa forense inmutable ISO 9001 / 27001
     playerCards: [], // Cartones cargados en la vista de jugador

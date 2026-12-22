@@ -553,4 +553,11 @@
     page-break-inside: avoid;
     box-shadow: none;
   }
+
+  .official-report-sheet {
+    border: 2px solid #1b2a59 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

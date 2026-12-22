@@ -39,12 +39,26 @@ CREATE TABLE IF NOT EXISTS sellers (
 
 CREATE INDEX IF NOT EXISTS idx_sellers_room ON sellers (room_code, status);
 
+CREATE TABLE IF NOT EXISTS roles (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  badge TEXT DEFAULT 'badge-neutral',
+  menus_json TEXT NOT NULL DEFAULT '[]',
+  capabilities_json TEXT NOT NULL DEFAULT '{}',
+  is_system_protected INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL CHECK (status IN ('activo', 'eliminado')) DEFAULT 'activo',
+  delete_reason TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   room_code TEXT NOT NULL,
   username TEXT NOT NULL UNIQUE,
   full_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin', 'tesoreria', 'locutor', 'vendedor')) DEFAULT 'vendedor',
+  role TEXT NOT NULL DEFAULT 'vendedor',
   seller_id TEXT DEFAULT '',
   password_hash TEXT NOT NULL,
   password_salt TEXT NOT NULL,
@@ -195,3 +209,34 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 
 CREATE INDEX IF NOT EXISTS idx_audit_room_time ON audit_logs (room_code, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_logs (username, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS official_reports (
+  id TEXT PRIMARY KEY,
+  room_code TEXT NOT NULL,
+  report_type TEXT NOT NULL,
+  note TEXT DEFAULT '',
+  issued_by_id TEXT DEFAULT '',
+  issued_by_username TEXT NOT NULL,
+  issued_by_name TEXT NOT NULL,
+  issued_by_role TEXT NOT NULL,
+  sha256_seal TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  issued_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reports_room_time ON official_reports (room_code, issued_at DESC);
+
+CREATE TABLE IF NOT EXISTS accumulated_rounds (
+  id TEXT PRIMARY KEY,
+  room_code TEXT NOT NULL,
+  week_count INTEGER NOT NULL DEFAULT 1,
+  mode TEXT NOT NULL,
+  prev_pool REAL NOT NULL DEFAULT 0,
+  new_pool REAL NOT NULL DEFAULT 0,
+  shortfall REAL NOT NULL DEFAULT 0,
+  declared_by_username TEXT NOT NULL,
+  declared_by_name TEXT NOT NULL,
+  declared_by_role TEXT NOT NULL,
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

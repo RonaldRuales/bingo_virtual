@@ -36,7 +36,7 @@ export function renderLoginView({ state, actions, runtime }) {
       type: 'text',
       required: true,
       autocomplete: 'name',
-      placeholder: 'Ej: Ronald Ruales (Presidente Comité)',
+      placeholder: 'Ronald Ruales (Super Admin)',
     });
     const usernameInput = h('input', {
       id: 'boot-username',
@@ -44,7 +44,7 @@ export function renderLoginView({ state, actions, runtime }) {
       type: 'text',
       required: true,
       autocomplete: 'username',
-      placeholder: 'Ej: admin.lasalle',
+      placeholder: 'Ej: ronald.ruales',
     });
     const passwordInput = h('input', {
       id: 'boot-password',
@@ -101,14 +101,14 @@ export function renderLoginView({ state, actions, runtime }) {
           h(
             'div',
             {},
-            h('h1', { style: 'font-size:1.3rem;margin:0;' }, 'Configurar Administrador Inicial'),
+            h('h1', { style: 'font-size:1.3rem;margin:0;' }, 'Configurar Super Admin (Acceso Total)'),
             h('p', { style: 'font-size:0.86rem;color:var(--color-text-muted);margin:0.15rem 0 0;' }, config.brand?.name || 'Bingo Virtual Pro')
           )
         ),
         h(
           'div',
           { className: 'notice is-success', style: 'font-size:0.86rem;' },
-          'Por seguridad (ISO/IEC 27001), el sistema no incluye contraseñas por defecto. Crea tu cuenta de Administrador para acceder a todos los menús, crear vendedores locales y registrar la auditoría completa.'
+          'Por seguridad (ISO/IEC 27001), el sistema no incluye contraseñas por defecto. Únicamente el Super Admin (Ronald Ruales) tendrá acceso total a toda la plataforma: CRUD de Roles (Presidente, Vicepresidente, Tesorero, Vocal, etc.), Usuarios, Informes sellados SHA-256 y Acumulado.'
         ),
         errorBox,
         h(
@@ -124,7 +124,7 @@ export function renderLoginView({ state, actions, runtime }) {
             h('small', {}, 'Se guarda únicamente como hash criptográfico PBKDF2-SHA256 con salt único.')
           ),
           h('div', { className: 'field' }, h('label', { for: 'boot-confirm' }, 'Confirmar contraseña *'), confirmInput),
-          h('button', { type: 'submit', className: 'btn btn-blue-2d btn-lg' }, 'Crear Administrador y Entrar')
+          h('button', { type: 'submit', className: 'btn btn-blue-2d btn-lg' }, 'Crear Super Admin y Entrar')
         ),
         h(
           'div',

@@ -217,3 +217,24 @@
   - Endpoints `/api/auth/bootstrap`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/users` (CRUD), `/api/sellers/:id/update|delete`, `/api/sales/:id/update`, `/api/settlements/:id/update|void` y `/api/audit/event`.
 ### Corregido
 - Deshabilitación preventiva de botones durante el cálculo asíncrono `PBKDF2-SHA256` en `login.view.js` y cierre del modal *después* de guardar en `resetUserPassword` (`users.view.js`) para evitar condiciones de carrera.
+
+## [1.16.0] - 2026-12-22
+### Agregado (Super Admin Exclusivo, CRUD de Roles, Informes Sellados SHA-256 y Acumulado Seguro)
+- **Super Admin exclusivo (`superadmin` — Ronald Ruales):**
+  - Única cuenta con acceso total a toda la plataforma (`Roles CRUD`, `Usuarios CRUD`, `Configuración`, `Informes sellados`, `Acumulado`). Ningún otro rol puede editar, suspender, degradar ni archivar al Super Admin.
+  - Pantalla inicial **Configurar Super Admin (Acceso Total)** sin contraseñas maestras ni usuarios ficticios incrustados.
+- **Catálogo de Roles con CRUD completo (`services/auth.service.js`, `js/views/users.view.js`):**
+  - Roles integrados: **`Super Admin`** (protegido), **`Presidente`**, **`Vicepresidente`**, **`Tesorero/a`**, **`Vocal`**, **`Locutor`** y **`Vendedor / Local`**.
+  - Crear, editar (nombre, descripción, color, menús y permisos granulares), archivar con motivo (si no tiene usuarios activos asignados) y reactivar roles adicionales (ej. *Secretaria*, *Auditor externo*). Todo auditado (`ROL_CREADO`, `ROL_EDITADO`, `ROL_ELIMINADO`, `ROL_REACTIVADO`).
+- **Informes Oficiales Inmodificables con Logos y Sello `SHA-256` (`js/views/reports.view.js`):**
+  - Nueva pestaña **`Informes`**: genera documentos imprimibles/PDF (*Pre-Sorteo*, *Acta de Cierre Final*, *Arqueo y Comisiones*, *Auditoría Forense*) con **escudo institucional**, logo opcional del organizador, folio `INF-XXXXXX`, usuario/rol emisor, fecha/hora exacta, 4 líneas de firmas (**Emitió**, **Presidente**, **Tesorero/a**, **Vocal / Veedor**) y **sello criptográfico `SHA-256`**.
+  - Almacenamiento estrictamente *append-only* (no editables ni borrables) con botón **`Verificar SHA-256`** para detectar cualquier alteración.
+- **Semáforo de Viabilidad y Regla de Acumulado Seguro (`services/finance.service.js`):**
+  - Visible en **Inicio**, **Locutor** (antes de empezar el sorteo) e **Informes**: informa en tiempo real si el ingreso neto (tras comisiones + auspiciantes) cubre los premios y muestra la ganancia neta del Comité o el faltante exacto.
+  - **3 políticas de Acumulado** si no alcanza (evita pérdidas en Semana 2):
+    1. **Pozo Seguro (`tope_2x_seguro`, recomendada):** duplica en Semana 1 (`$200 → $400`), y congela el tope en `2×` en Semana 2.
+    2. **Proporcional `70/30`:** reparte `70%` del neto real en premios y garantiza `30%` de capital positivo al Comité.
+    3. **Duplicación sin tope:** solo con fondo de auspiciantes confirmado.
+  - Historial inmutable de acumulados declarados (`accumulatedHistory`) y registro forense (`ACUMULADO_DECLARADO`, `ACUMULADO_CONFIG`, `ACUMULADO_REINICIADO`).
+- **Backend en la nube alineado (`schema-d1.sql`, `supabase/schema.sql`, `src/index.js`):**
+  - Nuevas tablas `roles`, `official_reports` y `accumulated_rounds`; rutas `/api/roles`, `/api/reports` y `/api/accumulated`, y mapeo `superadmin` / `presidente` / `vicepresidente` / `tesorero` / `vocal`.

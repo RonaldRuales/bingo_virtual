@@ -9,6 +9,7 @@ import {
   buildWhatsAppWinnerUrl,
   maskPublicName,
 } from '../../services/notification.service.js';
+import { computeLiveViability } from '../../services/finance.service.js';
 import { evaluateCardPattern, scanCardsStatus } from '../../services/pattern-checker.service.js';
 import {
   formatDateTime,
@@ -33,6 +34,7 @@ export function renderCallerView({ state, actions, runtime }) {
   const policy = config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true };
   const roundWinners = session.winners.filter((w) => Number(w.roundIndex) === roundIndex);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
+  const viability = computeLiveViability(state);
   const bonusAllowed = Array.isArray(config.game.bonusAllowedPatterns)
     ? config.game.bonusAllowedPatterns
     : ['quina-linea', 'linea-90'];
@@ -71,6 +73,12 @@ export function renderCallerView({ state, actions, runtime }) {
             h('span', { className: 'badge badge-blue' }, `${session.drawnNumbers.length} / ${maxBalls} cantadas`),
             h('span', { className: `badge ${runtime.autoDrawActive ? 'badge-success' : 'badge-neutral'}` }, runtime.autoDrawActive ? `Auto cada ${config.game.autoDrawIntervalSec}s` : 'Manual')
           )
+        ),
+        h(
+          'div',
+          { className: `notice ${viability.status === 'viable' ? 'is-success' : viability.status === 'parcial_reservas' ? 'is-warning' : 'is-danger'}`, style: 'font-size:0.85rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;' },
+          h('span', {}, viability.headline),
+          h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.navigate('informes') }, viability.status === 'viable' ? 'Emitir informe' : 'Gestionar acumulado')
         ),
         isRoundLocked || isPuestosFull
           ? h(

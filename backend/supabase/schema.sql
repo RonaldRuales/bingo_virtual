@@ -38,12 +38,26 @@ create table if not exists public.bingo_sellers (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.bingo_roles (
+  id text primary key,
+  label text not null,
+  description text default '',
+  badge text default 'badge-neutral',
+  menus_json jsonb not null default '[]'::jsonb,
+  capabilities_json jsonb not null default '{}'::jsonb,
+  is_system_protected boolean not null default false,
+  status text not null check (status in ('activo', 'eliminado')) default 'activo',
+  delete_reason text default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.bingo_users (
   id text primary key,
   room_code text not null references public.bingo_rooms(code) on delete cascade,
   username text not null unique,
   full_name text not null,
-  role text not null check (role in ('admin', 'tesoreria', 'locutor', 'vendedor')) default 'vendedor',
+  role text not null default 'vendedor',
   seller_id text default '',
   password_hash text not null,
   password_salt text not null,
@@ -146,11 +160,43 @@ create table if not exists public.bingo_audit_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.bingo_official_reports (
+  id text primary key,
+  room_code text not null references public.bingo_rooms(code),
+  report_type text not null,
+  note text default '',
+  issued_by_id text default '',
+  issued_by_username text not null,
+  issued_by_name text not null,
+  issued_by_role text not null,
+  sha256_seal text not null,
+  snapshot_json jsonb not null,
+  issued_at timestamptz not null default now()
+);
+
+create table if not exists public.bingo_accumulated_rounds (
+  id text primary key,
+  room_code text not null references public.bingo_rooms(code),
+  week_count integer not null default 1,
+  mode text not null,
+  prev_pool numeric(10, 2) not null default 0,
+  new_pool numeric(10, 2) not null default 0,
+  shortfall numeric(10, 2) not null default 0,
+  declared_by_username text not null,
+  declared_by_name text not null,
+  declared_by_role text not null,
+  note text not null,
+  created_at timestamptz not null default now()
+);
+
 -- Seguridad por filas (RLS)
 alter table public.bingo_rooms enable row level security;
 alter table public.bingo_sellers enable row level security;
+alter table public.bingo_roles enable row level security;
 alter table public.bingo_users enable row level security;
 alter table public.bingo_user_sessions enable row level security;
+alter table public.bingo_official_reports enable row level security;
+alter table public.bingo_accumulated_rounds enable row level security;
 alter table public.bingo_sales enable row level security;
 alter table public.bingo_cards enable row level security;
 alter table public.bingo_settlements enable row level security;

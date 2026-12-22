@@ -88,3 +88,13 @@
   3. Mantener libres sin login las vistas públicas de jugador (`?vista=jugador`, `?tablas=`, `?codigo=`, Pantalla TV pública) para no afectar la experiencia de compra por WhatsApp.
   4. Registrar automáticamente `LOGIN_OK`, `LOGIN_FALLIDO`, `LOGIN_BLOQUEADO`, `LOGOUT`, `MENU_INGRESO` y cada acción CRUD con usuario, rol, menú, fecha/hora y dispositivo (hasta 1 000 eventos locales y sin límite en D1/Supabase).
 - **Consecuencias:** Trazabilidad total ante anomalías y cumplimiento ISO/IEC 27001 / LOPDP. En modo local la persistencia se limita al navegador actual; para enforcement multi-equipo centralizado es indispensable desplegar el Cloudflare Worker + D1.
+
+## ADR-011: Super Admin Exclusivo, CRUD de Roles Directivos, Informes Sellados SHA-256 y Acumulado Seguro
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-22
+- **Contexto:** Se requería estructurar roles institucionales (`Presidente`, `Vicepresidente`, `Tesorero/a`, `Vocal`, etc.) con CRUD completo, reservar acceso total exclusivamente al Super Admin (Ronald Ruales), emitir informes no modificables con logos/usuario/fecha/hora y contar con alerta financiera automática más regla segura de Acumulado si no alcanza para premios (incluso si en Semana 2 tampoco se logra el doble).
+- **Decisión:**
+  1. Crear rol protegido `superadmin` (único con `manageRoles`, `manageUsers`, `manageConfig`) y catálogo editable `state.roles` / tabla `roles` con menús y capacidades granulares.
+  2. Implementar informes *append-only* (`state.reports` / `official_reports`) sellados con **SHA-256** (`crypto.subtle.digest`) verificables en 1 clic, incluyendo logos, folio, usuario emisor, fecha/hora y 4 líneas de firma.
+  3. Definir `computeLiveViability` en Inicio, Locutor e Informes con **Pozo Seguro (tope `2×` = `$400`)** y respaldo **proporcional `70/30`** para impedir pérdidas si en la 2.ª semana tampoco se cubre el doble.
+- **Consecuencias:** Transparencia verificable para toda la Directiva del Comité, cero riesgo de pérdida patrimonial por acumulación infinita y trazabilidad lista para nube Cloudflare D1 / Supabase.

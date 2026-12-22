@@ -1,16 +1,23 @@
 import {
+  DEFAULT_ROLE_DEFINITIONS,
   MENU_LABELS,
-  USER_ROLES,
   clearAuthSession,
   createUserRecord,
   formatActorForAudit,
   getActiveAuthSession,
   getAllowedViewsForUserRole,
   getCompactDeviceLabel,
+  getRoleDefinition,
+  getRoleDefinitions,
   hashPasswordPbkdf2,
+  hasCapability,
+  isSuperAdmin,
+  normalizeRoleId,
+  resolveRoleId,
   saveAuthSession,
   verifyUserCredentials,
 } from '../services/auth.service.js';
+import { computeLiveViability, computeReportSealSha256 } from '../services/finance.service.js';
 import { formatBallLabel, getActiveRound } from '../config/app.config.js';
 import { REINTEGRO_MASCOTS } from '../data/mascots.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
@@ -35,6 +42,7 @@ import { renderLoginView } from './views/login.view.js';
 import { renderPlayerView } from './views/player.view.js';
 import { renderPosView } from './views/pos.view.js';
 import { renderPrintView } from './views/print.view.js';
+import { renderReportsView } from './views/reports.view.js';
 import { computeSellerSummary, renderSellersView } from './views/sellers.view.js';
 import { renderSettingsView } from './views/settings.view.js';
 import { renderTvView } from './views/tv.view.js';
@@ -44,6 +52,7 @@ const ALL_NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'ventas', label: 'Ventas' },
   { id: 'vendedores', label: 'Vendedores' },
+  { id: 'informes', label: 'Informes' },
   { id: 'usuarios', label: 'Usuarios' },
   { id: 'imprimir', label: 'Imprimir PDF' },
   { id: 'locutor', label: 'Locutor' },
@@ -60,7 +69,7 @@ function getVisibleNavItems(roleMode, currentUser = null) {
     ];
   }
   if (currentUser) {
-    const allowedIds = getAllowedViewsForUserRole(currentUser.role);
+    const allowedIds = getAllowedViewsForUserRole(currentUser.role, state.roles);
     return ALL_NAV_ITEMS.filter((i) => allowedIds.includes(i.id));
   }
   if (roleMode === 'vendedor') {
@@ -74,6 +83,14 @@ function getVisibleNavItems(roleMode, currentUser = null) {
 
 const state = loadState();
 if (!Array.isArray(state.users)) state.users = [];
+if (!Array.isArray(state.roles) || state.roles.length === 0) {
+  state.roles = JSON.parse(JSON.stringify(DEFAULT_ROLE_DEFINITIONS));
+}
+if (!Array.isArray(state.reports)) state.reports = [];
+if (!state.session.accumulated) {
+  state.session.accumulated = { active: false, weekCount: 1, carryAmount: 0, policy: 'tope_2x_seguro', sponsorFund: 0, lastDeclaredAt: null, lastDeclaredBy: '' };
+}
+if (!Array.isArray(state.session.accumulatedHistory)) state.session.accumulatedHistory = [];
 
 const runtime = {
   roleMode: 'admin', // 'admin' | 'jugador' | 'vendedor'
@@ -81,7 +98,9 @@ const runtime = {
   currentUser: getActiveAuthSession(),
   authError: '',
   showDeletedUsers: false,
+  showDeletedRoles: false,
   showDeletedSellers: false,
+  activeReportId: null,
   forensicUserFilter: 'todos',
   forensicMenuFilter: 'todos',
   forensicActionFilter: 'todas',
@@ -236,7 +255,7 @@ const actions = {
       const adminUser = await createUserRecord({
         name,
         username,
-        role: 'admin',
+        role: 'superadmin',
         password,
         createdBy: 'Configuración inicial',
       });
@@ -245,13 +264,13 @@ const actions = {
       runtime.authError = '';
       runtime.roleMode = 'admin';
       runtime.activeView = 'inicio';
-      auditEvent('ADMIN_BOOTSTRAP', `Administrador inicial creado: ${adminUser.username} (${adminUser.name})`, 'Acceso', {
+      auditEvent('ADMIN_BOOTSTRAP', `Super Admin exclusivo creado: ${adminUser.username} (${adminUser.name})`, 'Acceso', {
         actor: formatActorForAudit(runtime.currentUser),
         entityType: 'usuario',
         entityId: adminUser.id,
       });
       persistAndRender();
-      showToast(`Bienvenido, ${adminUser.name}. Acceso completo activado.`, 'success');
+      showToast(`Bienvenido, ${adminUser.name}. Acceso total de Super Admin activado.`, 'success');
       return true;
     } catch (err) {
       runtime.authError = err.message || 'No se pudo crear la cuenta.';
@@ -276,7 +295,7 @@ const actions = {
     runtime.currentUser = saveAuthSession(user);
     runtime.authError = '';
     runtime.roleMode = user.role === 'vendedor' ? 'vendedor' : 'admin';
-    const allowedViews = getAllowedViewsForUserRole(user.role);
+    const allowedViews = getAllowedViewsForUserRole(user.role, state.roles);
     runtime.activeView = allowedViews.includes(runtime.activeView) ? runtime.activeView : allowedViews[0];
     auditEvent('LOGIN_OK', `Ingreso exitoso al sistema → menú "${MENU_LABELS[runtime.activeView] || runtime.activeView}"`, 'Acceso', {
       actor: formatActorForAudit(runtime.currentUser),
@@ -284,7 +303,8 @@ const actions = {
       entityId: user.id,
     });
     persistAndRender();
-    showToast(`Sesión iniciada: ${user.name} (${USER_ROLES[user.role]?.label || user.role}).`, 'success');
+    const roleLabel = getRoleDefinition(user.role, state.roles)?.label || user.role;
+    showToast(`Sesión iniciada: ${user.name} (${roleLabel}).`, 'success');
     return true;
   },
 
@@ -406,6 +426,215 @@ const actions = {
     showToast(`Usuario ${user.username} reactivado.`, 'success');
   },
 
+  // --- CRUD de Roles (EXCLUSIVO Super Admin) ---
+  createRole({ label, description = '', badge = 'badge-neutral', menus = [], capabilities = {} }) {
+    if (!hasCapability(runtime.currentUser, 'manageRoles', state.roles)) {
+      showToast('Solo el Super Admin (Ronald Ruales) puede crear roles.', 'danger');
+      return false;
+    }
+    const id = normalizeRoleId(label.replace(/\s+/g, '_'));
+    if (!id || (state.roles || []).some((r) => r.id === id)) {
+      showToast('Ya existe un rol con ese nombre.', 'warning');
+      return false;
+    }
+    const role = {
+      id,
+      label: String(label).trim().slice(0, 48),
+      description: String(description).trim().slice(0, 200),
+      badge,
+      menus: [...menus],
+      capabilities: { ...capabilities, manageRoles: false },
+      isSystemProtected: false,
+      status: 'activo',
+      createdAt: new Date().toISOString(),
+    };
+    state.roles.push(role);
+    auditEvent('ROL_CREADO', `Rol "${role.label}" (${role.id}) — menús: ${role.menus.join(', ')}`, 'Usuarios y Roles', { entityType: 'rol', entityId: role.id });
+    persistAndRender();
+    showToast(`Rol "${role.label}" creado correctamente.`, 'success');
+    return true;
+  },
+
+  updateRole(roleId, patch) {
+    if (!hasCapability(runtime.currentUser, 'manageRoles', state.roles)) {
+      showToast('Solo el Super Admin puede modificar roles.', 'danger');
+      return;
+    }
+    const role = (state.roles || []).find((r) => r.id === roleId);
+    if (!role || role.isSystemProtected) return;
+    const prevLabel = role.label;
+    role.label = patch.label || role.label;
+    role.description = patch.description ?? role.description;
+    role.badge = patch.badge || role.badge;
+    role.menus = Array.isArray(patch.menus) && patch.menus.length > 0 ? patch.menus : role.menus;
+    role.capabilities = { ...(patch.capabilities || role.capabilities), manageRoles: false };
+    role.updatedAt = new Date().toISOString();
+    auditEvent('ROL_EDITADO', `Rol ${role.id}: "${prevLabel}" → "${role.label}" • menús: ${role.menus.join(', ')}`, 'Usuarios y Roles', { entityType: 'rol', entityId: role.id });
+    persistAndRender();
+    showToast(`Rol "${role.label}" actualizado.`, 'success');
+  },
+
+  softDeleteRole(roleId, reason) {
+    if (!hasCapability(runtime.currentUser, 'manageRoles', state.roles)) return;
+    const role = (state.roles || []).find((r) => r.id === roleId);
+    if (!role || role.isSystemProtected) return;
+    role.status = 'eliminado';
+    role.deleteReason = String(reason || '').trim();
+    auditEvent('ROL_ELIMINADO', `Rol "${role.label}" archivado — Motivo: ${role.deleteReason}`, 'Usuarios y Roles', { entityType: 'rol', entityId: role.id });
+    persistAndRender();
+    showToast(`Rol "${role.label}" archivado.`, 'info');
+  },
+
+  restoreRole(roleId) {
+    if (!hasCapability(runtime.currentUser, 'manageRoles', state.roles)) return;
+    const role = (state.roles || []).find((r) => r.id === roleId);
+    if (!role) return;
+    role.status = 'activo';
+    role.deleteReason = '';
+    auditEvent('ROL_REACTIVADO', `Rol "${role.label}" reactivado`, 'Usuarios y Roles', { entityType: 'rol', entityId: role.id });
+    persistAndRender();
+    showToast(`Rol "${role.label}" reactivado.`, 'success');
+  },
+
+  // --- Acumulado Seguro y Viabilidad Financiera ---
+  updateAccumulatedConfig({ policy, sponsorFund }) {
+    if (!hasCapability(runtime.currentUser, 'manageAccumulated', state.roles)) {
+      showToast('No tienes permiso para cambiar la regla de acumulado.', 'warning');
+      return;
+    }
+    if (!state.session.accumulated) state.session.accumulated = {};
+    state.session.accumulated.policy = policy || 'tope_2x_seguro';
+    state.session.accumulated.sponsorFund = Math.max(0, Number(sponsorFund) || 0);
+    auditEvent('ACUMULADO_CONFIG', `Regla: ${state.session.accumulated.policy} • Auspiciantes: $${state.session.accumulated.sponsorFund.toFixed(2)}`, 'Informes', { entityType: 'acumulado' });
+    persistAndRender();
+    showToast('Regla de acumulado y fondo de auspiciantes actualizados.', 'success');
+  },
+
+  declareAccumulatedRound({ mode, note }) {
+    if (!hasCapability(runtime.currentUser, 'manageAccumulated', state.roles)) {
+      showToast('No tienes permiso para declarar acumulado.', 'warning');
+      return;
+    }
+    const v = computeLiveViability(state);
+    const prevPool = v.effectivePrizePool;
+    const acc = state.session.accumulated;
+    let newCarry = acc.carryAmount || 0;
+    let nextWeek = (Number(acc.weekCount) || 1) + 1;
+    if (mode === 'duplicar_con_tope') {
+      newCarry = v.nextCarryIfAccumulated;
+      acc.active = true;
+    } else if (mode === 'duplicar_forzado') {
+      newCarry = Number(((Number(acc.carryAmount) || 0) + v.basePrizePool).toFixed(2));
+      acc.active = true;
+    } else if (mode === 'reparto_70_30') {
+      newCarry = 0;
+      nextWeek = 1;
+      acc.active = false;
+    }
+    const newPool = Number((v.basePrizePool + newCarry).toFixed(2));
+    acc.carryAmount = newCarry;
+    acc.weekCount = nextWeek;
+    acc.lastDeclaredAt = new Date().toISOString();
+    acc.lastDeclaredBy = runtime.currentUser?.username || 'superadmin';
+    state.session.accumulatedHistory.unshift({
+      id: generateCode('ACU', 5),
+      at: acc.lastDeclaredAt,
+      weekCount: v.weekCount,
+      mode,
+      prevPool,
+      newPool,
+      shortfall: v.shortfall,
+      declaredByName: runtime.currentUser?.name || 'Super Admin',
+      declaredByRole: runtime.currentUser?.role || 'superadmin',
+      note,
+    });
+    auditEvent('ACUMULADO_DECLARADO', `Modo ${mode} • Pozo $${prevPool.toFixed(2)} → $${newPool.toFixed(2)} • Acta: ${note}`, 'Informes', { entityType: 'acumulado' });
+    persistAndRender();
+    showToast(`Decisión registrada: pozo actualizado a $${newPool.toFixed(2)}.`, 'warning');
+  },
+
+  resetAccumulatedPool() {
+    if (!hasCapability(runtime.currentUser, 'manageAccumulated', state.roles)) return;
+    const prevCarry = Number(state.session.accumulated?.carryAmount) || 0;
+    state.session.accumulated.active = false;
+    state.session.accumulated.carryAmount = 0;
+    state.session.accumulated.weekCount = 1;
+    auditEvent('ACUMULADO_REINICIADO', `Pozo acumulado ($${prevCarry.toFixed(2)}) liquidado; vuelve al premio base`, 'Informes', { entityType: 'acumulado' });
+    persistAndRender();
+    showToast('Pozo reiniciado al premio base.', 'success');
+  },
+
+  // --- Informes Oficiales Inmodificables con Sello SHA-256 ---
+  async issueOfficialReport({ type, note = '' }) {
+    if (!hasCapability(runtime.currentUser, 'issueReports', state.roles)) {
+      showToast('No tienes permiso para emitir informes oficiales.', 'warning');
+      return;
+    }
+    const viability = computeLiveViability(state);
+    const sellersSummary = (state.sellers || [])
+      .filter((s) => s.status !== 'eliminado' || state.sales.some((sa) => sa.sellerId === s.id))
+      .map((s) => {
+        const sum = computeSellerSummary(s, state.sales, state.settlements || []);
+        return { id: s.id, name: s.name, role: s.role, course: s.course, ...sum };
+      });
+    const issuedAt = new Date().toISOString();
+    const id = generateCode('INF', 6);
+    const snapshot = {
+      folio: id,
+      type,
+      issuedAt,
+      note,
+      roomCode: state.session.roomCode,
+      brand: {
+        name: state.config.brand.name,
+        organizer: state.config.brand.organizer,
+        city: state.config.brand.city,
+        logoUrl: state.config.brand.logoUrl,
+        organizerLogoUrl: state.config.brand.organizerLogoUrl,
+      },
+      issuedBy: formatActorForAudit(runtime.currentUser),
+      viability,
+      sellersSummary,
+      winners: (state.session.winners || []).map((w) => ({
+        roundLabel: w.roundLabel, patternName: w.patternName, cardCode: w.cardCode,
+        buyerName: w.buyerName, prizeShare: w.prizeShare, verifiedAt: w.verifiedAt,
+      })),
+      auditSample: (state.auditLog || []).slice(0, 60).map((l) => ({
+        at: l.at, username: l.username, userRole: l.userRole, menu: l.menu, action: l.action, detail: l.detail,
+      })),
+    };
+    const sha256 = await computeReportSealSha256(snapshot);
+    const report = {
+      id,
+      type,
+      note,
+      issuedAt,
+      issuedById: runtime.currentUser?.userId || '',
+      issuedByUsername: runtime.currentUser?.username || 'superadmin',
+      issuedByName: runtime.currentUser?.name || 'Super Admin',
+      issuedByRole: runtime.currentUser?.role || 'superadmin',
+      sha256,
+      snapshot,
+    };
+    if (!Array.isArray(state.reports)) state.reports = [];
+    state.reports.unshift(report);
+    runtime.activeReportId = report.id;
+    auditEvent('INFORME_EMITIDO', `Folio ${id} (${type}) sellado SHA-256: ${sha256.slice(0, 16)}…`, 'Informes', { entityType: 'informe', entityId: id });
+    persistAndRender();
+    showToast(`Informe oficial ${id} emitido y sellado con SHA-256.`, 'success');
+  },
+
+  selectReport(reportId) {
+    runtime.activeReportId = reportId;
+    render();
+  },
+
+  auditReportVerification(reportId, ok) {
+    auditEvent('INFORME_VERIFICADO', `Folio ${reportId}: integridad SHA-256 ${ok ? 'VÁLIDA' : 'ALTERADA'}`, 'Informes', { entityType: 'informe', entityId: reportId });
+    saveState(state);
+  },
+
+  setShowDeletedRoles(val) { runtime.showDeletedRoles = Boolean(val); render(); },
   setShowDeletedUsers(val) { runtime.showDeletedUsers = Boolean(val); render(); },
   setShowDeletedSellers(val) { runtime.showDeletedSellers = Boolean(val); render(); },
   setForensicFilters(patch) {
@@ -1445,12 +1674,12 @@ function renderHeader() {
   if (userSlot) {
     clearEl(userSlot);
     if (runtime.currentUser && runtime.roleMode !== 'jugador') {
-      const rInfo = USER_ROLES[runtime.currentUser.role] || { label: runtime.currentUser.role, badge: 'badge-neutral' };
+      const rDef = getRoleDefinition(runtime.currentUser.role, state.roles);
       userSlot.appendChild(
         h(
           'div',
           { className: 'user-session-pill' },
-          h('span', { className: `badge ${rInfo.badge}` }, rInfo.label),
+          h('span', { className: `badge ${rDef.badge || 'badge-neutral'}` }, rDef.label),
           h('strong', { style: 'font-size:0.82rem;' }, runtime.currentUser.username),
           h('button', { type: 'button', className: 'btn btn-sm', onClick: () => actions.logoutUser() }, 'Salir')
         )
@@ -1478,7 +1707,7 @@ function render() {
 
   // Asegurar que el usuario autenticado no acceda a vistas fuera de su rol
   if (runtime.currentUser && runtime.roleMode !== 'jugador') {
-    const allowed = getAllowedViewsForUserRole(runtime.currentUser.role);
+    const allowed = getAllowedViewsForUserRole(runtime.currentUser.role, state.roles);
     if (!allowed.includes(runtime.activeView)) {
       runtime.activeView = allowed[0];
     }
@@ -1487,10 +1716,13 @@ function render() {
   let viewNode;
   switch (runtime.activeView) {
     case 'ventas':
-      viewNode = renderPosView({ state, actions, runtime, simplifiedSellerMode: runtime.currentUser?.role === 'vendedor' || runtime.roleMode === 'vendedor' });
+      viewNode = renderPosView({ state, actions, runtime, simplifiedSellerMode: resolveRoleId(runtime.currentUser?.role) === 'vendedor' || runtime.roleMode === 'vendedor' });
       break;
     case 'vendedores':
       viewNode = renderSellersView({ state, actions, runtime });
+      break;
+    case 'informes':
+      viewNode = renderReportsView({ state, actions, runtime });
       break;
     case 'usuarios':
       viewNode = renderUsersView({ state, actions, runtime });
@@ -1594,7 +1826,9 @@ subscribeUpdates((payload) => {
   state.payments = latest.payments;
   state.notifications = latest.notifications;
   state.sellers = latest.sellers || [];
+  state.roles = latest.roles || state.roles;
   state.users = latest.users || [];
+  state.reports = latest.reports || [];
   state.settlements = latest.settlements || [];
   state.auditLog = latest.auditLog || [];
   render();

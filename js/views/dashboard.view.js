@@ -1,5 +1,6 @@
 import { getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { getPatternById } from '../../data/patterns.js';
+import { computeLiveViability } from '../../services/finance.service.js';
 import { buildSocialShareData } from '../../services/notification.service.js';
 import { getScheduleStatus } from '../../services/schedule.service.js';
 import { formatMoney, h, openShareRoomDialog, renderPatternMini } from '../ui-helpers.js';
@@ -14,6 +15,19 @@ export function renderDashboardView({ state, actions }) {
   const activeRound = getActiveRound(config.game);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
   const schedule = getScheduleStatus(config.game.schedule);
+  const viability = computeLiveViability(state);
+
+  const viabilityBanner = h(
+    'section',
+    { className: `notice ${viability.status === 'viable' ? 'is-success' : viability.status === 'parcial_reservas' ? 'is-warning' : 'is-danger'}`, 'aria-label': 'Estado financiero para premios y ganancia neta' },
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;' },
+      h('div', {},
+        h('strong', {}, viability.headline),
+        h('div', { style: 'font-size:0.84rem;margin-top:0.15rem;' }, viability.recommendation)
+      ),
+      h('button', { type: 'button', className: 'btn btn-sm btn-blue-2d', onClick: () => actions.navigate('informes') }, 'Ver Informes / Acumulado')
+    )
+  );
 
   const scheduleBanner = h(
     'section',
@@ -228,5 +242,5 @@ export function renderDashboardView({ state, actions }) {
     )
   );
 
-  return h('div', { className: 'view-stack' }, hero, scheduleBanner, stats, winnersSummary, showcase);
+  return h('div', { className: 'view-stack' }, hero, viabilityBanner, scheduleBanner, stats, winnersSummary, showcase);
 }

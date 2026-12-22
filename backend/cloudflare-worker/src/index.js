@@ -101,7 +101,14 @@ async function resolveAuthActor(request, env) {
     ).bind(tokenHash).first();
     if (!sess || sess.revoked_at) return null;
     if (Date.now() > new Date(sess.expires_at).getTime()) return null;
-    const mappedRole = sess.role === 'tesoreria' ? 'treasurer' : sess.role === 'vendedor' ? 'seller' : sess.role;
+    const mappedRole =
+      sess.role === 'superadmin' || sess.role === 'admin' || sess.role === 'presidente'
+        ? 'admin'
+        : sess.role === 'tesorero' || sess.role === 'tesoreria' || sess.role === 'vicepresidente'
+          ? 'treasurer'
+          : sess.role === 'vendedor'
+            ? 'seller'
+            : 'viewer';
     return {
       role: mappedRole,
       rawRole: sess.role,
@@ -291,9 +298,9 @@ export default {
       const now = new Date().toISOString();
       await env.DB.prepare(
         `INSERT INTO users (id, room_code, username, full_name, role, password_hash, password_salt, password_algo, status, created_by, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, 'admin', ?5, ?6, ?7, 'activo', 'bootstrap', ?8, ?8)`
+         VALUES (?1, ?2, ?3, ?4, 'superadmin', ?5, ?6, ?7, 'activo', 'bootstrap', ?8, ?8)`
       ).bind(id, roomCode, username, fullName, hash, salt, algo, now).run();
-      await logAudit(env, roomCode, { userId: id, username, userName: fullName, role: 'admin' }, 'ADMIN_BOOTSTRAP', `Admin inicial ${username}`, { menu: 'Acceso', entityType: 'usuario', entityId: id, ...meta });
+      await logAudit(env, roomCode, { userId: id, username, userName: fullName, role: 'superadmin' }, 'ADMIN_BOOTSTRAP', `Super Admin inicial ${username}`, { menu: 'Acceso', entityType: 'usuario', entityId: id, ...meta });
       return json({ ok: true, id, username }, 201, cors);
     }
 
@@ -844,6 +851,74 @@ export default {
         await logAudit(env, String(b.roomCode || '').toUpperCase(), actor || role, 'ENTREGA_ANULADA', `${settleId}: ${reason}`, { menu: 'Vendedores', entityType: 'entrega', entityId: settleId, ...meta });
       }
       return json({ ok: true, id: settleId }, 200, cors);
+    }
+
+    // --- CRUD DE ROLES (EXCLUSIVO SUPER ADMIN) ---
+    if (path === '/api/roles' && request.method === 'GET') {
+      if (!actor) return json({ ok: false, error: 'No autenticado.' }, 401, cors);
+      const { results } = await env.DB.prepare(`SELECT * FROM roles ORDER BY is_system_protected DESC, label ASC`).all();
+      return json({ ok: true, roles: results || [] }, 200, cors);
+    }
+
+    if (path === '/api/roles' && request.method === 'POST') {
+      if (!hasRole(role, ['admin']) || (actor?.rawRole && actor.rawRole !== 'superadmin')) {
+        return json({ ok: false, error: 'Solo el Super Admin puede gestionar roles.' }, 403, cors);
+      }
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const id = String(b.id || b.label || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 32);
+      if (!id || id === 'superadmin' || !b.label) return json({ ok: false, error: 'ID/nombre de rol inválido.' }, 422, cors);
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        `INSERT INTO roles (id, label, description, badge, menus_json, capabilities_json, is_system_protected, status, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 'activo', ?7, ?7)
+         ON CONFLICT(id) DO UPDATE SET label = excluded.label, description = excluded.description, badge = excluded.badge,
+           menus_json = excluded.menus_json, capabilities_json = excluded.capabilities_json, updated_at = excluded.updated_at`
+      ).bind(id, String(b.label).slice(0, 48), String(b.description || '').slice(0, 200), String(b.badge || 'badge-neutral').slice(0, 24), JSON.stringify(b.menus || []), JSON.stringify(b.capabilities || {}), now).run();
+      await logAudit(env, null, actor || role, 'ROL_GUARDADO', `Rol ${id} (${b.label})`, { menu: 'Usuarios y Roles', entityType: 'rol', entityId: id, ...meta });
+      return json({ ok: true, id }, 201, cors);
+    }
+
+    // --- INFORMES OFICIALES SELLADOS (APPEND-ONLY, SHA-256) ---
+    if (path === '/api/reports' && request.method === 'GET') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      const { results } = await env.DB.prepare(
+        `SELECT id, room_code, report_type, note, issued_by_username, issued_by_name, issued_by_role, sha256_seal, issued_at
+         FROM official_reports ORDER BY issued_at DESC LIMIT 100`
+      ).all();
+      return json({ ok: true, reports: results || [] }, 200, cors);
+    }
+
+    if (path === '/api/reports' && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const snapshotJson = JSON.stringify(b.snapshot || {});
+      const seal = await sha256Hex(snapshotJson);
+      const id = String(b.id || `INF-${bytesToHex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase()}`).slice(0, 32);
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        `INSERT INTO official_reports (id, room_code, report_type, note, issued_by_id, issued_by_username, issued_by_name, issued_by_role, sha256_seal, snapshot_json, issued_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
+      ).bind(id, roomCode, String(b.type || 'pre_sorteo').slice(0, 32), String(b.note || '').slice(0, 240), actor?.userId || '', actor?.username || role, actor?.userName || role, actor?.rawRole || role, seal, snapshotJson, now).run();
+      await logAudit(env, roomCode, actor || role, 'INFORME_EMITIDO', `Folio ${id} sellado SHA-256`, { menu: 'Informes', entityType: 'informe', entityId: id, ...meta });
+      return json({ ok: true, id, sha256: seal }, 201, cors);
+    }
+
+    // --- HISTORIAL DE ACUMULADOS ---
+    if (path === '/api/accumulated' && request.method === 'POST') {
+      if (!hasRole(role, ['admin', 'treasurer'])) return json({ ok: false, error: 'No autorizado.' }, 401, cors);
+      let b;
+      try { b = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido.' }, 400, cors); }
+      const id = `ACU-${bytesToHex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase()}`;
+      const roomCode = String(b.roomCode || 'LASALLE-01').toUpperCase().slice(0, 32);
+      await env.DB.prepare(
+        `INSERT INTO accumulated_rounds (id, room_code, week_count, mode, prev_pool, new_pool, shortfall, declared_by_username, declared_by_name, declared_by_role, note, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
+      ).bind(id, roomCode, Number(b.weekCount) || 1, String(b.mode || 'duplicar_con_tope').slice(0, 40), Number(b.prevPool) || 0, Number(b.newPool) || 0, Number(b.shortfall) || 0, actor?.username || role, actor?.userName || role, actor?.rawRole || role, String(b.note || '').slice(0, 240), new Date().toISOString()).run();
+      await logAudit(env, roomCode, actor || role, 'ACUMULADO_DECLARADO', `Pozo $${Number(b.prevPool || 0).toFixed(2)} -> $${Number(b.newPool || 0).toFixed(2)}`, { menu: 'Informes', entityType: 'acumulado', entityId: id, ...meta });
+      return json({ ok: true, id }, 201, cors);
     }
 
     // --- BITÁCORA DE AUDITORÍA ---
