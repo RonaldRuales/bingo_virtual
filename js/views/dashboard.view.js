@@ -114,8 +114,8 @@ export function renderDashboardView({ state, actions }) {
       'div',
       { className: 'stat-card is-blue' },
       h('span', { className: 'stat-label' }, 'Cartones emitidos'),
-      h('span', { className: 'stat-value' }, String(totalCardsSold)),
-      h('span', { className: 'stat-hint' }, `${activeSales.length} venta(s) registrada(s)`)
+      h('span', { className: 'stat-value' }, Number(config.game.maxTotalCards) > 0 ? `${totalCardsSold}/${config.game.maxTotalCards}` : String(totalCardsSold)),
+      h('span', { className: 'stat-hint' }, `${activeSales.length} venta(s) registrada(s)${Number(config.game.maxTotalCards) > 0 ? ` • ${Math.max(0, Number(config.game.maxTotalCards) - totalCardsSold)} disp.` : ''}`)
     ),
     h(
       'div',

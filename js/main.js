@@ -114,14 +114,22 @@ const actions = {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   },
 
-  createSale({ buyerName, buyerPhone, quantity, amount, status, paymentMethod }) {
+  createSale({ buyerName, buyerPhone, course = '', quantity, amount, status, paymentMethod }) {
     const existingCodes = new Set();
     const existingSigs = new Set();
+    let totalActiveCards = 0;
     for (const s of state.sales) {
+      if (s.status !== 'anulado') totalActiveCards += s.cards?.length || 0;
       for (const c of s.cards || []) {
         existingCodes.add(c.code);
         if (c.signature) existingSigs.add(c.signature);
       }
+    }
+    const maxTotal = Number(state.config.game.maxTotalCards) || 0;
+    if (maxTotal > 0 && totalActiveCards + quantity > maxTotal) {
+      const remaining = Math.max(0, maxTotal - totalActiveCards);
+      showToast(`Cupo insuficiente: quedan ${remaining} tabla(s) disponibles de ${maxTotal}. Ajusta el límite en Configuración.`, 'warning');
+      return;
     }
     const cards = [];
     for (let i = 0; i < quantity; i++) {
@@ -142,6 +150,7 @@ const actions = {
       createdAt: new Date().toISOString(),
       buyerName,
       buyerPhone,
+      course: String(course || '').trim(),
       amount: Number(amount),
       status,
       paymentMethod,

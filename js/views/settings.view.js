@@ -219,6 +219,8 @@ export function renderSettingsView({ state, actions }) {
     h('option', { value: '90', selected: config.game.variant === '90' }, '90 bolas (3×9 clásico)')
   );
   const cardPrice = h('input', { id: 'cfg-price', className: 'input', type: 'number', step: '0.25', min: '0', value: String(config.game.cardPrice) });
+  const maxTotalCardsInput = h('input', { id: 'cfg-max-total-cards', className: 'input', type: 'number', min: '0', max: '50000', value: String(config.game.maxTotalCards ?? 700) });
+  const totalCoursesInput = h('input', { id: 'cfg-total-courses', className: 'input', type: 'number', min: '1', max: '200', value: String(config.game.totalCourses ?? 26) });
   const cardPrefix = h('input', { id: 'cfg-prefix', className: 'input', maxLength: '6', value: config.game.cardPrefix });
   const autoSec = h('input', { id: 'cfg-autosec', className: 'input', type: 'number', min: '2', max: '30', value: String(config.game.autoDrawIntervalSec) });
   const promoEnabled = h('input', { type: 'checkbox', checked: Boolean(config.game.bundlePromo?.enabled) });
@@ -256,6 +258,8 @@ export function renderSettingsView({ state, actions }) {
                 variant: nextVariant,
                 freeCenter: freeCenter.checked,
                 cardPrice: Math.max(0, Number(cardPrice.value) || 0),
+                maxTotalCards: Math.max(0, Math.floor(Number(maxTotalCardsInput.value) || 0)),
+                totalCourses: Math.max(1, Math.floor(Number(totalCoursesInput.value) || 26)),
                 cardPrefix: cardPrefix.value.trim().toUpperCase() || 'BNG',
                 autoDrawIntervalSec: Math.min(30, Math.max(2, Number(autoSec.value) || 5)),
                 activePatternId: nextVariant !== prevVariant ? (nextVariant === '90' ? 'linea-90' : 'quina-linea') : config.game.activePatternId,
@@ -286,6 +290,8 @@ export function renderSettingsView({ state, actions }) {
         h('div', { className: 'field' }, h('label', { for: 'cfg-max-winners' }, 'Máx. puestos (en modo varios puestos)'), maxWinners),
         h('div', { className: 'field' }, h('label', { for: 'cfg-variant' }, 'Variante de bingo'), variantSelect),
         h('div', { className: 'field' }, h('label', { for: 'cfg-price' }, 'Precio por cartón (USD)'), cardPrice),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-max-total-cards' }, 'Límite total de cartones (0 = ilimitado)'), maxTotalCardsInput, h('small', {}, 'Ej: 700 para 1 por estudiante.')),
+        h('div', { className: 'field' }, h('label', { for: 'cfg-total-courses' }, 'Total de cursos / paralelos'), totalCoursesInput, h('small', {}, 'Ej: 26 cursos (Inicial a Bachillerato).')),
         h('div', { className: 'field' }, h('label', { for: 'cfg-prefix' }, 'Prefijo de códigos'), cardPrefix),
         h('div', { className: 'field' }, h('label', { for: 'cfg-autosec' }, 'Intervalo auto-canto (seg)'), autoSec),
         h('div', { className: 'field' }, h('label', { for: 'cfg-promo-qty' }, 'Cant. promoción'), promoQty),
@@ -301,6 +307,75 @@ export function renderSettingsView({ state, actions }) {
       ),
       h('div', {}, h('button', { type: 'submit', className: 'btn btn-blue-2d' }, 'Guardar reglas y ganadores'))
     )
+  );
+
+  // --- 2B. Calculadora Comercial y Punto de Equilibrio ---
+  const totalPrizes = rounds.reduce((sum, r) => sum + (Number(r.prizeAmount) || 0), 0);
+  const priceNow = Math.max(0, Number(config.game.cardPrice) || 0);
+  const cupoNow = Math.max(0, Number(config.game.maxTotalCards) || 700);
+  const coursesNow = Math.max(1, Number(config.game.totalCourses) || 26);
+  const breakEven = priceNow > 0 ? Math.ceil(totalPrizes / priceNow) : 0;
+  const scenarios = [100, 200, 350, 500, cupoNow > 0 ? cupoNow : 700].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+  const sym = config.brand.currencySymbol || '$';
+
+  const commercialCard = h(
+    'section',
+    { className: 'card' },
+    h(
+      'div',
+      { className: 'card-header' },
+      h('h2', {}, 'Calculadora Comercial y Punto de Equilibrio'),
+      h('span', { className: 'badge badge-blue' }, `Premios totales: ${sym}${totalPrizes.toFixed(2)}`)
+    ),
+    h(
+      'div',
+      { className: 'notice', style: 'margin-bottom:1rem;' },
+      priceNow > 0
+        ? `Con ${sym}${priceNow.toFixed(2)} por tabla y ${sym}${totalPrizes.toFixed(2)} en premios, necesitas vender mínimo ${breakEven} tabla(s) para cubrir el 100% de premios (equivale a ${Math.ceil(breakEven / coursesNow)} tabla(s) por cada uno de tus ${coursesNow} cursos).`
+        : 'Define un precio mayor a $0 para calcular el punto de equilibrio.'
+    ),
+    h(
+      'div',
+      { className: 'table-wrap' },
+      h(
+        'table',
+        { className: 'data-table' },
+        h(
+          'thead',
+          {},
+          h(
+            'tr',
+            {},
+            h('th', {}, 'Escenario de venta'),
+            h('th', {}, 'Promedio por curso'),
+            h('th', {}, 'Ingresos brutos'),
+            h('th', {}, 'Premios (rondas)'),
+            h('th', {}, 'WhatsApp Cloud API (~3 msg)'),
+            h('th', {}, 'Utilidad neta estimada')
+          )
+        ),
+        h(
+          'tbody',
+          {},
+          scenarios.map((qty) => {
+            const gross = qty * priceNow;
+            const waCost = Number((qty * 3 * 0.0113).toFixed(2));
+            const net = gross - totalPrizes - waCost;
+            return h(
+              'tr',
+              {},
+              h('td', {}, h('strong', {}, `${qty} tablas`)),
+              h('td', {}, `${(qty / coursesNow).toFixed(1)} / curso`),
+              h('td', {}, `${sym}${gross.toFixed(2)}`),
+              h('td', {}, `${sym}${totalPrizes.toFixed(2)}`),
+              h('td', {}, `${sym}${waCost.toFixed(2)}`),
+              h('td', {}, h('span', { className: `badge ${net >= 0 ? 'badge-success' : 'badge-danger'}` }, `${net >= 0 ? '+' : ''}${sym}${net.toFixed(2)}`))
+            );
+          })
+        )
+      )
+    ),
+    h('small', { style: 'display:block;margin-top:0.5rem;color:var(--color-text-muted);' }, 'Nota: el costo de WhatsApp Cloud API es opcional (Meta tarifa utility Ecuador: $0.0113/mensaje). Si usas el botón wa.me + grupo de WhatsApp, ese costo es $0.00.')
   );
 
   // --- 3. Editor de Secuencia de Rondas y Premios ---
@@ -632,5 +707,5 @@ export function renderSettingsView({ state, actions }) {
     healthStatus
   );
 
-  return h('div', { className: 'view-stack' }, brandCard, rulesCard, roundsEditor, patternSection, notifCard, paymentsCard, cloudCard);
+  return h('div', { className: 'view-stack' }, brandCard, rulesCard, commercialCard, roundsEditor, patternSection, notifCard, paymentsCard, cloudCard);
 }

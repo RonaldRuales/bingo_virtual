@@ -11,7 +11,12 @@ export function renderPosView({ state, actions }) {
   const nuveiStatus = getNuveiStatus(payments);
   const schedule = getScheduleStatus(config.game.schedule);
 
+  const activeCardsCount = sales.filter((s) => s.status !== 'anulado').reduce((sum, s) => sum + (s.cards?.length || 0), 0);
+  const maxTotalCards = Number(config.game.maxTotalCards) || 0;
+  const availableCards = maxTotalCards > 0 ? Math.max(0, maxTotalCards - activeCardsCount) : null;
+
   const nameInput = h('input', { id: 'pos-buyer-name', className: 'input', type: 'text', required: true, placeholder: 'Nombre y apellido del comprador' });
+  const courseInput = h('input', { id: 'pos-course', className: 'input', type: 'text', placeholder: 'Ej: 5.º EGB A (opcional)' });
   const phoneInput = h('input', { id: 'pos-buyer-phone', className: 'input', type: 'tel', placeholder: 'Ej: 0991234567' });
   const qtyInput = h('input', {
     id: 'pos-qty',
@@ -64,6 +69,7 @@ export function renderPosView({ state, actions }) {
     const calc = calculateSaleTotal(qtyInput.value, config.game);
     actions.createSale({
       buyerName,
+      course: courseInput.value.trim(),
       buyerPhone: phoneInput.value.trim(),
       quantity: calc.quantity,
       amount: calc.total,
@@ -83,7 +89,8 @@ export function renderPosView({ state, actions }) {
         'div',
         { style: 'display:flex;gap:0.4rem;flex-wrap:wrap;' },
         h('span', { className: `badge ${schedule.isSalesOpen ? 'badge-success' : 'badge-warning'}` }, schedule.isSalesOpen ? 'Ventas abiertas (L–V)' : 'Fuera de horario (L–V)'),
-        h('span', { className: 'badge badge-blue' }, `Sorteo: ${schedule.drawLabel}`)
+        h('span', { className: 'badge badge-blue' }, maxTotalCards > 0 ? `Cupo: ${activeCardsCount} / ${maxTotalCards} (${availableCards} disp.)` : `Emitidas: ${activeCardsCount}`),
+        h('span', { className: 'badge badge-neutral' }, `Sorteo: ${schedule.drawLabel}`)
       )
     ),
     h(
@@ -93,6 +100,7 @@ export function renderPosView({ state, actions }) {
         'div',
         { className: 'form-grid' },
         h('div', { className: 'field' }, h('label', { for: 'pos-buyer-name' }, 'Nombre del jugador *'), nameInput),
+        h('div', { className: 'field' }, h('label', { for: 'pos-course' }, 'Curso / Paralelo'), courseInput, h('small', {}, 'Opcional para el ranking voluntario por curso.')),
         h('div', { className: 'field' }, h('label', { for: 'pos-buyer-phone' }, 'WhatsApp / Teléfono'), phoneInput, h('small', {}, 'Para enviar el código y enlace de su tabla.')),
         h('div', { className: 'field' }, h('label', { for: 'pos-qty' }, 'Cantidad de cartones'), qtyInput, h('small', {}, config.game.bundlePromo?.enabled ? config.game.bundlePromo.label : `Precio unitario ${formatMoney(config.game.cardPrice, symbol)}`)),
         h('div', { className: 'field' }, h('label', { for: 'pos-status' }, 'Estado inicial'), statusSelect),
@@ -278,7 +286,7 @@ export function renderPosView({ state, actions }) {
                   'tr',
                   {},
                   h('td', {}, h('strong', {}, sale.id), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, formatDateTime(sale.createdAt))),
-                  h('td', {}, h('strong', {}, sale.buyerName), sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
+                  h('td', {}, h('strong', {}, sale.buyerName), sale.course ? h('div', { style: 'font-size:0.78rem;font-weight:700;color:var(--color-primary);' }, sale.course) : null, sale.buyerPhone ? h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.buyerPhone) : null),
                   h('td', {}, `${sale.cards.length} `, h('code', {}, sale.cards.map((c) => c.code).slice(0, 2).join(', ') + (sale.cards.length > 2 ? '…' : ''))),
                   h('td', {}, h('strong', {}, formatMoney(sale.amount, symbol)), h('div', { style: 'font-size:0.78rem;color:var(--color-text-muted);' }, sale.paymentMethod)),
                   h('td', {}, h('span', { className: `badge ${badgeClass}` }, sale.status.toUpperCase())),
@@ -327,5 +335,28 @@ export function renderPosView({ state, actions }) {
     salesContent
   );
 
-  return h('div', { className: 'view-stack' }, formCard, gatewaysCard, salesListCard);
+  const courseStatsMap = new Map();
+  for (const s of sales) {
+    if (s.status === 'anulado' || !s.course) continue;
+    const key = s.course.trim();
+    courseStatsMap.set(key, (courseStatsMap.get(key) || 0) + (s.cards?.length || 0));
+  }
+  const courseRanking = [...courseStatsMap.entries()].sort((a, b) => b[1] - a[1]);
+  const rankingCard =
+    courseRanking.length > 0
+      ? h(
+          'section',
+          { className: 'card no-print' },
+          h('div', { className: 'card-header' }, h('h2', {}, 'Participación voluntaria por curso'), h('span', { className: 'badge badge-neutral' }, `${courseRanking.length} curso(s) activos`)),
+          h(
+            'div',
+            { style: 'display:flex;flex-wrap:wrap;gap:0.5rem;' },
+            courseRanking.map(([courseName, count], idx) =>
+              h('span', { className: `badge ${idx === 0 ? 'badge-success' : 'badge-blue'}` }, `${idx + 1}.º ${courseName}: ${count} tabla(s)`)
+            )
+          )
+        )
+      : null;
+
+  return h('div', { className: 'view-stack' }, formCard, rankingCard, gatewaysCard, salesListCard);
 }

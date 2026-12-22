@@ -41,13 +41,15 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
     allowAutoMarkForPlayer: true,
     requireClaimVerification: true,
     maxCardsPerSale: 12,
+    maxTotalCards: 700, // Cupo total configurable de tablas a emitir (0 = ilimitado)
+    totalCourses: 26, // Número de cursos/paralelos para metas comerciales y ranking
     cardPrefix: 'LST',
-    cardPrice: 2.0,
+    cardPrice: 3.0,
     bundlePromo: {
       enabled: true,
-      quantity: 3,
+      quantity: 2,
       totalPrice: 5.0,
-      label: 'Promoción 3 cartones por $5.00',
+      label: 'Promoción 2 tablas por $5.00',
     },
     winnerPolicy: {
       mode: 'empates', // 'unico' | 'empates' | 'puestos'
@@ -55,15 +57,17 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
       splitPrizeOnTie: true, // Divide premio monetario entre empatados en la misma bolilla
       pauseAutoDrawOnWinner: true,
       prizeTiers: [
-        { place: 1, label: '1.º Premio', amount: 0 },
-        { place: 2, label: '2.º Premio', amount: 0 },
-        { place: 3, label: '3.º Premio', amount: 0 },
+        { place: 1, label: '1.º Premio', amount: 90 },
+        { place: 2, label: '2.º Premio', amount: 55 },
+        { place: 3, label: '3.º Premio', amount: 40 },
       ],
     },
     roundSequence: [
-      { id: 'ronda-1', label: 'Ronda 1 — Quina (1 Línea)', patternId: 'quina-linea', prizeLabel: 'Definir premio', prizeAmount: 0, maxWinners: 1 },
-      { id: 'ronda-2', label: 'Ronda 2 — Cuatro Esquinas', patternId: 'cuatro-esquinas', prizeLabel: 'Definir premio', prizeAmount: 0, maxWinners: 1 },
-      { id: 'ronda-3', label: 'Ronda 3 — Tabla Completa', patternId: 'tabla-completa', prizeLabel: 'Premio mayor', prizeAmount: 0, maxWinners: 1 },
+      { id: 'ronda-1', label: 'Ronda 1 — Quina 1 (Línea)', patternId: 'quina-linea', prizeLabel: 'Quina 1', prizeAmount: 30, maxWinners: 1 },
+      { id: 'ronda-2', label: 'Ronda 2 — Quina 2 (Línea)', patternId: 'quina-linea', prizeLabel: 'Quina 2', prizeAmount: 35, maxWinners: 1 },
+      { id: 'ronda-3', label: 'Ronda 3 — Quina 3 (4 Esquinas)', patternId: 'cuatro-esquinas', prizeLabel: 'Quina 3', prizeAmount: 40, maxWinners: 1 },
+      { id: 'ronda-4', label: 'Ronda 4 — Quina 4 (Marco)', patternId: 'marco-externo', prizeLabel: 'Quina 4', prizeAmount: 55, maxWinners: 1 },
+      { id: 'ronda-5', label: 'Ronda 5 — Tabla Completa (Mayor)', patternId: 'tabla-completa', prizeLabel: '1 mensualidad colegiatura', prizeAmount: 90, maxWinners: 1 },
     ],
     activeRoundIndex: 0,
     schedule: {

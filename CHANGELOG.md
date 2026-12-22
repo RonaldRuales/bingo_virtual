@@ -39,3 +39,12 @@
 - Calendario operativo configurable (`services/schedule.service.js`): ventas de lunes a viernes (cierre sugerido viernes 18:00) y sorteo viernes 19:00 hora Ecuador (`America/Guayaquil`, UTC-5), con banner de estado y cuenta regresiva en Inicio y Ventas.
 - Casilla de participación voluntaria y consentimiento LOPDP Ecuador en el formulario de Ventas.
 - Integración segura de **WhatsApp Cloud API (Meta)** en `backend/cloudflare-worker/src/index.js` (`/api/whatsapp/send-template`) con las 3 plantillas utility (`confirmacion_tabla_bingo`, `inicio_juego_bingo`, `ganador_bingo`), sin exponer tokens en el navegador.
+
+## [1.4.0] - 2026-12-21
+### Agregado
+- Control configurable de **límite total de cartones (`maxTotalCards`, por defecto `700`)** y **número de cursos (`totalCourses`, por defecto `26`)** en **Configuración → Reglas de juego**.
+- **Calculadora Comercial y Punto de Equilibrio** en vivo dentro de Configuración (muestra promedio por curso, ingresos brutos, premios totales, costo opcional WhatsApp Cloud API y utilidad neta para 100 / 200 / 350 / 500 / 700 tablas).
+- Secuencia de **5 rondas por defecto sumando \$250.00 USD**: 4 quinas (\$30, \$35, \$40, \$55) + Premio Mayor Tabla Completa (\$90 — 1 mensualidad de colegiatura), con precio sugerido **\$3.00** (promo **2 × \$5.00**).
+- Campo opcional **Curso / Paralelo** en Ventas, **ranking de participación voluntaria por curso** e inclusión de `Curso` en exportación CSV.
+- Guía de estrategia comercial y guiones listos para los 26 grupos de WhatsApp ([ESTRATEGIA_COMERCIAL_BINGO.md](./docs/ESTRATEGIA_COMERCIAL_BINGO.md)).
+- Actualización de `STORAGE_KEY` a `v3` para aplicar la nueva configuración comercial al recargar.

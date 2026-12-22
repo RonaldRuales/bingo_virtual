@@ -41,3 +41,8 @@
 - Documentada la normativa ecuatoriana vigente en `docs/NORMATIVA_ECUADOR_BINGO.md` (Intendencia de Carchi, GAD Tulcán, MINEDUC-2023-00075-A, SRI 15%, LOPDP).
 - Agregado control de horario L–V / Sorteo viernes 19:00 (`America/Guayaquil`) y consentimiento LOPDP en Ventas.
 - Preparado endpoint seguro `/api/whatsapp/send-template` en Cloudflare Worker para enviar automáticamente tabla, aviso de inicio y premio a WhatsApp (requiere configurar secretos de Meta Business API).
+
+## Actualización 2026-12-21 (v1.4.0 — Cupo 700 Tablas, Calculadora Comercial y Estrategia 26 Cursos)
+- Agregado control `maxTotalCards` (700) y `totalCourses` (26), ranking voluntario por curso y columna `Curso` en CSV.
+- Configuradas 5 rondas por defecto totalizando \$250 USD (4 quinas + Tabla Completa \$90 mensualidad) y precio recomendado \$3.00 (equilibrio en 84 tablas vs. 125 a \$2.00).
+- Creada Calculadora Comercial en Configuración y guía [docs/ESTRATEGIA_COMERCIAL_BINGO.md](../../docs/ESTRATEGIA_COMERCIAL_BINGO.md) con guiones semanales Lunes–Viernes.

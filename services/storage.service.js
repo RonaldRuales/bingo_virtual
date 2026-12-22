@@ -10,8 +10,8 @@ import { DEFAULT_PAYMENTS_CONFIG } from '../config/payments.config.js';
 import { DEFAULT_NOTIFICATIONS_CONFIG } from '../config/notifications.config.js';
 import { generateCode } from './rng.service.js';
 
-const STORAGE_KEY = 'bingo_virtual_pro_state_v2';
-const CHANNEL_NAME = 'bingo_virtual_pro_sync_v2';
+const STORAGE_KEY = 'bingo_virtual_pro_state_v3';
+const CHANNEL_NAME = 'bingo_virtual_pro_sync_v3';
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -128,12 +128,13 @@ export function exportBackupJson(state) {
 }
 
 export function exportSalesCsv(sales, currencySymbol = '$') {
-  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Telefono', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Codigos'];
+  const headers = ['ID Venta', 'Fecha', 'Jugador', 'Curso', 'Telefono', 'Cartones', 'Monto', 'Estado', 'Metodo', 'Codigos'];
   const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
   const rows = sales.map((s) => [
     s.id,
     s.createdAt,
     s.buyerName,
+    s.course || '',
     s.buyerPhone,
     s.cards.length,
     `${currencySymbol}${Number(s.amount).toFixed(2)}`,
