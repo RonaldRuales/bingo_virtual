@@ -88,3 +88,6 @@
 ## Actualización 2026-12-22 (v1.11.1 — Video Promocional Vertical 15s y 30s)
 - Creado [video-promo-bingo-lasalle.html](../../docs/video-promo-bingo-lasalle.html): estudio interactivo que reproduce y graba videos verticales `9:16` (`1080×1920`) de **15 segundos** y **30 segundos** con audio opcional (`Web Audio API`) y descarga real `.mp4`/`.webm` vía `MediaRecorder`.
 - No se pudo generar un `.mp4` pre-renderizado en este equipo porque `ffmpeg` y `node` no están instalados en el PATH.
+
+## Actualización 2026-12-22 (v1.11.2 — Animación Viva, Confeti y Música Alegre Sin Copyright)
+- Renovado [video-promo-bingo-lasalle.html](../../docs/video-promo-bingo-lasalle.html) con bolillas `B-I-N-G-O` animadas al ritmo, rayos dorados giratorios, confeti, destello *shimmer*, ecualizador y pista alegre `Pop/Marimba` (120 BPM) o `Fiesta` (128 BPM), más opción para cargar pista MP3/WAV propia sin copyright.

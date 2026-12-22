@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Video Promocional (15s y 30s) — Bingo Virtual La Salle Tulcán</title>
+  <title>Video Promocional Animado (15s y 30s) — Bingo Virtual La Salle Tulcán</title>
   <style>
     :root {
       --navy: #1B2A59;
@@ -45,7 +45,7 @@
       margin: 1.25rem auto 2.5rem;
       padding: 0 1rem;
       display: grid;
-      grid-template-columns: minmax(290px, 380px) minmax(300px, 1fr);
+      grid-template-columns: minmax(290px, 390px) minmax(300px, 1fr);
       gap: 1.75rem;
       align-items: start;
     }
@@ -54,7 +54,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 1.15rem;
-      box-shadow: 0 10px 26px rgba(17, 24, 39, 0.07);
+      box-shadow: 0 10px 26px rgba(17, 24, 39, 0.08);
     }
     .canvas-wrap {
       width: 100%;
@@ -63,13 +63,8 @@
       border-radius: 10px;
       overflow: hidden;
       border: 2px solid var(--navy);
-      position: relative;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    canvas { display: block; width: 100%; height: 100%; }
     .timeline {
       margin-top: 0.75rem;
       display: flex;
@@ -79,24 +74,9 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-    .bar {
-      flex: 1;
-      height: 6px;
-      background: #E5E7EB;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--blue);
-    }
-    .btn-row {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-top: 0.85rem;
-    }
+    .bar { flex: 1; height: 6px; background: #E5E7EB; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: var(--blue); }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
     .btn {
       appearance: none;
       border: 1px solid var(--border);
@@ -112,20 +92,13 @@
     .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
     .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
     .btn-success { background: var(--success); border-color: var(--success); color: #FFFFFF; }
-    .btn:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 3px solid #2563EB;
-      outline-offset: 2px;
-    }
+    .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
 
     h2 { margin: 0 0 0.75rem; font-size: 1.05rem; color: var(--navy); font-weight: 800; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
     .field label {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -141,15 +114,6 @@
       color: var(--ink);
       background: #FFFFFF;
     }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.86rem;
-      font-weight: 600;
-      margin-top: 0.75rem;
-      cursor: pointer;
-    }
     .notice {
       background: #EFF6FF;
       border-left: 4px solid var(--blue);
@@ -160,27 +124,28 @@
       margin-top: 1rem;
     }
     .notice.ok { background: #ECFDF5; border-left-color: var(--success); color: #064E3B; }
-    .storyboard {
-      margin-top: 1rem;
+    .audio-box {
+      margin-top: 0.95rem;
+      padding: 0.85rem;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      background: #F9FAFB;
       display: grid;
-      gap: 0.55rem;
+      gap: 0.6rem;
     }
+    .audio-box small { color: var(--muted); font-size: 0.76rem; }
+    .storyboard { margin-top: 0.9rem; display: grid; gap: 0.5rem; }
     .scene-item {
       border: 1px solid #E5E7EB;
       border-left: 4px solid var(--gold);
       border-radius: 6px;
-      padding: 0.55rem 0.75rem;
-      font-size: 0.83rem;
+      padding: 0.52rem 0.75rem;
+      font-size: 0.82rem;
       background: #F9FAFB;
     }
     .scene-item strong { color: var(--navy); }
-    .dl-box { margin-top: 0.75rem; }
-    .dl-box a {
-      display: inline-block;
-      margin-top: 0.4rem;
-      color: var(--blue);
-      font-weight: 700;
-    }
+    .dl-box { margin-top: 0.75rem; font-size: 0.84rem; }
+    .dl-box a { display: inline-block; margin-top: 0.35rem; color: var(--blue); font-weight: 700; }
 
     @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
@@ -194,14 +159,13 @@
     <div class="brand">
       <img src="../assets/images/logo-lasalle-tulcan.png" width="38" height="38" alt="Escudo U.E.F. Hermano Miguel La Salle Tulcán" />
       <div>
-        <h1>Generador de Video Promocional (15s y 30s)</h1>
-        <p>U.E.F. Hermano Miguel “La Salle” — Tulcán · Formato vertical 9:16 para WhatsApp, TikTok y Reels</p>
+        <h1>Video Promocional Animado (15s y 30s) — Con Vida, Movimiento y Música</h1>
+        <p>Bolillas animadas • Rayos dorados • Confeti • Transiciones elásticas • Música alegre sin copyright</p>
       </div>
     </div>
   </header>
 
   <main class="layout">
-    <!-- Vista previa y exportación -->
     <section class="player-card" aria-label="Reproductor y grabador de video">
       <div class="canvas-wrap">
         <canvas id="stage" width="1080" height="1920"></canvas>
@@ -214,20 +178,19 @@
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btnPlay">▶ Reproducir</button>
         <button type="button" class="btn" id="btnStop">■ Detener</button>
-        <button type="button" class="btn btn-success" id="btnExport">● Grabar y descargar video</button>
+        <button type="button" class="btn btn-success" id="btnExport">● Grabar y descargar</button>
       </div>
       <div class="dl-box" id="dlBox" role="status" aria-live="polite"></div>
     </section>
 
-    <!-- Configuración y guión -->
     <section class="panel-card">
       <h2>Personaliza tu video promocional</h2>
       <div class="form-grid">
         <div class="field">
           <label for="optDuration">Duración</label>
           <select id="optDuration">
-            <option value="15">15 segundos (Estados WA / Stories)</option>
-            <option value="30">30 segundos (TikTok / FB / Grupos WA)</option>
+            <option value="15">15 segundos (Estados WA / Reels)</option>
+            <option value="30">30 segundos (TikTok / FB / Grupos)</option>
           </select>
         </div>
         <div class="field">
@@ -248,16 +211,28 @@
         </div>
       </div>
 
-      <label class="check-row">
-        <input id="optAudio" type="checkbox" checked />
-        Incluir música y efectos alegres (Web Audio API — libre de derechos)
-      </label>
-
-      <div class="notice" id="exportNotice">
-        <strong>Cómo descargar el archivo de video:</strong> Abre esta página desde <code>http://localhost:8080/docs/video-promo-bingo-lasalle.html</code> (usando <code>iniciar-bingo-local.ps1</code>) o desde tu URL de GitHub Pages y pulsa <strong>Grabar y descargar video</strong>. El navegador grabará en tiempo real a <strong>1080×1920</strong> (<code>.mp4</code> o <code>.webm</code> según compatibilidad de Chrome/Edge) listo para subir a WhatsApp o TikTok.
+      <div class="audio-box">
+        <div class="field">
+          <label for="optMusic">Música 100% libre de copyright</label>
+          <select id="optMusic">
+            <option value="pop">Pop Alegre / Marimba (120 BPM — Recomendada)</option>
+            <option value="fiesta">Fiesta / Tropical Suave (128 BPM)</option>
+            <option value="sfx">Solo efectos alegres (sin música de fondo)</option>
+            <option value="mute">Silencio total</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optCustomAudio">Opcional: sube tu propio MP3/WAV sin copyright</label>
+          <input id="optCustomAudio" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4" />
+          <small id="customAudioStatus">Si subes un audio (ej. de Pixabay Music o YouTube Audio Library), se usará al reproducir y al grabar el video.</small>
+        </div>
       </div>
 
-      <h2 style="margin-top:1.25rem;">Guión escena por escena</h2>
+      <div class="notice">
+        <strong>Cómo descargarlo:</strong> Abre desde <code>http://localhost:8080/docs/video-promo-bingo-lasalle.html</code> (con <code>iniciar-bingo-local.ps1</code>) o desde GitHub Pages y pulsa <strong>Grabar y descargar</strong>. Exporta video real a <strong>1080×1920</strong> (30 fps) con movimiento, efectos y música incluidos.
+      </div>
+
+      <h2 style="margin-top:1.15rem;">Escenas dinámicas del video</h2>
       <div class="storyboard" id="storyboard"></div>
     </section>
   </main>
@@ -271,7 +246,9 @@
     const optScenario = document.getElementById('optScenario');
     const optPhone = document.getElementById('optPhone');
     const optDate = document.getElementById('optDate');
-    const optAudio = document.getElementById('optAudio');
+    const optMusic = document.getElementById('optMusic');
+    const optCustomAudio = document.getElementById('optCustomAudio');
+    const customAudioStatus = document.getElementById('customAudioStatus');
     const btnPlay = document.getElementById('btnPlay');
     const btnStop = document.getElementById('btnStop');
     const btnExport = document.getElementById('btnExport');
@@ -283,63 +260,64 @@
 
     const SCENARIOS = {
       A: {
-        mayorNum: 90,
-        mayorStr: '$90',
-        sub: '1 Colegiatura o Efectivo',
-        countText: '6 premios en 1 sola noche',
-        detail: '$15 · $15 · $20 · $25 · $35 · $90',
-        totalStr: '$200 USD',
+        mayorNum: 90, mayorStr: '$90', sub: '1 Colegiatura o Efectivo',
+        countText: '6 premios en 1 sola noche', detail: '$15 · $15 · $20 · $25 · $35 · $90', totalStr: '$200 USD',
         bars: [
-          { lbl: 'Quina 1', val: 15 },
-          { lbl: 'Quina 2', val: 15 },
-          { lbl: '4 Esquinas', val: 20 },
-          { lbl: 'Cruz / X', val: 25 },
-          { lbl: 'Marco', val: 35 },
-          { lbl: 'Colegiatura', val: 90, gold: true },
+          { lbl: 'Quina 1', val: 15 }, { lbl: 'Quina 2', val: 15 }, { lbl: '4 Esquinas', val: 20 },
+          { lbl: 'Cruz / X', val: 25 }, { lbl: 'Marco', val: 35 }, { lbl: 'Colegiatura', val: 90, gold: true },
         ],
       },
       B: {
-        mayorNum: 50,
-        mayorStr: '$50',
-        sub: 'Premio Mayor (Abono o Efectivo)',
-        countText: '12 premios desde $3',
-        detail: '5 yapas de $3 · $10 · $15 · $20 · $25 · $30 · $35 · $50',
-        totalStr: '$200 USD',
+        mayorNum: 50, mayorStr: '$50', sub: 'Premio Mayor (Abono o Efectivo)',
+        countText: '12 premios desde $3', detail: '5×$3 · $10 · $15 · $20 · $25 · $30 · $35 · $50', totalStr: '$200 USD',
         bars: [
-          { lbl: '5 Yapas ($3)', val: 15 },
-          { lbl: 'Esquinas', val: 10 },
-          { lbl: 'Cruz / X', val: 15 },
-          { lbl: 'Letra L', val: 20 },
-          { lbl: 'Marco + Doble', val: 55 },
-          { lbl: 'Mayor', val: 50, gold: true },
+          { lbl: '5 Yapas ($3)', val: 15 }, { lbl: 'Esquinas', val: 10 }, { lbl: 'Cruz / X', val: 15 },
+          { lbl: 'Letra L', val: 20 }, { lbl: 'Marco+Doble', val: 55 }, { lbl: 'Mayor', val: 50, gold: true },
         ],
       },
       C: {
-        mayorNum: 90,
-        mayorStr: '$90',
-        sub: '1 Colegiatura o Efectivo',
-        countText: '6 premios ampliados',
-        detail: '$20 · $25 · $30 · $35 · $50 · $90',
-        totalStr: '$250 USD',
+        mayorNum: 90, mayorStr: '$90', sub: '1 Colegiatura o Efectivo',
+        countText: '6 premios ampliados', detail: '$20 · $25 · $30 · $35 · $50 · $90', totalStr: '$250 USD',
         bars: [
-          { lbl: 'Quina 1', val: 20 },
-          { lbl: 'Quina 2', val: 25 },
-          { lbl: '4 Esquinas', val: 30 },
-          { lbl: 'Marco', val: 35 },
-          { lbl: 'Letra L / T', val: 50 },
-          { lbl: 'Colegiatura', val: 90, gold: true },
+          { lbl: 'Quina 1', val: 20 }, { lbl: 'Quina 2', val: 25 }, { lbl: '4 Esquinas', val: 30 },
+          { lbl: 'Marco', val: 35 }, { lbl: 'Letra L / T', val: 50 }, { lbl: 'Colegiatura', val: 90, gold: true },
         ],
       },
     };
 
-    const assets = { bgV: null, bgS: null, logo: null };
+    const BALLS = [
+      { letter: 'B', num: '7',  color: '#0057B8', x: 140, y: 310, r: 58, sp: 1.4, ph: 0.0 },
+      { letter: 'I', num: '24', color: '#B45309', x: 940, y: 390, r: 54, sp: 1.7, ph: 1.2 },
+      { letter: 'N', num: '41', color: '#047857', x: 150, y: 1210, r: 62, sp: 1.2, ph: 2.3 },
+      { letter: 'G', num: '56', color: '#1B2A59', x: 925, y: 1170, r: 56, sp: 1.6, ph: 3.1 },
+      { letter: 'O', num: '72', color: '#D97706', x: 860, y: 1460, r: 50, sp: 1.9, ph: 4.5 },
+    ];
+
+    const CONFETTI = Array.from({ length: 46 }, (_, i) => ({
+      x: (i * 97 + 40) % W,
+      speed: 140 + (i % 7) * 38,
+      drift: (i % 2 === 0 ? 1 : -1) * (24 + (i % 5) * 14),
+      size: 12 + (i % 4) * 5,
+      rotSp: (i % 2 === 0 ? 1 : -1) * (2 + (i % 4) * 0.9),
+      phase: i * 0.7,
+      color: ['#FCD34D', '#60A5FA', '#FFFFFF', '#34D399', '#F59E0B'][i % 5],
+    }));
+
+    const assets = { bgV: null, logo: null };
+    let customAudioFile = null;
+    let customAudioEl = null;
     let rafId = null;
     let isPlaying = false;
-    let isRecording = false;
     let startTimeMs = 0;
     let mediaRecorder = null;
     let audioCtx = null;
-    let audioDest = null;
+
+    optCustomAudio.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) { customAudioFile = null; customAudioStatus.textContent = 'Se usará la pista alegre integrada.'; return; }
+      customAudioFile = f;
+      customAudioStatus.textContent = `Audio personalizado cargado: ${f.name}`;
+    });
 
     function loadImg(src) {
       return new Promise((resolve) => {
@@ -349,15 +327,18 @@
         img.src = src;
       });
     }
-
     async function ensureAssets() {
       if (!assets.bgV) assets.bgV = await loadImg('../assets/images/flyer-fondo-vertical.jpg');
-      if (!assets.bgS) assets.bgS = await loadImg('../assets/images/flyer-fondo-cuadrado.jpg');
       if (!assets.logo) assets.logo = await loadImg('../assets/images/logo-lasalle-tulcan.png');
     }
 
     const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-    const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+    const easeOutBack = (t) => {
+      const x = clamp(t);
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
 
     function roundRect(x, y, w, h, r) {
       ctx.beginPath();
@@ -369,92 +350,150 @@
       ctx.closePath();
     }
 
-    function drawCoverZoom(img, zoom = 1.0, offsetY = 0) {
-      if (!img) {
-        ctx.fillStyle = '#1B2A59';
-        ctx.fillRect(0, 0, W, H);
-        return;
-      }
-      const ir = img.width / img.height;
-      const cr = W / H;
+    function drawCoverZoom(img, zoom = 1, panX = 0, panY = 0) {
+      if (!img) { ctx.fillStyle = '#1B2A59'; ctx.fillRect(0, 0, W, H); return; }
+      const ir = img.width / img.height, cr = W / H;
       let dw, dh;
       if (ir > cr) { dh = H * zoom; dw = dh * ir; }
       else { dw = W * zoom; dh = dw / ir; }
-      const dx = (W - dw) / 2;
-      const dy = (H - dh) / 2 + offsetY;
-      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2 + panY, dw, dh);
     }
 
-    function drawScrim(topAlpha = 0.72, midAlpha = 0.62, botAlpha = 0.88) {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, `rgba(15,26,58,${topAlpha})`);
-      g.addColorStop(0.55, `rgba(15,26,58,${midAlpha})`);
-      g.addColorStop(0.78, `rgba(15,26,58,0.22)`);
-      g.addColorStop(1, `rgba(15,26,58,${botAlpha})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    function drawLogoCircle(cx, cy, r, alpha = 1) {
+    function drawSunburst(cx, cy, t, intensity = 0.14) {
       ctx.save();
-      ctx.globalAlpha = clamp(alpha);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#F59E0B';
-      ctx.stroke();
-      if (assets.logo) {
-        const s = r * 1.56;
-        ctx.drawImage(assets.logo, cx - s / 2, cy - s / 2, s, s);
-      }
-      ctx.restore();
-    }
-
-    function drawParticles(t) {
-      ctx.save();
-      for (let i = 0; i < 20; i++) {
-        const px = ((i * 197 + t * 28 * (i % 2 === 0 ? 1 : -1)) % W + W) % W;
-        const py = ((i * 313 + t * 42) % (H * 0.72));
-        const r = 2 + (i % 4) * 1.8;
-        ctx.globalAlpha = 0.14 + 0.12 * Math.sin(t * 2.4 + i);
-        ctx.fillStyle = '#FCD34D';
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.22);
+      const rays = 14;
+      for (let i = 0; i < rays; i++) {
+        const a0 = (i / rays) * Math.PI * 2;
+        const a1 = a0 + (Math.PI / rays) * 0.85;
         ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 1200, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(252, 211, 77, ${intensity})`;
         ctx.fill();
       }
       ctx.restore();
     }
 
-    function updateStoryboard() {
-      const dur = Number(optDuration.value);
-      const sc = SCENARIOS[optScenario.value];
-      durLabel.textContent = `${dur.toFixed(1)}s`;
-      const items = dur === 15
-        ? [
-            ['0.0 – 3.5s · Gancho institucional', `Escudo La Salle Tulcán + “Gran Bingo Virtual Solidario”.`],
-            ['3.5 – 8.0s · Premio mayor 90 a 1', `Contador animado hasta ${sc.mayorStr} (${sc.sub}). Externos reciben efectivo.`],
-            ['8.0 – 11.5s · Premios + precio', `${sc.countText} (${sc.totalStr}) y botón azul “TABLA A $1.00 USD”.`],
-            ['11.5 – 15.0s · Llamado a la acción', `Sorteo ${optDate.value || 'Viernes 19:00'} + WhatsApp + Plan de Trabajo voluntario.`],
-          ]
-        : [
-            ['0.0 – 4.5s · Apertura oficial', `Escudo La Salle Tulcán, Comité de Padres y título animado.`],
-            ['4.5 – 9.5s · Gancho emocional', `“Por solo $1.00 USD...” contador hasta ${sc.mayorStr} (colegiatura o efectivo).`],
-            ['9.5 – 14.5s · Barras de premios', `Animación de los ${sc.countText} sumando ${sc.totalStr}.`],
-            ['14.5 – 20.0s · Combos $1 / $3 / $5', `3 tarjetas animadas + “Todas tus tablas en 1 solo link WA”.`],
-            ['20.0 – 25.0s · Tulcán y Carchi', `Abierto a familia, amigos y todo Carchi. Premio por transferencia bancaria.`],
-            ['25.0 – 30.0s · Cierre y ética', `Ventas L–V (18:00), Sorteo ${optDate.value || 'Viernes 19:00'} y WhatsApp.`],
-          ];
-      storyboardEl.textContent = '';
-      for (const [title, desc] of items) {
-        const div = document.createElement('div');
-        div.className = 'scene-item';
-        const st = document.createElement('strong');
-        st.textContent = title + ': ';
-        div.appendChild(st);
-        div.appendChild(document.createTextNode(desc));
-        storyboardEl.appendChild(div);
+    function drawFloatingBalls(t, beat) {
+      for (const b of BALLS) {
+        const bx = b.x + Math.sin(t * b.sp * 0.8 + b.ph) * 28;
+        const by = b.y + Math.cos(t * b.sp + b.ph) * 34;
+        const scale = 1 + beat * 0.08;
+        const rot = Math.sin(t * b.sp * 0.7 + b.ph) * 0.24;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(rot);
+        ctx.scale(scale, scale);
+
+        // Sombra suave
+        ctx.beginPath(); ctx.arc(0, 10, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
+
+        // Esfera con brillo
+        const grd = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.35, b.r * 0.1, 0, 0, b.r);
+        grd.addColorStop(0, '#FFFFFF');
+        grd.addColorStop(0.55, '#F1F5F9');
+        grd.addColorStop(1, '#CBD5E1');
+        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = grd; ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = b.color; ctx.stroke();
+
+        // Centro de letra y número
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.56, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = b.color; ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = b.color;
+        ctx.font = `900 ${Math.round(b.r * 0.34)}px "Segoe UI", Arial, sans-serif`;
+        ctx.fillText(b.letter, 0, -b.r * 0.1);
+        ctx.fillStyle = '#111827';
+        ctx.font = `900 ${Math.round(b.r * 0.48)}px "Segoe UI", Arial, sans-serif`;
+        ctx.fillText(b.num, 0, b.r * 0.34);
+
+        ctx.restore();
+      }
+    }
+
+    function drawConfetti(t, alpha = 1) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha);
+      for (const c of CONFETTI) {
+        const y = ((t * c.speed + c.phase * 180) % (H + 120)) - 60;
+        const x = ((c.x + Math.sin(t * 2 + c.phase) * c.drift * 2) % W + W) % W;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(t * c.rotSp + c.phase);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size * 0.32, c.size, c.size * 0.64);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawShimmer(x, y, w, h, r, t) {
+      ctx.save();
+      roundRect(x, y, w, h, r);
+      ctx.clip();
+      const pos = ((t * 520) % (w + 420)) - 210;
+      const sg = ctx.createLinearGradient(x + pos - 120, y, x + pos + 120, y + h);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    }
+
+    function drawEqualizer(t, active) {
+      if (!active) return;
+      ctx.save();
+      const bars = 18;
+      const bw = 16, gap = 12;
+      const totalW = bars * bw + (bars - 1) * gap;
+      const sx = (W - totalW) / 2;
+      const baseY = 1868;
+      for (let i = 0; i < bars; i++) {
+        const h = 10 + Math.abs(Math.sin(t * 8.5 + i * 0.65)) * 38;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(252,211,77,0.75)' : 'rgba(96,165,250,0.65)';
+        roundRect(sx + i * (bw + gap), baseY - h, bw, h, 6);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLogoCircle(cx, cy, r, scale = 1, pulse = 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale + pulse * 0.04, scale + pulse * 0.04);
+      ctx.beginPath(); ctx.arc(0, 0, r + 14, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(252, 211, 77, ${0.18 + pulse * 0.2})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#F59E0B'; ctx.stroke();
+      if (assets.logo) {
+        const s = r * 1.56;
+        ctx.drawImage(assets.logo, -s / 2, -s / 2, s, s);
+      }
+      ctx.restore();
+    }
+
+    function drawSceneTransition(lt, totalSceneDur) {
+      // Destello suave tipo swipe diagonal al entrar a cada escena
+      if (lt < 0.28) {
+        const a = (1 - lt / 0.28) * 0.36;
+        ctx.fillStyle = `rgba(252, 211, 77, ${a})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (totalSceneDur - lt < 0.22) {
+        const a = (1 - (totalSceneDur - lt) / 0.22) * 0.22;
+        ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+        ctx.fillRect(0, 0, W, H);
       }
     }
 
@@ -464,194 +503,227 @@
       const phone = optPhone.value.trim();
       const dateTxt = optDate.value.trim() || 'Viernes 19:00 (hora Ecuador)';
       const pct = clamp(t / dur);
+      const bpm = optMusic.value === 'fiesta' ? 128 : 120;
+      const beatPhase = (t * bpm / 60) % 1;
+      const beat = Math.pow(1 - beatPhase, 3); // Pulso nítido cada tiempo musical
 
-      // Fondo animado estilo Ken Burns
-      const zoom = 1.0 + pct * 0.08;
-      drawCoverZoom(assets.bgV, zoom, 0);
-      drawScrim(0.74, 0.58, 0.88);
-      drawParticles(t);
+      // Fondo dinámico con paneo y zoom vivo
+      drawCoverZoom(assets.bgV, 1.04 + pct * 0.1 + beat * 0.014, Math.sin(t * 0.5) * 18, Math.cos(t * 0.4) * 14);
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(15, 26, 58, 0.72)');
+      g.addColorStop(0.55, 'rgba(15, 26, 58, 0.56)');
+      g.addColorStop(0.8, 'rgba(15, 26, 58, 0.3)');
+      g.addColorStop(1, 'rgba(15, 26, 58, 0.88)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
 
-      // Barra de progreso superior dorada
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(0, 0, W, 12);
-      ctx.fillStyle = '#FCD34D';
-      ctx.fillRect(0, 0, W * pct, 12);
+      drawFloatingBalls(t, beat);
 
+      // Barra de progreso superior
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(0, 0, W, 14);
+      ctx.fillStyle = '#FCD34D'; ctx.fillRect(0, 0, W * pct, 14);
       ctx.textAlign = 'center';
 
-      // --- VERSIÓN 15 SEGUNDOS ---
       if (dur === 15) {
-        if (t < 3.5) {
-          const p = easeOut(t / 0.85);
-          drawLogoCircle(540, 520 - (1 - p) * 50, 130, p);
-          ctx.save(); ctx.globalAlpha = easeOut((t - 0.35) / 0.7);
+        if (t < 3.4) {
+          drawSunburst(540, 620, t, 0.1);
+          const p = easeOutBack(t / 0.75);
+          drawLogoCircle(540, 500, 134, p, beat);
+          ctx.save(); ctx.globalAlpha = easeOutCubic((t - 0.3) / 0.5);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 32px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 725);
-          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 28px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Tulcán • Organiza: Comité de Padres de Familia', 540, 776);
+          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 722);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '600 28px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Tulcán • Comité de Padres de Familia', 540, 772);
           ctx.restore();
+          const tp = easeOutBack((t - 0.55) / 0.65);
+          ctx.save(); ctx.translate(540, 995); ctx.scale(tp + beat * 0.025, tp + beat * 0.025);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 108px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('GRAN BINGO', 0, -52);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 92px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('VIRTUAL SOLIDARIO', 0, 58);
+          ctx.restore();
+          drawSceneTransition(t, 3.4);
+        } else if (t < 7.8) {
+          const lt = t - 3.4;
+          drawSunburst(540, 720, t, 0.16);
+          drawConfetti(t, clamp((lt - 0.7) / 0.6));
+          drawLogoCircle(540, 200, 78, 1, beat);
 
-          ctx.save(); ctx.globalAlpha = easeOut((t - 0.75) / 0.8);
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 104px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('GRAN BINGO', 540, 945);
-          ctx.fillStyle = '#FCD34D'; ctx.fillText('VIRTUAL SOLIDARIO', 540, 1056);
-          ctx.restore();
-        } else if (t < 8.0) {
-          const lt = t - 3.5;
-          const p = easeOut(lt / 0.65);
-          const countVal = Math.round(sc.mayorNum * easeOut((lt - 0.2) / 1.4));
-          drawLogoCircle(540, 210, 78, 1);
-          ctx.save(); ctx.globalAlpha = p;
-          ctx.fillStyle = '#FDE68A'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('POR SOLO $1.00 USD PUEDES GANAR', 540, 420);
-          roundRect(96, 488, 888, 430, 32);
-          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
-          ctx.lineWidth = 6; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 42px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('CON SOLO $1.00 USD GANA', 540, 405);
+
+          const pBox = easeOutBack(lt / 0.6);
+          ctx.save(); ctx.translate(540, 710); ctx.scale(pBox + beat * 0.03, pBox + beat * 0.03);
+          roundRect(-444, -215, 888, 430, 34);
+          ctx.fillStyle = 'rgba(15, 26, 58, 0.74)'; ctx.fill();
+          ctx.lineWidth = 8; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          drawShimmer(-444, -215, 888, 430, 34, t);
           ctx.fillStyle = '#FDE68A'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('PREMIO MAYOR', 540, 560);
-          ctx.fillStyle = '#FCD34D'; ctx.font = '900 205px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(`$${countVal}`, 540, 748);
+          ctx.fillText('PREMIO MAYOR', 0, -142);
+          const countVal = Math.round(sc.mayorNum * easeOutCubic((lt - 0.1) / 1.15));
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 218px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`$${countVal}`, 0, 52);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(sc.sub, 540, 845);
+          ctx.fillText(sc.sub, 0, 146);
           ctx.restore();
 
-          ctx.save(); ctx.globalAlpha = easeOut((lt - 1.1) / 0.7);
-          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 32px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Si ganas desde fuera del colegio,', 540, 1020);
+          ctx.save(); ctx.globalAlpha = easeOutCubic((lt - 0.9) / 0.55);
+          roundRect(108, 976, 864, 126, 20);
+          ctx.fillStyle = 'rgba(15, 26, 58, 0.85)'; ctx.fill();
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 31px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Si ganas desde fuera del colegio,', 540, 1026);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('recibes el valor exacto en efectivo', 540, 1070);
+          ctx.fillText('recibes el equivalente en efectivo', 540, 1072);
           ctx.restore();
-        } else if (t < 11.5) {
-          const lt = t - 8.0;
-          const p = easeOut(lt / 0.6);
-          drawLogoCircle(540, 210, 78, 1);
-          ctx.save(); ctx.globalAlpha = p;
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 58px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(sc.countText.toUpperCase(), 540, 420);
-          roundRect(80, 480, 920, 210, 24);
-          ctx.fillStyle = 'rgba(15,26,58,0.78)'; ctx.fill();
-          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,211,77,0.75)'; ctx.stroke();
+          drawSceneTransition(lt, 4.4);
+        } else if (t < 11.4) {
+          const lt = t - 7.8;
+          drawLogoCircle(540, 200, 78, 1, beat);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 56px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(sc.countText.toUpperCase(), 540, 412);
+          const p1 = easeOutBack(lt / 0.55);
+          ctx.save(); ctx.translate(540, 590); ctx.scale(p1, p1);
+          roundRect(-455, -105, 910, 210, 24);
+          ctx.fillStyle = 'rgba(15,26,58,0.84)'; ctx.fill();
+          ctx.lineWidth = 4; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(sc.detail, 540, 565);
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(`Total en premios: ${sc.totalStr}`, 540, 642);
+          ctx.fillText(sc.detail, 0, -18);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '800 40px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`Total garantizado: ${sc.totalStr}`, 0, 56);
           ctx.restore();
 
-          const pb = easeOut((lt - 0.5) / 0.6);
-          ctx.save();
-          ctx.globalAlpha = pb;
-          roundRect(96, 760 + (1 - pb) * 40, 888, 190, 24);
+          const p2 = easeOutBack((lt - 0.35) / 0.6);
+          ctx.save(); ctx.translate(540, 880); ctx.scale(p2 + beat * 0.035, p2 + beat * 0.035);
+          roundRect(-444, -98, 888, 196, 26);
           ctx.fillStyle = '#0057B8'; ctx.fill();
-          ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 66px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('TABLA A $1.00 USD', 540, 850 + (1 - pb) * 40);
-          ctx.fillStyle = '#DBEAFE'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Combo Trío 3×$3  •  Familiar 5×$5', 540, 916 + (1 - pb) * 40);
+          ctx.lineWidth = 7; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+          drawShimmer(-444, -98, 888, 196, 26, t);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 68px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('TABLA A $1.00 USD', 0, -4);
+          ctx.fillStyle = '#DBEAFE'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Combo Trío 3×$3  •  Familiar 5×$5', 0, 62);
           ctx.restore();
+          drawSceneTransition(lt, 3.6);
         } else {
-          drawClosingScene(t - 11.5, sc, phone, dateTxt);
+          drawClosingScene(t - 11.4, sc, phone, dateTxt, beat, t, 3.6);
         }
       } else {
-        // --- VERSIÓN 30 SEGUNDOS (6 escenas) ---
+        // --- 30 SEGUNDOS (6 escenas llenas de vida) ---
         if (t < 4.5) {
-          const p = easeOut(t / 0.9);
-          drawLogoCircle(540, 500 - (1 - p) * 40, 136, p);
-          ctx.save(); ctx.globalAlpha = easeOut((t - 0.4) / 0.8);
+          drawSunburst(540, 620, t, 0.12);
+          const p = easeOutBack(t / 0.8);
+          drawLogoCircle(540, 500, 140, p, beat);
+          ctx.save(); ctx.globalAlpha = easeOutCubic((t - 0.35) / 0.6);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 710);
-          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 30px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Tulcán, Carchi • Comité de Padres de Familia', 540, 764);
+          ctx.fillText('U.E.F. HERMANO MIGUEL “LA SALLE”', 540, 718);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '600 30px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Tulcán, Carchi • Comité de Padres de Familia', 540, 770);
           ctx.restore();
-          ctx.save(); ctx.globalAlpha = easeOut((t - 1.0) / 0.8);
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 108px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('GRAN BINGO', 540, 940);
-          ctx.fillStyle = '#FCD34D'; ctx.fillText('VIRTUAL SOLIDARIO', 540, 1054);
+          const tp = easeOutBack((t - 0.75) / 0.65);
+          ctx.save(); ctx.translate(540, 1000); ctx.scale(tp + beat * 0.025, tp + beat * 0.025);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 112px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('GRAN BINGO', 0, -54);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 94px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('VIRTUAL SOLIDARIO', 0, 58);
           ctx.restore();
+          drawSceneTransition(t, 4.5);
         } else if (t < 9.5) {
           const lt = t - 4.5;
-          const countVal = Math.round(sc.mayorNum * easeOut((lt - 0.25) / 1.5));
-          drawLogoCircle(540, 210, 76, 1);
-          ctx.fillStyle = '#FDE68A'; ctx.font = '800 38px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('POR SOLO $1.00 USD PUEDES GANAR', 540, 412);
-          roundRect(96, 480, 888, 430, 32);
-          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
-          ctx.lineWidth = 6; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          drawSunburst(540, 720, t, 0.18);
+          drawConfetti(t, clamp((lt - 0.8) / 0.5));
+          drawLogoCircle(540, 200, 76, 1, beat);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 42px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('POR SOLO $1.00 USD PUEDES GANAR', 540, 405);
+          const pBox = easeOutBack(lt / 0.6);
+          ctx.save(); ctx.translate(540, 706); ctx.scale(pBox + beat * 0.03, pBox + beat * 0.03);
+          roundRect(-444, -215, 888, 430, 34);
+          ctx.fillStyle = 'rgba(15,26,58,0.76)'; ctx.fill();
+          ctx.lineWidth = 8; ctx.strokeStyle = '#FCD34D'; ctx.stroke();
+          drawShimmer(-444, -215, 888, 430, 34, t);
           ctx.fillStyle = '#FDE68A'; ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('PREMIO MAYOR', 540, 554);
-          ctx.fillStyle = '#FCD34D'; ctx.font = '900 205px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(`$${countVal}`, 540, 740);
+          ctx.fillText('PREMIO MAYOR', 0, -142);
+          const countVal = Math.round(sc.mayorNum * easeOutCubic((lt - 0.15) / 1.35));
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 218px "Segoe UI", Arial, sans-serif';
+          ctx.fillText(`$${countVal}`, 0, 52);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(sc.sub, 540, 838);
-          ctx.save(); ctx.globalAlpha = easeOut((lt - 1.2) / 0.8);
-          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 33px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Ganadores externos al colegio reciben', 540, 1015);
-          ctx.fillStyle = '#FCD34D'; ctx.font = '800 36px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('el equivalente exacto en efectivo', 540, 1068);
+          ctx.fillText(sc.sub, 0, 146);
           ctx.restore();
+          ctx.save(); ctx.globalAlpha = easeOutCubic((lt - 1.0) / 0.6);
+          roundRect(104, 976, 872, 128, 20);
+          ctx.fillStyle = 'rgba(15,26,58,0.85)'; ctx.fill();
+          ctx.fillStyle = '#E2E8F0'; ctx.font = '600 32px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Ganadores externos al colegio reciben', 540, 1028);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '800 35px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('el equivalente exacto en efectivo', 540, 1074);
+          ctx.restore();
+          drawSceneTransition(lt, 5.0);
         } else if (t < 14.5) {
           const lt = t - 9.5;
-          drawLogoCircle(540, 195, 72, 1);
+          drawLogoCircle(540, 190, 72, 1, beat);
           ctx.fillStyle = '#FFFFFF'; ctx.font = '900 56px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(sc.countText.toUpperCase(), 540, 360);
+          ctx.fillText(sc.countText.toUpperCase(), 540, 354);
           ctx.fillStyle = '#FCD34D'; ctx.font = '800 36px "Segoe UI", Arial, sans-serif';
-          ctx.fillText(`Total garantizado: ${sc.totalStr}`, 540, 418);
-
+          ctx.fillText(`Total garantizado: ${sc.totalStr}`, 540, 412);
           const maxV = Math.max(...sc.bars.map((b) => b.val));
           sc.bars.forEach((b, i) => {
-            const p = easeOut((lt - i * 0.25) / 0.7);
-            const y = 500 + i * 116;
-            roundRect(80, y, 920, 92, 16);
-            ctx.fillStyle = 'rgba(15,26,58,0.72)'; ctx.fill();
+            const p = easeOutBack((lt - i * 0.22) / 0.6);
+            const y = 496 + i * 116;
+            const slideX = (1 - clamp((lt - i * 0.22) / 0.5)) * -180;
+            ctx.save(); ctx.translate(slideX, 0);
+            roundRect(78, y, 924, 94, 18);
+            ctx.fillStyle = 'rgba(15,26,58,0.84)'; ctx.fill();
             ctx.textAlign = 'left';
             ctx.fillStyle = '#FFFFFF'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
-            ctx.fillText(b.lbl, 118, y + 57);
-            const barW = 460 * (b.val / maxV) * p;
-            roundRect(380, y + 26, Math.max(12, barW), 40, 10);
+            ctx.fillText(b.lbl, 116, y + 58);
+            const barW = Math.max(16, 460 * (b.val / maxV) * clamp(p));
+            roundRect(380, y + 26, barW, 42, 10);
             ctx.fillStyle = b.gold ? '#F59E0B' : '#0057B8'; ctx.fill();
             ctx.textAlign = 'right';
-            ctx.fillStyle = b.gold ? '#FCD34D' : '#FFFFFF'; ctx.font = '900 36px "Segoe UI", Arial, sans-serif';
-            ctx.fillText(`$${b.val}`, 960, y + 58);
-          });
-          ctx.textAlign = 'center';
-        } else if (t < 20.0) {
-          const lt = t - 14.5;
-          drawLogoCircle(540, 195, 72, 1);
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 60px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('ARMA TU COMBO', 540, 368);
-          ctx.fillStyle = '#FCD34D'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('Más oportunidades de ganar en 1 solo link', 540, 424);
-
-          const combos = [
-            { tag: 'INDIVIDUAL', price: '$1', desc: '1 tabla digital o impresa', feat: false },
-            { tag: 'COMBO TRÍO', price: '$3', desc: '3 tablas en un solo enlace', feat: false },
-            { tag: 'COMBO FAMILIAR ★', price: '$5', desc: '5 tablas juntas (Recomendado)', feat: true },
-          ];
-          combos.forEach((c, i) => {
-            const p = easeOut((lt - i * 0.35) / 0.65);
-            const y = 500 + i * 210 + (1 - p) * 50;
-            ctx.save(); ctx.globalAlpha = p;
-            roundRect(96, y, 888, 174, 24);
-            ctx.fillStyle = c.feat ? '#FFFBEB' : '#FFFFFF'; ctx.fill();
-            if (c.feat) { ctx.lineWidth = 7; ctx.strokeStyle = '#F59E0B'; ctx.stroke(); }
-            ctx.textAlign = 'left';
-            ctx.fillStyle = c.feat ? '#B45309' : '#0057B8'; ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
-            ctx.fillText(c.tag, 146, y + 66);
-            ctx.fillStyle = '#4B5563'; ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
-            ctx.fillText(c.desc, 146, y + 122);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#1B2A59'; ctx.font = '900 94px "Segoe UI", Arial, sans-serif';
-            ctx.fillText(c.price, 938, y + 118);
+            ctx.fillStyle = b.gold ? '#FCD34D' : '#FFFFFF'; ctx.font = '900 38px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(`$${b.val}`, 960, y + 59);
             ctx.restore();
           });
           ctx.textAlign = 'center';
+          drawSceneTransition(lt, 5.0);
+        } else if (t < 20.0) {
+          const lt = t - 14.5;
+          drawLogoCircle(540, 190, 72, 1, beat);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 62px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('ARMA TU COMBO', 540, 362);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('Todas tus tablas en 1 solo link de WhatsApp', 540, 418);
+          const combos = [
+            { tag: 'INDIVIDUAL', price: '$1', desc: '1 tabla digital o impresa', feat: false },
+            { tag: 'COMBO TRÍO', price: '$3', desc: '3 tablas juntas', feat: false },
+            { tag: 'COMBO FAMILIAR ★', price: '$5', desc: '5 tablas juntas (Recomendado)', feat: true },
+          ];
+          combos.forEach((c, i) => {
+            const p = easeOutBack((lt - i * 0.3) / 0.6);
+            const cy = 588 + i * 212;
+            ctx.save(); ctx.translate(540, cy); ctx.scale(p + (c.feat ? beat * 0.035 : 0), p + (c.feat ? beat * 0.035 : 0));
+            roundRect(-444, -88, 888, 176, 24);
+            ctx.fillStyle = c.feat ? '#FFFBEB' : '#FFFFFF'; ctx.fill();
+            if (c.feat) { ctx.lineWidth = 8; ctx.strokeStyle = '#F59E0B'; ctx.stroke(); drawShimmer(-444, -88, 888, 176, 24, t); }
+            ctx.textAlign = 'left';
+            ctx.fillStyle = c.feat ? '#B45309' : '#0057B8'; ctx.font = '800 28px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.tag, -396, -20);
+            ctx.fillStyle = '#4B5563'; ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.desc, -396, 36);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1B2A59'; ctx.font = '900 98px "Segoe UI", Arial, sans-serif';
+            ctx.fillText(c.price, 396, 32);
+            ctx.restore();
+          });
+          ctx.textAlign = 'center';
+          drawSceneTransition(lt, 5.5);
         } else if (t < 25.0) {
           const lt = t - 20.0;
-          drawLogoCircle(540, 210, 76, 1);
-          ctx.fillStyle = '#FCD34D'; ctx.font = '900 62px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('TULCÁN Y TODO CARCHI', 540, 412);
-          ctx.fillStyle = '#FFFFFF'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
-          ctx.fillText('¡Juega desde cualquier lugar!', 540, 472);
-
+          drawSunburst(540, 620, t, 0.1);
+          drawLogoCircle(540, 200, 74, 1, beat);
+          ctx.fillStyle = '#FCD34D'; ctx.font = '900 64px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('TULCÁN Y TODO CARCHI', 540, 405);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '700 36px "Segoe UI", Arial, sans-serif';
+          ctx.fillText('¡Juega desde cualquier cantón!', 540, 464);
           const lines = [
             'Abierto a familias, abuelos y amigos',
             'Tablas digitales o impresas (PDF A4)',
@@ -659,101 +731,265 @@
             'Premios pagados por transferencia',
           ];
           lines.forEach((txt, i) => {
-            const p = easeOut((lt - i * 0.35) / 0.6);
-            const y = 570 + i * 140;
-            ctx.save(); ctx.globalAlpha = p;
+            const p = easeOutBack((lt - i * 0.3) / 0.55);
+            const y = 568 + i * 140;
+            ctx.save(); ctx.translate((1 - clamp(p)) * 180, 0); ctx.globalAlpha = clamp(p);
             roundRect(92, y, 896, 108, 18);
-            ctx.fillStyle = 'rgba(15,26,58,0.82)'; ctx.fill();
-            ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(252,211,77,0.6)'; ctx.stroke();
+            ctx.fillStyle = 'rgba(15,26,58,0.86)'; ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,211,77,0.7)'; ctx.stroke();
             ctx.textAlign = 'left';
-            ctx.fillStyle = '#FCD34D'; ctx.font = '900 40px "Segoe UI", Arial, sans-serif';
+            ctx.fillStyle = '#FCD34D'; ctx.font = '900 42px "Segoe UI", Arial, sans-serif';
             ctx.fillText('✓', 136, y + 69);
             ctx.fillStyle = '#FFFFFF'; ctx.font = '700 34px "Segoe UI", Arial, sans-serif';
             ctx.fillText(txt, 198, y + 68);
             ctx.restore();
           });
           ctx.textAlign = 'center';
+          drawSceneTransition(lt, 5.0);
         } else {
-          drawClosingScene(t - 25.0, sc, phone, dateTxt);
+          drawClosingScene(t - 25.0, sc, phone, dateTxt, beat, t, 5.0);
         }
       }
+
+      drawEqualizer(t, optMusic.value !== 'mute' || Boolean(customAudioFile));
     }
 
-    function drawClosingScene(lt, sc, phone, dateTxt) {
-      const p = easeOut(lt / 0.6);
-      drawLogoCircle(540, 290, 105, p);
-      ctx.save(); ctx.globalAlpha = p;
+    function drawClosingScene(lt, sc, phone, dateTxt, beat, absT, sceneDur) {
+      drawSunburst(540, 560, absT, 0.16);
+      drawConfetti(absT, 0.95);
+      const p = easeOutBack(lt / 0.65);
+      drawLogoCircle(540, 290, 108, p, beat);
       ctx.fillStyle = '#FFFFFF'; ctx.font = '900 66px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('¡PARTICIPA ESTE VIERNES!', 540, 488);
+      ctx.fillText('¡JUEGA ESTE VIERNES!', 540, 488);
       ctx.fillStyle = '#FCD34D'; ctx.font = '800 40px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(`Sorteo en vivo: ${dateTxt}`, 540, 560);
+      ctx.fillText(`Sorteo en vivo: ${dateTxt}`, 540, 558);
       ctx.fillStyle = '#E2E8F0'; ctx.font = '600 32px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('Ventas: Lunes a viernes (cierre 18:00)', 540, 616);
+      ctx.fillText('Ventas: Lunes a viernes (cierre 18:00)', 540, 612);
 
-      roundRect(84, 710, 912, 180, 24);
+      ctx.save(); ctx.translate(540, 800); ctx.scale(p + beat * 0.04, p + beat * 0.04);
+      roundRect(-456, -92, 912, 184, 24);
       ctx.fillStyle = '#0057B8'; ctx.fill();
-      ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      drawShimmer(-456, -92, 912, 184, 24, absT);
       ctx.fillStyle = '#FFFFFF'; ctx.font = '900 48px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(phone ? `WhatsApp: ${phone}` : 'Pide tu tabla por WhatsApp', 540, 796);
-      ctx.fillStyle = '#DBEAFE'; ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(`Tabla $1.00 • Premio Mayor ${sc.mayorStr}`, 540, 852);
-
-      roundRect(84, 1660, 912, 152, 18);
-      ctx.fillStyle = 'rgba(15,26,58,0.88)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(252,211,77,0.5)'; ctx.stroke();
-      ctx.fillStyle = '#CBD5E1'; ctx.font = '600 24px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('Participación 100% voluntaria • Fondo para el Plan de Trabajo', 540, 1726);
-      ctx.fillText('del Comité de Padres en beneficio directo de los estudiantes.', 540, 1766);
+      ctx.fillText(phone ? `WhatsApp: ${phone}` : 'Pide tu tabla por WhatsApp', 0, -4);
+      ctx.fillStyle = '#DBEAFE'; ctx.font = '800 30px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(`Tabla $1.00  •  Premio Mayor ${sc.mayorStr}`, 0, 54);
       ctx.restore();
+
+      roundRect(84, 1656, 912, 146, 18);
+      ctx.fillStyle = 'rgba(15,26,58,0.9)'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(252,211,77,0.6)'; ctx.stroke();
+      ctx.fillStyle = '#CBD5E1'; ctx.font = '600 24px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Participación 100% voluntaria • Fondo para el Plan de Trabajo', 540, 1718);
+      ctx.fillText('del Comité de Padres en beneficio directo de los estudiantes.', 540, 1756);
+      drawSceneTransition(lt, sceneDur);
     }
 
-    function startAudioTrack(durSec, forRecording = false) {
-      if (!optAudio.checked) return null;
+    // --- MOTOR MUSICAL ALEGRE (Web Audio API — 100% libre de derechos) ---
+    function createNoiseBuffer(ac, lenSec) {
+      const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * lenSec), ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    async function setupAudio(durSec, forRecording) {
+      const mode = optMusic.value;
+      if (mode === 'mute' && !customAudioFile) return null;
+
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
-      const gain = audioCtx.createGain();
-      gain.gain.value = 0.08;
-      gain.connect(audioCtx.destination);
-      let stream = null;
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      const master = audioCtx.createGain();
+      master.gain.value = 0.36;
+      master.connect(audioCtx.destination);
+      let destStream = null;
       if (forRecording && audioCtx.createMediaStreamDestination) {
-        audioDest = audioCtx.createMediaStreamDestination();
-        gain.connect(audioDest);
-        stream = audioDest.stream;
+        const dest = audioCtx.createMediaStreamDestination();
+        master.connect(dest);
+        destStream = dest.stream;
       }
-      // Acorde suave alegre y pulso rítmico sin derechos de autor
-      const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
+
+      // Si el usuario subió su propio MP3/WAV sin copyright
+      if (customAudioFile) {
+        const url = URL.createObjectURL(customAudioFile);
+        customAudioEl = new Audio(url);
+        customAudioEl.currentTime = 0;
+        const src = audioCtx.createMediaElementSource(customAudioEl);
+        src.connect(master);
+        await customAudioEl.play().catch(() => {});
+        return destStream;
+      }
+
       const now = audioCtx.currentTime;
-      const step = 0.5;
-      for (let t = 0; t < durSec; t += step) {
-        const osc = audioCtx.createOscillator();
-        const eg = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = notes[Math.floor(t / step) % notes.length];
-        eg.gain.setValueAtTime(0.001, now + t);
-        eg.gain.exponentialRampToValueAtTime(0.6, now + t + 0.05);
-        eg.gain.exponentialRampToValueAtTime(0.001, now + t + step * 0.92);
-        osc.connect(eg);
-        eg.connect(gain);
-        osc.start(now + t);
-        osc.stop(now + t + step);
+      const noiseBuf = createNoiseBuffer(audioCtx, 0.2);
+
+      // Efectos alegres de transición y campana de premio
+      const cueTimes = durSec === 15 ? [0.1, 3.4, 7.8, 11.4] : [0.1, 4.5, 9.5, 14.5, 20.0, 25.0];
+      cueTimes.forEach((ct, idx) => {
+        // Whoosh suave
+        const ns = audioCtx.createBufferSource();
+        ns.buffer = noiseBuf;
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.setValueAtTime(600, now + ct);
+        f.frequency.exponentialRampToValueAtTime(2200, now + ct + 0.18);
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.001, now + ct);
+        ng.gain.linearRampToValueAtTime(0.18, now + ct + 0.06);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + ct + 0.22);
+        ns.connect(f); f.connect(ng); ng.connect(master);
+        ns.start(now + ct); ns.stop(now + ct + 0.24);
+
+        // Chime festivo al aparecer $90 y cierre
+        if (idx === 1 || idx === cueTimes.length - 1) {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, j) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine'; o.frequency.value = freq;
+            const st = now + ct + 0.12 + j * 0.065;
+            g.gain.setValueAtTime(0.001, st);
+            g.gain.linearRampToValueAtTime(0.24, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, st + 0.55);
+            o.connect(g); g.connect(master);
+            o.start(st); o.stop(st + 0.6);
+          });
+        }
+      });
+
+      if (mode === 'sfx') return destStream;
+
+      // Pista Pop Alegre / Fiesta en Do Mayor (120 o 128 BPM)
+      const bpm = mode === 'fiesta' ? 128 : 120;
+      const beatLen = 60 / bpm;
+      const totalBeats = Math.ceil(durSec / beatLen);
+      const chords = [
+        [261.63, 329.63, 392.0], // C
+        [196.0,  246.94, 293.66], // G
+        [220.0,  261.63, 329.63], // Am
+        [174.61, 220.0,  261.63], // F
+      ];
+      const bassNotes = [130.81, 98.0, 110.0, 87.31];
+      const melody = mode === 'fiesta'
+        ? [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 783.99, 880.0]
+        : [523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 523.25];
+
+      for (let b = 0; b < totalBeats; b++) {
+        const t = now + b * beatLen;
+        if (t > now + durSec) break;
+        const barIdx = Math.floor(b / 4) % 4;
+
+        // Bombo suave (kick)
+        const k = audioCtx.createOscillator();
+        const kg = audioCtx.createGain();
+        k.type = 'sine';
+        k.frequency.setValueAtTime(132, t);
+        k.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+        kg.gain.setValueAtTime(0.45, t);
+        kg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        k.connect(kg); kg.connect(master);
+        k.start(t); k.stop(t + 0.2);
+
+        // Shaker/hi-hat ligero en corcheas
+        for (const sub of [0.5]) {
+          const hs = audioCtx.createBufferSource();
+          hs.buffer = noiseBuf;
+          const hf = audioCtx.createBiquadFilter();
+          hf.type = 'highpass'; hf.frequency.value = 6500;
+          const hg = audioCtx.createGain();
+          const st = t + sub * beatLen;
+          hg.gain.setValueAtTime(0.08, st);
+          hg.gain.exponentialRampToValueAtTime(0.001, st + 0.06);
+          hs.connect(hf); hf.connect(hg); hg.connect(master);
+          hs.start(st); hs.stop(st + 0.07);
+        }
+
+        // Bajo cálido
+        const bs = audioCtx.createOscillator();
+        const blp = audioCtx.createBiquadFilter();
+        const bg = audioCtx.createGain();
+        bs.type = 'triangle';
+        bs.frequency.value = bassNotes[barIdx];
+        blp.type = 'lowpass'; blp.frequency.value = 320;
+        bg.gain.setValueAtTime(0.28, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + beatLen * 0.85);
+        bs.connect(blp); blp.connect(bg); bg.connect(master);
+        bs.start(t); bs.stop(t + beatLen * 0.9);
+
+        // Acorde alegre (marimba / piano suave) en tiempos 0 y 2
+        if (b % 2 === 0) {
+          for (const f of chords[barIdx]) {
+            const co = audioCtx.createOscillator();
+            const cg = audioCtx.createGain();
+            co.type = 'sine'; co.frequency.value = f * 2;
+            cg.gain.setValueAtTime(0.001, t);
+            cg.gain.linearRampToValueAtTime(0.11, t + 0.02);
+            cg.gain.exponentialRampToValueAtTime(0.001, t + beatLen * 1.4);
+            co.connect(cg); cg.connect(master);
+            co.start(t); co.stop(t + beatLen * 1.45);
+          }
+        }
+
+        // Melodía feliz
+        const mf = melody[b % melody.length];
+        if (mf > 0) {
+          const mo = audioCtx.createOscillator();
+          const mg = audioCtx.createGain();
+          mo.type = 'sine'; mo.frequency.value = mf;
+          mg.gain.setValueAtTime(0.001, t);
+          mg.gain.linearRampToValueAtTime(0.12, t + 0.015);
+          mg.gain.exponentialRampToValueAtTime(0.001, t + beatLen * 0.55);
+          mo.connect(mg); mg.connect(master);
+          mo.start(t); mo.stop(t + beatLen * 0.6);
+        }
       }
-      return stream;
+
+      // Fade out suave el último segundo
+      const fadeStart = Math.max(now, now + durSec - 0.8);
+      master.gain.setValueAtTime(0.36, fadeStart);
+      master.gain.linearRampToValueAtTime(0.001, now + durSec);
+
+      return destStream;
+    }
+
+    function updateStoryboard() {
+      const dur = Number(optDuration.value);
+      const sc = SCENARIOS[optScenario.value];
+      durLabel.textContent = `${dur.toFixed(1)}s`;
+      const items = dur === 15
+        ? [
+            ['0.0 – 3.4s · Entrada elástica', 'Rayos dorados, escudo con rebote y bolillas flotantes.'],
+            ['3.4 – 7.8s · Explosión $90', `Confeti, contador hasta ${sc.mayorStr} y aviso de efectivo para externos.`],
+            ['7.8 – 11.4s · Brillo de oferta', `${sc.countText} + botón azul con destello “TABLA A $1.00 USD”.`],
+            ['11.4 – 15.0s · Gran final', `Confeti + ${optDate.value || 'Viernes 19:00'} + WhatsApp y Plan de Trabajo.`],
+          ]
+        : [
+            ['0.0 – 4.5s · Apertura festiva', 'Rayos dorados, escudo animado y bolillas botando al ritmo.'],
+            ['4.5 – 9.5s · Gancho $90', `Confeti + contador hasta ${sc.mayorStr} (externos en efectivo).`],
+            ['9.5 – 14.5s · Barras dinámicas', `Entran con rebote los ${sc.countText} (${sc.totalStr}).`],
+            ['14.5 – 20.0s · Combos $1 / $3 / $5', 'Tarjetas animadas + destello en Combo Familiar ★.'],
+            ['20.0 – 25.0s · Tulcán y Carchi', 'Lista animada de alcance provincial y premios por transferencia.'],
+            ['25.0 – 30.0s · Gran cierre', `Confeti + ${optDate.value || 'Viernes 19:00'} + botón WhatsApp.`],
+          ];
+      storyboardEl.textContent = '';
+      for (const [title, desc] of items) {
+        const div = document.createElement('div');
+        div.className = 'scene-item';
+        const st = document.createElement('strong'); st.textContent = title + ': ';
+        div.appendChild(st); div.appendChild(document.createTextNode(desc));
+        storyboardEl.appendChild(div);
+      }
     }
 
     function stopPlayback() {
       isPlaying = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        mediaRecorder.stop();
-      }
-      if (audioCtx) {
-        try { audioCtx.close(); } catch {}
-        audioCtx = null;
-        audioDest = null;
-      }
-      btnPlay.disabled = false;
-      btnExport.disabled = false;
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      if (customAudioEl) { try { customAudioEl.pause(); } catch {} customAudioEl = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
+      btnPlay.disabled = false; btnExport.disabled = false;
     }
 
     async function runLoop(record = false) {
@@ -762,47 +998,36 @@
       dlBox.textContent = '';
       const dur = Number(optDuration.value);
       isPlaying = true;
-      isRecording = record;
-      btnPlay.disabled = true;
-      btnExport.disabled = true;
+      btnPlay.disabled = true; btnExport.disabled = true;
 
       let audioStream = null;
-      try { audioStream = startAudioTrack(dur, record); } catch {}
+      try { audioStream = await setupAudio(dur, record); } catch {}
 
       if (record) {
         try {
           const canvasStream = canvas.captureStream(30);
-          if (audioStream) {
-            for (const tr of audioStream.getAudioTracks()) canvasStream.addTrack(tr);
-          }
+          if (audioStream) for (const tr of audioStream.getAudioTracks()) canvasStream.addTrack(tr);
           const candidates = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
           const mimeType = candidates.find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
           const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
           const chunks = [];
-          mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : undefined);
+          mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType, videoBitsPerSecond: 5000000 } : undefined);
           mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
           mediaRecorder.onstop = () => {
-            if (chunks.length === 0) return;
+            if (!chunks.length) return;
             const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
             const url = URL.createObjectURL(blob);
             const filename = `video-bingo-lasalle-${dur}s-${optScenario.value}.${ext}`;
-            const msg = document.createElement('div');
-            msg.className = 'notice ok';
-            msg.textContent = `¡Video listo (${(blob.size / 1024 / 1024).toFixed(2)} MB, .${ext})! `;
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.textContent = `Descargar ${filename}`;
-            msg.appendChild(link);
-            dlBox.textContent = '';
-            dlBox.appendChild(msg);
-            link.click();
-            isRecording = false;
+            const box = document.createElement('div');
+            box.className = 'notice ok';
+            box.textContent = `¡Video listo (${(blob.size / 1024 / 1024).toFixed(2)} MB, .${ext})! `;
+            const a = document.createElement('a'); a.href = url; a.download = filename; a.textContent = `Descargar ${filename}`;
+            box.appendChild(a); dlBox.textContent = ''; dlBox.appendChild(box); a.click();
           };
           mediaRecorder.start();
-          dlBox.textContent = `Grabando video (${dur}s)... no cierres esta pestaña.`;
-        } catch (err) {
-          dlBox.textContent = 'Para grabar y descargar el archivo, abre esta página desde http://localhost:8080 o GitHub Pages.';
+          dlBox.textContent = `Grabando video animado (${dur}s)... no cierres esta pestaña.`;
+        } catch {
+          dlBox.textContent = 'Abre desde http://localhost:8080 o GitHub Pages para grabar y descargar el video.';
           stopPlayback();
           return;
         }
@@ -816,10 +1041,7 @@
         drawFrame(t);
         timeLabel.textContent = `${t.toFixed(1)}s`;
         progressBar.style.width = `${(t / dur) * 100}%`;
-        if (elapsed >= dur) {
-          stopPlayback();
-          return;
-        }
+        if (elapsed >= dur) { stopPlayback(); return; }
         rafId = requestAnimationFrame(tick);
       }
       rafId = requestAnimationFrame(tick);
@@ -828,17 +1050,17 @@
     btnPlay.addEventListener('click', () => runLoop(false));
     btnExport.addEventListener('click', () => runLoop(true));
     btnStop.addEventListener('click', stopPlayback);
-    [optDuration, optScenario, optPhone, optDate].forEach((el) => {
+    [optDuration, optScenario, optPhone, optDate, optMusic].forEach((el) => {
       el.addEventListener('input', () => {
         updateStoryboard();
-        if (!isPlaying) drawFrame(Math.min(Number(optDuration.value) * 0.35, 5.2));
+        if (!isPlaying) drawFrame(Math.min(Number(optDuration.value) * 0.36, 5.4));
       });
     });
 
     (async () => {
       await ensureAssets();
       updateStoryboard();
-      drawFrame(5.2);
+      drawFrame(5.4);
     })();
   </script>
 </body>

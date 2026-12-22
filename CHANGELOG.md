@@ -133,3 +133,9 @@
 - **Estudio generador de video promocional (15s y 30s)** en formato vertical `9:16` (`1080×1920`, 30 fps): `docs/video-promo-bingo-lasalle.html`.
   - Animaciones *motion graphics* sobre `<canvas>` usando el escudo oficial de La Salle Tulcán, los fondos editoriales del proyecto, contador animado (`$90` o `$50`), barras de premios, combos `$1 / $3 / $5`, regla de efectivo para externos y Plan de Trabajo del Comité de Padres.
   - Música alegre libre de derechos sintetizada con `Web Audio API` (opcional) y grabación/descarga real en `.mp4` / `.webm` mediante `MediaRecorder` desde `localhost:8080` o GitHub Pages.
+
+## [1.11.2] - 2026-12-22
+### Mejorado
+- Renovación completa de animación y música en `docs/video-promo-bingo-lasalle.html`:
+  - Bolillas de bingo `B-7 / I-24 / N-41 / G-56 / O-72` flotando y botando al ritmo musical, rayos dorados giratorios, confeti animado, transiciones elásticas (*easeOutBack*), efecto destello (*shimmer*) en botones/premios y ecualizador reactivo.
+  - Nuevo motor musical alegre en Do mayor (bombo suave, shaker, bajo cálido, acordes tipo marimba, melodía feliz, *whoosh* y campanita de premio) con selector: **Pop Alegre (120 BPM)**, **Fiesta Suave (128 BPM)**, **Solo efectos** o **Silencio**, además de carga opcional de audio propio **MP3/WAV sin copyright**.
