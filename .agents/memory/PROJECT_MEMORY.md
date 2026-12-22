@@ -72,3 +72,6 @@
 
 ## Actualización 2026-12-21 (v1.10.1 — Presentación Comercial $1.00 / 6 Premios)
 - Creada la presentación ejecutiva e imprimible en PDF [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) (10 diapositivas + simulador interactivo de 50 a 700 tablas) orientada al modelo de **$1.00/tabla**, **6 premios** (colegiatura de **$90** + 5 premios adicionales), combos **$3/$5**, estrategia de 3 anillos (700 estudiantes / 26 cursos + familia + Tulcán) y blindaje con 5 auspiciantes locales.
+
+## Actualización 2026-12-22 (v1.10.2 — Premios $90 vs. $50, Externos en Efectivo y Plan de Trabajo)
+- Ampliada [presentacion-bingo-lasalle.html](../../docs/presentacion-bingo-lasalle.html) a **11 diapositivas**: regla de entrega en **efectivo** para ganadores externos, comparativa **Mayor $90 (6 premios)** vs. **Mayor $50 (12 premios desde $3)** en el mismo presupuesto de $200, simulador con 4 escenarios y nueva diapositiva dedicada al manejo cuidadoso de fondos (**Plan de Trabajo del Comité de Padres**, sin sustituir gastos administrativos de la institución fiscomisional).

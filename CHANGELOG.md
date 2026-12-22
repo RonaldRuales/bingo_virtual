@@ -101,3 +101,10 @@
   - 10 diapositivas con paleta institucional (`#1B2A59`, `#0057B8`, `#B45309`), escudo oficial, navegación por teclado y `@media print` en formato apaisado 16:9.
   - Modelo de **$1.00 USD por tabla** con **6 premios** (Premio Mayor: 1 colegiatura de **$90** + 5 premios adicionales), comparando Escenario A (**$200**, meta neta $500), Escenario B (**$250**, meta neta $450) y Escenario C (**$90** blindado con 5 auspiciantes locales).
   - Simulador financiero interactivo (50 a 700 tablas), embudo de 3 anillos, estrategia de combos ($3 / $5), estructura de 5 roles y calendario semanal lunes–viernes.
+
+## [1.10.2] - 2026-12-22
+### Mejorado
+- Actualización estratégica de `docs/presentacion-bingo-lasalle.html` (ahora **11 diapositivas**):
+  - Regla explícita de **pago en efectivo equivalente** cuando el ganador sea una persona externa al colegio.
+  - Comparativa directa entre **Escenario A ($200 · Mayor $90 · 6 premios — recomendado)** vs. **Escenario B ($200 · Mayor $50 · 12 premios desde $3)** con veredicto comercial y simulador actualizado (4 escenarios incluyendo $250 y $90 con auspiciantes).
+  - Nueva **Diapositiva 5** sobre comunicación delicada y ética del destino de fondos (institución fiscomisional con aporte familiar): enfocado en el **Plan de Trabajo del Comité de Padres** y proyectos complementarios aprobados en Asamblea, aclarando que no reemplaza obligaciones administrativas del plantel.
