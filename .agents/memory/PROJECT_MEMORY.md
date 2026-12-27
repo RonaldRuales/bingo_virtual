@@ -146,3 +146,7 @@
 - **Causa corregida:** en navegadores sin voz offline `es-EC`, Web Speech caía al acento `es-ES` de Windows y `getVoices()` llegaba vacío antes de `voiceschanged`.
 - **Solución definitiva (`2.51 MB` total):** generados los 90 MP3 neuronales reales con **`edge-tts`** (`es-EC-AndreaNeural`, `rate=+6%`, `pitch=+4Hz`) en `assets/audio/balls/01.mp3..90.mp3` + script reutilizable `scripts/generar-audios-ecuador.py` (soporta cambiar a `es-EC-LuisNeural`).
 - `preferMp3Audio: true` por defecto; si se edita una frase en CRUD (`isCustom: true`), canta en vivo con prioridad `es-EC` (`es-ES` bajado a prioridad `20`) y escucha `voiceschanged`. MIME `.mp3` añadido en `iniciar-bingo-local.ps1`.
+
+## Actualización 2026-12-26 (v1.17.2 — Modismos 100% Ecuador y Voz Masculina `es-EC-LuisNeural`)
+- Actualizadas frases `46`, `56`, `76` y `86` en `data/ecuador-calls.js` (eliminado *vosotros*: *ya lo ves / no te canses / no me pises / ya verás*).
+- Regenerados los 90 audios MP3 en `assets/audio/balls/` con **`es-EC-LuisNeural`** (`2.78 MB` total).

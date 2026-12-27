@@ -268,3 +268,13 @@
 - **`preferMp3Audio: true` por defecto (`config/app.config.js`):** ahora suena con **acento ecuatoriano real** en **Chrome, Edge, Firefox, Android, iPhone y Smart TV** (sin caer al acento `es-ES` de Windows).
 - **Ediciones en vivo (`services/voice.service.js`, `js/main.js`):** si el usuario edita o pausa una frase, se marca `isCustom: true` y se canta en tiempo real con Web Speech (`es-EC` prioritario, `voiceschanged` reactivo y penalización de `es-ES`).
 - **MIME `audio/mpeg` agregado en `iniciar-bingo-local.ps1`** y despliegue automático incluido en GitHub Pages (`cp -r assets _site/`).
+
+## [1.17.2] - 2026-12-26
+### Cambiado (Frases 100% Ecuador + Voz Masculina `es-EC-LuisNeural`)
+- **Adaptadas 4 frases con *vosotros* a español ecuatoriano natural (`data/ecuador-calls.js`):**
+  - `46`: *«Cuarenta y seis, ¡ya lo ves!»*
+  - `56`: *«Cincuenta y seis, ¡no te canses!»*
+  - `76`: *«Setenta y seis, ¡no me pises!»*
+  - `86`: *«Ochenta y seis, ¡ya verás!»*
+- **Regenerados los 90 MP3** en `assets/audio/balls/01.mp3..90.mp3` con voz masculina ecuatoriana **`es-EC-LuisNeural`** (`rate=+6%`, `pitch=+4Hz`, **2.78 MB total**).
+- Actualizada etiqueta de estado en `js/views/dictionary-section.js`.

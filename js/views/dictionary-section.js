@@ -18,7 +18,7 @@ export function renderDictionarySection({ state, actions, runtime }) {
   );
   const voiceBadge = h('span', { className: `badge ${config.game.preferMp3Audio || hasEcVoice ? 'badge-success' : 'badge-warning'}` },
     config.game.preferMp3Audio
-      ? 'Voz Ecuador MP3 lista (es-EC Andrea Neural)'
+      ? 'Voz Ecuador MP3 lista (es-EC Luis Neural)'
       : hasEcVoice
         ? `Voz es-EC lista: ${bestVoice?.name || 'es-EC'}`
         : (bestVoice ? `Sin voz es-EC (usando ${bestVoice.lang})` : 'Abre en Edge para voz es-EC')

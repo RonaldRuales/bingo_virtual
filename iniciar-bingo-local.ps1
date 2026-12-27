@@ -1,4 +1,4 @@
-﻿# Servidor HTTP local ligero en PowerShell (no requiere Node.js ni Python).
+# Servidor HTTP local ligero en PowerShell (no requiere Node.js ni Python).
 # Uso: powershell -ExecutionPolicy Bypass -File .\iniciar-bingo-local.ps1
 param(
   [int]$Port = 8080
