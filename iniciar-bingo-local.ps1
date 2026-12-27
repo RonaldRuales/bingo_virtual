@@ -1,4 +1,4 @@
-# Servidor HTTP local ligero en PowerShell (no requiere Node.js ni Python).
+﻿# Servidor HTTP local ligero en PowerShell (no requiere Node.js ni Python).
 # Uso: powershell -ExecutionPolicy Bypass -File .\iniciar-bingo-local.ps1
 param(
   [int]$Port = 8080
@@ -19,6 +19,7 @@ $MimeTypes = @{
   '.png'  = 'image/png'
   '.svg'  = 'image/svg+xml'
   '.webp' = 'image/webp'
+  '.mp3'  = 'audio/mpeg'
   '.ico'  = 'image/x-icon'
 }
 

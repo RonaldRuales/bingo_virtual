@@ -54,13 +54,21 @@ function voicePriorityScore(v) {
   const lang = String(v.lang || '').toLowerCase();
   const name = String(v.name || '').toLowerCase();
   if (lang.startsWith('es-ec') || lang.startsWith('es_ec')) {
-    if (name.includes('andrea') || name.includes('luis') || name.includes('natural')) return 100;
-    return 95;
+    if (name.includes('andrea') || name.includes('luis') || name.includes('natural') || name.includes('online')) return 120;
+    return 110;
   }
-  if (lang.startsWith('es-co') || lang.startsWith('es-pe')) return 80;
-  if (lang.startsWith('es-mx') || lang.startsWith('es-419') || lang.startsWith('es-us')) return 70;
-  if (lang.startsWith('es')) return 60;
+  if (lang.startsWith('es-co') || lang.startsWith('es-pe')) return 85;
+  if (lang.startsWith('es-mx') || lang.startsWith('es-419') || lang.startsWith('es-us')) return 75;
+  if (lang.startsWith('es-es') || lang.startsWith('es_es')) return 20;
+  if (lang.startsWith('es')) return 50;
   return 0;
+}
+
+export function onVoicesUpdated(handler) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return () => {};
+  const listener = () => handler(getAvailableSpanishVoices());
+  window.speechSynthesis.addEventListener('voiceschanged', listener);
+  return () => window.speechSynthesis.removeEventListener('voiceschanged', listener);
 }
 
 export function getAvailableSpanishVoices() {
@@ -118,10 +126,13 @@ export function buildBallSpokenText(num, variant = '75', jocosoEnabled = true, d
 
 export function speakBall(num, variant = '75', options = {}) {
   const opts = typeof options === 'number' ? { rate: options } : (options || {});
+  const entry = Array.isArray(opts.dictionary)
+    ? opts.dictionary.find((c) => Number(c.number) === Number(num))
+    : null;
   const text = buildBallSpokenText(num, variant, opts.jocosoEnabled !== false, opts.dictionary);
 
-  // Opción híbrida: si se habilitaron MP3 pre-grabados (ej. edge-tts es-EC-AndreaNeural), probar primero
-  if (opts.preferMp3 && typeof Audio !== 'undefined') {
+  // Opción híbrida: usar MP3 neuronal es-EC pregrabado (salvo si el usuario editó o pausó esa frase)
+  if (opts.preferMp3 && opts.jocosoEnabled !== false && !entry?.isCustom && entry?.enabled !== false && typeof Audio !== 'undefined') {
     try {
       const padded = String(Number(num)).padStart(2, '0');
       const mp3Url = `./assets/audio/balls/${padded}.mp3`;

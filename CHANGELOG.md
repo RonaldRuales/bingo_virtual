@@ -261,3 +261,10 @@
   - **Agregar / Actualizar**, **Editar** (modal con prueba de audio), **Pausar / Activar**, **Eliminar**, **Restaurar 90 frases**, **Exportar / Importar JSON** y filtros (`1–90`, `1–75`, activas, pausadas, búsqueda por número o texto).
   - Auditoría forense en todas las acciones (`DICCIONARIO_GUARDADO`, `DICCIONARIO_ESTADO`, `DICCIONARIO_ELIMINADO`, `DICCIONARIO_RESTAURADO`, `DICCIONARIO_IMPORTADO`).
 - **Visualización en vivo:** la frase jocosa activa se muestra destacada bajo la bolilla en **Panel de Locutor** (`caller.view.js`) y en **Pantalla TV** (`tv.view.js`).
+
+## [1.17.1] - 2026-12-26
+### Agregado / Corregido (90 Audios MP3 Reales de Ecuador — `es-EC-AndreaNeural`)
+- **Generados los 90 archivos MP3 reales** con voz neuronal oficial de Ecuador (**`es-EC-AndreaNeural`**, `rate=+6%`, `pitch=+4Hz`) en `assets/audio/balls/01.mp3..90.mp3` (**2.51 MB total**), mediante `scripts/generar-audios-ecuador.py` (`edge-tts`).
+- **`preferMp3Audio: true` por defecto (`config/app.config.js`):** ahora suena con **acento ecuatoriano real** en **Chrome, Edge, Firefox, Android, iPhone y Smart TV** (sin caer al acento `es-ES` de Windows).
+- **Ediciones en vivo (`services/voice.service.js`, `js/main.js`):** si el usuario edita o pausa una frase, se marca `isCustom: true` y se canta en tiempo real con Web Speech (`es-EC` prioritario, `voiceschanged` reactivo y penalización de `es-ES`).
+- **MIME `audio/mpeg` agregado en `iniciar-bingo-local.ps1`** y despliegue automático incluido en GitHub Pages (`cp -r assets _site/`).

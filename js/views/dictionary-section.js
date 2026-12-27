@@ -1,10 +1,11 @@
-import { getAvailableSpanishVoices, speakBall } from '../../services/voice.service.js';
+import { getAvailableSpanishVoices, onVoicesUpdated, pickBestEcuadorVoice, speakBall } from '../../services/voice.service.js';
 import { h, openAppDialog, showToast } from '../ui-helpers.js';
 
 export function renderDictionarySection({ state, actions, runtime }) {
   const { config } = state;
   const calls = Array.isArray(state.ecuadorCalls) ? state.ecuadorCalls : [];
   const voices = getAvailableSpanishVoices();
+  const bestVoice = pickBestEcuadorVoice(config.game.voiceURI);
   const hasEcVoice = voices.some((v) => /^es[-_]ec/i.test(String(v.lang || '')));
 
   const voiceSelect = h(
@@ -15,6 +16,31 @@ export function renderDictionarySection({ state, actions, runtime }) {
       h('option', { value: v.voiceURI, selected: config.game.voiceURI === v.voiceURI }, `${v.name} (${v.lang})`)
     )
   );
+  const voiceBadge = h('span', { className: `badge ${config.game.preferMp3Audio || hasEcVoice ? 'badge-success' : 'badge-warning'}` },
+    config.game.preferMp3Audio
+      ? 'Voz Ecuador MP3 lista (es-EC Andrea Neural)'
+      : hasEcVoice
+        ? `Voz es-EC lista: ${bestVoice?.name || 'es-EC'}`
+        : (bestVoice ? `Sin voz es-EC (usando ${bestVoice.lang})` : 'Abre en Edge para voz es-EC')
+  );
+
+  // Edge y Chrome cargan las voces online de forma asíncrona tras abrir la página
+  onVoicesUpdated((freshVoices) => {
+    if (!document.body.contains(voiceSelect)) return;
+    const currentVal = voiceSelect.value || config.game.voiceURI || '';
+    while (voiceSelect.firstChild) voiceSelect.removeChild(voiceSelect.firstChild);
+    voiceSelect.appendChild(h('option', { value: '', selected: !currentVal }, 'Automática (prioriza es-EC Andrea / Luis)'));
+    freshVoices.forEach((v) => {
+      voiceSelect.appendChild(h('option', { value: v.voiceURI, selected: currentVal === v.voiceURI }, `${v.name} (${v.lang})`));
+    });
+    const ecNow = freshVoices.find((v) => /^es[-_]ec/i.test(String(v.lang || '')));
+    if (!mp3Chk.checked) {
+      voiceBadge.className = `badge ${ecNow ? 'badge-success' : 'badge-warning'}`;
+      voiceBadge.textContent = ecNow
+        ? `Voz es-EC lista: ${ecNow.name}`
+        : (freshVoices[0] ? `Sin voz es-EC (usando ${freshVoices[0].lang})` : 'Abre en Edge para voz es-EC');
+    }
+  });
   const rateInput = h('input', { id: 'dict-voice-rate', className: 'input', type: 'number', min: '0.7', max: '1.4', step: '0.05', value: String(config.game.voiceRate ?? 1.05) });
   const pitchInput = h('input', { id: 'dict-voice-pitch', className: 'input', type: 'number', min: '0.75', max: '1.35', step: '0.05', value: String(config.game.voicePitch ?? 1.1) });
   const jocosoChk = h('input', { type: 'checkbox', checked: config.game.jocosoEnabled !== false });
@@ -123,9 +149,7 @@ export function renderDictionarySection({ state, actions, runtime }) {
         h('h2', {}, `Diccionario Jocoso Ecuador (1–90) y Voz Regional`),
         h('small', { style: 'color:var(--color-text-muted);' }, `${calls.filter((c) => c.enabled !== false).length} frase(s) activa(s) de ${calls.length} • CRUD completo`)
       ),
-      h('span', { className: `badge ${hasEcVoice ? 'badge-success' : 'badge-warning'}` },
-        hasEcVoice ? 'Voz es-EC detectada' : 'Abre en Edge para voz es-EC Andrea/Luis'
-      )
+      voiceBadge
     ),
     h(
       'div',

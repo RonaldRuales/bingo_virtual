@@ -141,3 +141,8 @@
 - **Motor de voz `services/voice.service.js`:** prioriza voces gratuitas `es-EC` (`Andrea` / `Luis` en Microsoft Edge), añade selector de voz, `rate: 1.05`, `pitch: 1.1` y modo híbrido opcional para MP3 locales (`./assets/audio/balls/01.mp3..90.mp3`).
 - **CRUD completo y auditoría:** nueva sección `js/views/dictionary-section.js` en Configuración (crear, editar, oír, pausar, eliminar, restaurar 90 frases, exportar/importar JSON) + frase destacada en **Locutor** y **Pantalla TV**.
 - **Verificación real:** `node --check` `9/9` OK; Playwright QA (`qa-dict.mjs`: `errors: []`, `findings: []`, `initialCount: 90`, `countAfterDelete: 89`, `countAfterReAdd: 90`, `callerHasPhrase: true`, `auditHasDict: true`); capturas `qa-diccionario.png` y `qa-locutor-jocoso.png` revisadas visualmente.
+
+## Actualización 2026-12-26 (v1.17.1 — 90 Audios MP3 Reales `es-EC-AndreaNeural`)
+- **Causa corregida:** en navegadores sin voz offline `es-EC`, Web Speech caía al acento `es-ES` de Windows y `getVoices()` llegaba vacío antes de `voiceschanged`.
+- **Solución definitiva (`2.51 MB` total):** generados los 90 MP3 neuronales reales con **`edge-tts`** (`es-EC-AndreaNeural`, `rate=+6%`, `pitch=+4Hz`) en `assets/audio/balls/01.mp3..90.mp3` + script reutilizable `scripts/generar-audios-ecuador.py` (soporta cambiar a `es-EC-LuisNeural`).
+- `preferMp3Audio: true` por defecto; si se edita una frase en CRUD (`isCustom: true`), canta en vivo con prioridad `es-EC` (`es-ES` bajado a prioridad `20`) y escucha `voiceschanged`. MIME `.mp3` añadido en `iniciar-bingo-local.ps1`.

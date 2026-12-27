@@ -651,8 +651,9 @@ const actions = {
     if (existing) {
       existing.phrase = cleanPhrase;
       existing.enabled = Boolean(enabled);
+      existing.isCustom = true;
     } else {
-      state.ecuadorCalls.push({ number: n, phrase: cleanPhrase, enabled: Boolean(enabled) });
+      state.ecuadorCalls.push({ number: n, phrase: cleanPhrase, enabled: Boolean(enabled), isCustom: true });
       state.ecuadorCalls.sort((a, b) => Number(a.number) - Number(b.number));
     }
     auditEvent('DICCIONARIO_GUARDADO', `Número ${n}: "${cleanPhrase}" (${enabled ? 'activa' : 'pausada'})`, 'Configuración', { entityType: 'diccionario', entityId: String(n) });
