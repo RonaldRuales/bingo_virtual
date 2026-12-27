@@ -135,3 +135,9 @@
   2. Enmascarados ganadores en `tv.view.js` y `dashboard.view.js` (`maskPublicName`: `"María P."`), y teléfonos/cédulas en tabla de Ventas y `exportSalesCsv`.
   3. Añadido endpoint público minimalista `POST /api/rooms/:roomCode/recover` y columnas `buyer_phone_hash`, `buyer_id_hash`, `buyer_id_masked` en D1/Supabase.
 - **Verificación real:** `node --check` `9/9` OK; `test-lopdp.mjs` (cédula válida/inválida, celular completo, rechazo de 4 dígitos, hash con sal de sala); Playwright E2E (`qa-lopdp.mjs`: `noPlainCedula: true`, `countAfter4: 0`, `countAfterFullPhone: 1`, `countAfterCedula: 1`, `tvMasked: true`, `errors: []`).
+
+## Actualización 2026-12-26 (v1.17.0 — Diccionario Jocoso 1–90 Ecuador + CRUD + Voz `es-EC`)
+- **Catálogo `data/ecuador-calls.js`:** 90 frases tradicionales ecuatorianas (`1–90`), todas editables/pausables/eliminables (permite adaptar frases en eventos escolares/familiares en 1 clic).
+- **Motor de voz `services/voice.service.js`:** prioriza voces gratuitas `es-EC` (`Andrea` / `Luis` en Microsoft Edge), añade selector de voz, `rate: 1.05`, `pitch: 1.1` y modo híbrido opcional para MP3 locales (`./assets/audio/balls/01.mp3..90.mp3`).
+- **CRUD completo y auditoría:** nueva sección `js/views/dictionary-section.js` en Configuración (crear, editar, oír, pausar, eliminar, restaurar 90 frases, exportar/importar JSON) + frase destacada en **Locutor** y **Pantalla TV**.
+- **Verificación real:** `node --check` `9/9` OK; Playwright QA (`qa-dict.mjs`: `errors: []`, `findings: []`, `initialCount: 90`, `countAfterDelete: 89`, `countAfterReAdd: 90`, `callerHasPhrase: true`, `auditHasDict: true`); capturas `qa-diccionario.png` y `qa-locutor-jocoso.png` revisadas visualmente.

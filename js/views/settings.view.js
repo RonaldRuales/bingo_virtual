@@ -6,8 +6,9 @@ import { exportBrandProfileJson, isSafeImageUrl, processLogoFile } from '../../s
 import { dispatchOperationalNotification, requestBrowserNotificationPermission } from '../../services/notification.service.js';
 import { exportBackupJson } from '../../services/storage.service.js';
 import { h, renderPatternMini, showToast } from '../ui-helpers.js';
+import { renderDictionarySection } from './dictionary-section.js';
 
-export function renderSettingsView({ state, actions }) {
+export function renderSettingsView({ state, actions, runtime = {} }) {
   const { config, payments, notifications } = state;
   const patterns = getPatternsByVariant(config.game.variant);
   const policy = config.game.winnerPolicy || { mode: 'empates', maxWinnersPerRound: 3, splitPrizeOnTie: true, pauseAutoDrawOnWinner: true };
@@ -736,5 +737,7 @@ export function renderSettingsView({ state, actions }) {
     healthStatus
   );
 
-  return h('div', { className: 'view-stack' }, brandCard, rulesCard, commercialCard, roundsEditor, patternSection, notifCard, paymentsCard, cloudCard);
+  const dictionaryCard = renderDictionarySection({ state, actions, runtime });
+
+  return h('div', { className: 'view-stack' }, brandCard, rulesCard, dictionaryCard, commercialCard, roundsEditor, patternSection, notifCard, paymentsCard, cloudCard);
 }

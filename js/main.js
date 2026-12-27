@@ -19,6 +19,7 @@ import {
 } from '../services/auth.service.js';
 import { computeLiveViability, computeReportSealSha256 } from '../services/finance.service.js';
 import { formatBallLabel, getActiveRound } from '../config/app.config.js';
+import { cloneDefaultEcuadorCalls } from '../data/ecuador-calls.js';
 import { REINTEGRO_MASCOTS } from '../data/mascots.js';
 import { generateBingoCard, reconstructCardFromParams } from '../services/card-generator.service.js';
 import {
@@ -88,6 +89,9 @@ if (!Array.isArray(state.roles) || state.roles.length === 0) {
   state.roles = JSON.parse(JSON.stringify(DEFAULT_ROLE_DEFINITIONS));
 }
 if (!Array.isArray(state.reports)) state.reports = [];
+if (!Array.isArray(state.ecuadorCalls) || state.ecuadorCalls.length === 0) {
+  state.ecuadorCalls = cloneDefaultEcuadorCalls();
+}
 if (!state.session.accumulated) {
   state.session.accumulated = { active: false, weekCount: 1, carryAmount: 0, policy: 'tope_2x_seguro', sponsorFund: 0, lastDeclaredAt: null, lastDeclaredBy: '' };
 }
@@ -101,6 +105,8 @@ const runtime = {
   showDeletedUsers: false,
   showDeletedRoles: false,
   showDeletedSellers: false,
+  dictFilter: 'todos',
+  dictSearch: '',
   activeReportId: null,
   forensicUserFilter: 'todos',
   forensicMenuFilter: 'todos',
@@ -635,6 +641,73 @@ const actions = {
     saveState(state);
   },
 
+  // --- CRUD del Diccionario Jocoso Ecuador (1-90) ---
+  saveEcuadorCall({ number, phrase, enabled = true }) {
+    const n = Math.floor(Number(number));
+    if (!Number.isInteger(n) || n < 1 || n > 90) return;
+    if (!Array.isArray(state.ecuadorCalls)) state.ecuadorCalls = cloneDefaultEcuadorCalls();
+    const cleanPhrase = String(phrase || '').trim().slice(0, 180);
+    const existing = state.ecuadorCalls.find((c) => Number(c.number) === n);
+    if (existing) {
+      existing.phrase = cleanPhrase;
+      existing.enabled = Boolean(enabled);
+    } else {
+      state.ecuadorCalls.push({ number: n, phrase: cleanPhrase, enabled: Boolean(enabled) });
+      state.ecuadorCalls.sort((a, b) => Number(a.number) - Number(b.number));
+    }
+    auditEvent('DICCIONARIO_GUARDADO', `Número ${n}: "${cleanPhrase}" (${enabled ? 'activa' : 'pausada'})`, 'Configuración', { entityType: 'diccionario', entityId: String(n) });
+    persistAndRender();
+    showToast(`Frase del número ${n} guardada.`, 'success');
+  },
+
+  toggleEcuadorCall(number) {
+    const entry = (state.ecuadorCalls || []).find((c) => Number(c.number) === Number(number));
+    if (!entry) return;
+    entry.enabled = entry.enabled === false;
+    auditEvent('DICCIONARIO_ESTADO', `Número ${entry.number} → ${entry.enabled ? 'activa' : 'pausada'}`, 'Configuración', { entityType: 'diccionario', entityId: String(entry.number) });
+    persistAndRender();
+  },
+
+  deleteEcuadorCall(number) {
+    const n = Number(number);
+    state.ecuadorCalls = (state.ecuadorCalls || []).filter((c) => Number(c.number) !== n);
+    auditEvent('DICCIONARIO_ELIMINADO', `Frase jocosa del número ${n} eliminada`, 'Configuración', { entityType: 'diccionario', entityId: String(n) });
+    persistAndRender();
+    showToast(`Frase del número ${n} eliminada (se cantará solo el número).`, 'info');
+  },
+
+  resetEcuadorCalls() {
+    state.ecuadorCalls = cloneDefaultEcuadorCalls();
+    auditEvent('DICCIONARIO_RESTAURADO', 'Diccionario jocoso Ecuador (1–90) restaurado por defecto', 'Configuración', { entityType: 'diccionario' });
+    persistAndRender();
+    showToast('Diccionario jocoso Ecuador (1–90) restaurado.', 'success');
+  },
+
+  importEcuadorCalls(items) {
+    const clean = [];
+    const seen = new Set();
+    for (const raw of items) {
+      const n = Math.floor(Number(raw?.number));
+      if (!Number.isInteger(n) || n < 1 || n > 90 || seen.has(n)) continue;
+      seen.add(n);
+      clean.push({ number: n, phrase: String(raw?.phrase || '').trim().slice(0, 180), enabled: raw?.enabled !== false });
+    }
+    if (clean.length === 0) {
+      showToast('El archivo no contiene entradas válidas (1–90).', 'warning');
+      return;
+    }
+    state.ecuadorCalls = clean.sort((a, b) => a.number - b.number);
+    auditEvent('DICCIONARIO_IMPORTADO', `${clean.length} frase(s) importada(s) desde JSON`, 'Configuración', { entityType: 'diccionario' });
+    persistAndRender();
+    showToast(`Diccionario importado: ${clean.length} frase(s).`, 'success');
+  },
+
+  setDictFilters(patch) {
+    if (patch.filter !== undefined) runtime.dictFilter = patch.filter;
+    if (patch.search !== undefined) runtime.dictSearch = patch.search;
+    render();
+  },
+
   setShowDeletedRoles(val) { runtime.showDeletedRoles = Boolean(val); render(); },
   setShowDeletedUsers(val) { runtime.showDeletedUsers = Boolean(val); render(); },
   setShowDeletedSellers(val) { runtime.showDeletedSellers = Boolean(val); render(); },
@@ -1014,7 +1087,14 @@ const actions = {
 
     if (state.config.game.soundEffectsEnabled) playDrawSound();
     if (state.config.game.voiceEnabled) {
-      speakBall(next, state.config.game.variant, state.config.game.voiceRate);
+      speakBall(next, state.config.game.variant, {
+        rate: state.config.game.voiceRate,
+        pitch: state.config.game.voicePitch,
+        voiceURI: state.config.game.voiceURI,
+        jocosoEnabled: state.config.game.jocosoEnabled !== false,
+        dictionary: state.ecuadorCalls,
+        preferMp3: Boolean(state.config.game.preferMp3Audio),
+      });
     }
 
     appendAudit(state, 'BOLILLA_CANTADA', formatBallLabel(next, state.config.game.variant));
@@ -1061,7 +1141,14 @@ const actions = {
 
     if (state.config.game.soundEffectsEnabled) playDrawSound();
     if (state.config.game.voiceEnabled) {
-      speakBall(n, state.config.game.variant, state.config.game.voiceRate);
+      speakBall(n, state.config.game.variant, {
+        rate: state.config.game.voiceRate,
+        pitch: state.config.game.voicePitch,
+        voiceURI: state.config.game.voiceURI,
+        jocosoEnabled: state.config.game.jocosoEnabled !== false,
+        dictionary: state.ecuadorCalls,
+        preferMp3: Boolean(state.config.game.preferMp3Audio),
+      });
     }
 
     appendAudit(state, 'BOLILLA_FISICA_MARCADA', formatBallLabel(n, state.config.game.variant));
@@ -1759,7 +1846,7 @@ function render() {
       viewNode = renderTvView({ state, actions, roleMode: runtime.roleMode });
       break;
     case 'config':
-      viewNode = renderSettingsView({ state, actions });
+      viewNode = renderSettingsView({ state, actions, runtime });
       break;
     default:
       viewNode = renderDashboardView({ state, actions });
@@ -1848,6 +1935,7 @@ subscribeUpdates((payload) => {
   state.roles = latest.roles || state.roles;
   state.users = latest.users || [];
   state.reports = latest.reports || [];
+  state.ecuadorCalls = Array.isArray(latest.ecuadorCalls) ? latest.ecuadorCalls : state.ecuadorCalls;
   state.settlements = latest.settlements || [];
   state.auditLog = latest.auditLog || [];
   render();

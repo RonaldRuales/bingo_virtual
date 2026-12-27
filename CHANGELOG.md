@@ -249,3 +249,15 @@
   - Tabla de Ventas en `pos.view.js` muestra teléfonos y cédulas enmascaradas (`******4567`, `CI: ******0014`).
   - `exportSalesCsv` en `services/storage.service.js` exporta teléfono y cédula enmascarados.
 - **Backend nube (`schema-d1.sql`, `supabase/schema.sql`, `src/index.js`):** columnas `buyer_phone_hash`, `buyer_id_hash`, `buyer_id_masked` y nuevo endpoint público minimalista `POST /api/rooms/:roomCode/recover` (retorna solo código/semilla/tipo/mascota, cero teléfonos ni cédulas).
+
+## [1.17.0] - 2026-12-26
+### Agregado (Diccionario Jocoso 1–90 Ecuador con CRUD Completo y Voz `es-EC`)
+- **Catálogo tradicional ecuatoriano (`data/ecuador-calls.js`):** 90 frases jocosas completas del `1` al `90`, editables sin tocar código y listas para personalizar o moderar frases picarescas en eventos escolares/familiares.
+- **Motor de voz regional mejorado (`services/voice.service.js`):**
+  - Priorización automática de voces **`es-EC`** (`Andrea` / `Luis` neuronales gratuitas en Microsoft Edge), con respaldo inteligente `es-CO` / `es-PE` / `es-*`.
+  - Velocidad (`rate: 1.05`) y tono alegre (`pitch: 1.1`) configurables, selector manual de voz y botón **`Probar voz (N.º 55)`**.
+  - Soporte híbrido opcional para archivos MP3 pregrabados (`./assets/audio/balls/01.mp3..90.mp3`, p. ej. generados gratis con `edge-tts`) con respaldo automático a voz del navegador.
+- **CRUD completo en Configuración (`js/views/dictionary-section.js`, `js/views/settings.view.js`, `js/main.js`):**
+  - **Agregar / Actualizar**, **Editar** (modal con prueba de audio), **Pausar / Activar**, **Eliminar**, **Restaurar 90 frases**, **Exportar / Importar JSON** y filtros (`1–90`, `1–75`, activas, pausadas, búsqueda por número o texto).
+  - Auditoría forense en todas las acciones (`DICCIONARIO_GUARDADO`, `DICCIONARIO_ESTADO`, `DICCIONARIO_ELIMINADO`, `DICCIONARIO_RESTAURADO`, `DICCIONARIO_IMPORTADO`).
+- **Visualización en vivo:** la frase jocosa activa se muestra destacada bajo la bolilla en **Panel de Locutor** (`caller.view.js`) y en **Pantalla TV** (`tv.view.js`).

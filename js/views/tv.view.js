@@ -1,4 +1,5 @@
 import { getPatternById } from '../../data/patterns.js';
+import { getActiveCallPhrase } from '../../data/ecuador-calls.js';
 import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
 import { maskPublicName } from '../../services/notification.service.js';
 import { buildSocialShareData } from '../../services/notification.service.js';
@@ -10,6 +11,9 @@ export function renderTvView({ state, actions, roleMode = 'admin' }) {
   const activeRound = getActiveRound(config.game);
   const activePattern = getPatternById(config.game.activePatternId, config.game.variant, config.game.customPatternMatrix);
   const recent = [...session.drawnNumbers].slice(-6).reverse();
+  const activePhrase = session.lastBall !== null && config.game.jocosoEnabled !== false
+    ? getActiveCallPhrase(session.lastBall, state.ecuadorCalls)
+    : '';
 
   const toggleFullscreen = () => {
     const el = document.getElementById('tv-stage-root');
@@ -95,6 +99,9 @@ export function renderTvView({ state, actions, roleMode = 'admin' }) {
         'div',
         { style: 'display:flex;flex-direction:column;gap:0.75rem;' },
         h('h2', {}, 'Últimas bolillas cantadas'),
+        activePhrase
+          ? h('div', { className: 'notice is-warning', style: 'font-size:clamp(1.05rem,1.8vw,1.45rem);font-weight:900;color:#92400e;' }, `“${activePhrase}”`)
+          : null,
         h(
           'div',
           { className: 'recent-balls' },

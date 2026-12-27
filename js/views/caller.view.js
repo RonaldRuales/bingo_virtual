@@ -1,4 +1,5 @@
 import { formatBallLabel, getActiveRound, getWinnerPolicyLabel } from '../../config/app.config.js';
+import { getActiveCallPhrase } from '../../data/ecuador-calls.js';
 import { getPatternById, getPatternsByVariant } from '../../data/patterns.js';
 import {
   buildGroupAnnouncementText,
@@ -43,6 +44,9 @@ export function renderCallerView({ state, actions, runtime }) {
   const isRoundLocked = policy.mode === 'unico' && roundWinners.length >= 1;
   const isPuestosFull = policy.mode === 'puestos' && roundWinners.length >= (Number(policy.maxWinnersPerRound) || 3);
   const recentBalls = [...session.drawnNumbers].slice(-8).reverse();
+  const activePhrase = session.lastBall !== null && config.game.jocosoEnabled !== false
+    ? getActiveCallPhrase(session.lastBall, state.ecuadorCalls)
+    : '';
 
   const headerPanel = h(
     'section',
@@ -221,6 +225,9 @@ export function renderCallerView({ state, actions, runtime }) {
             'Reiniciar bolillero'
           )
         ),
+        activePhrase
+          ? h('div', { className: 'notice is-warning', style: 'font-size:1rem;font-weight:800;color:#92400e;' }, `“${activePhrase}”`)
+          : null,
         h(
           'div',
           { style: 'display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;' },

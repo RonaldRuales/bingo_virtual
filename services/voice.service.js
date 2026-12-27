@@ -1,10 +1,12 @@
 /**
- * Servicio de canto por voz en español (Web Speech API)
- * y efectos de sonido ligeros sintetizados con Web Audio API (sin descargar MP3).
+ * Servicio de canto por voz con prioridad de acento ecuatoriano (es-EC: Andrea / Luis en Edge),
+ * diccionario jocoso personalizable, soporte opcional de MP3 propios (edge-tts) y efectos Web Audio.
  */
 import { getBallLetter75 } from '../config/app.config.js';
+import { getActiveCallPhrase } from '../data/ecuador-calls.js';
 
 let audioCtx = null;
+let activeMp3Audio = null;
 
 function getAudioContext() {
   if (typeof window === 'undefined') return null;
@@ -48,22 +50,55 @@ export function playBingoFanfare() {
   });
 }
 
-export function speakBall(num, variant = '75', rate = 0.95) {
+function voicePriorityScore(v) {
+  const lang = String(v.lang || '').toLowerCase();
+  const name = String(v.name || '').toLowerCase();
+  if (lang.startsWith('es-ec') || lang.startsWith('es_ec')) {
+    if (name.includes('andrea') || name.includes('luis') || name.includes('natural')) return 100;
+    return 95;
+  }
+  if (lang.startsWith('es-co') || lang.startsWith('es-pe')) return 80;
+  if (lang.startsWith('es-mx') || lang.startsWith('es-419') || lang.startsWith('es-us')) return 70;
+  if (lang.startsWith('es')) return 60;
+  return 0;
+}
+
+export function getAvailableSpanishVoices() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const all = window.speechSynthesis.getVoices() || [];
+  return all
+    .filter((v) => /^es/i.test(String(v.lang || '')))
+    .sort((a, b) => voicePriorityScore(b) - voicePriorityScore(a));
+}
+
+export function pickBestEcuadorVoice(preferredVoiceURI = '') {
+  const spanish = getAvailableSpanishVoices();
+  if (spanish.length === 0) return null;
+  if (preferredVoiceURI) {
+    const exact = spanish.find((v) => v.voiceURI === preferredVoiceURI || v.name === preferredVoiceURI);
+    if (exact) return exact;
+  }
+  return spanish[0];
+}
+
+export function speakAnnouncement(text, options = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  const opts = typeof options === 'number' ? { rate: options } : (options || {});
   try {
+    if (activeMp3Audio) {
+      activeMp3Audio.pause();
+      activeMp3Audio = null;
+    }
     window.speechSynthesis.cancel();
-    const phrase =
-      String(variant) === '90'
-        ? `Número ${num}`
-        : `${getBallLetter75(num)}, ${num}`;
-    const utter = new SpeechSynthesisUtterance(phrase);
+    const utter = new SpeechSynthesisUtterance(String(text || ''));
     utter.lang = 'es-EC';
-    utter.rate = Math.min(1.5, Math.max(0.6, Number(rate) || 0.95));
-
-    const voices = window.speechSynthesis.getVoices();
-    const esVoice = voices.find((v) => /^es[-_](EC|MX|CO|ES|US)/i.test(v.lang)) || voices.find((v) => /^es/i.test(v.lang));
-    if (esVoice) utter.voice = esVoice;
-
+    utter.rate = Math.min(1.5, Math.max(0.6, Number(opts.rate) || 1.05));
+    utter.pitch = Math.min(1.5, Math.max(0.7, Number(opts.pitch) || 1.1));
+    const chosen = pickBestEcuadorVoice(opts.voiceURI || '');
+    if (chosen) {
+      utter.voice = chosen;
+      utter.lang = chosen.lang || 'es-EC';
+    }
     window.speechSynthesis.speak(utter);
     return true;
   } catch {
@@ -71,16 +106,47 @@ export function speakBall(num, variant = '75', rate = 0.95) {
   }
 }
 
-export function speakAnnouncement(text, rate = 0.98) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(String(text));
-    utter.lang = 'es-EC';
-    utter.rate = Math.min(1.4, Math.max(0.7, Number(rate) || 0.98));
-    window.speechSynthesis.speak(utter);
-    return true;
-  } catch {
-    return false;
+export function buildBallSpokenText(num, variant = '75', jocosoEnabled = true, dictionary = null) {
+  const baseCall = String(variant) === '90'
+    ? `Número ${num}`
+    : `${getBallLetter75(num)}, ${num}`;
+  if (!jocosoEnabled) return baseCall;
+  const phrase = getActiveCallPhrase(num, dictionary);
+  if (!phrase) return baseCall;
+  return `${baseCall}... ${phrase}`;
+}
+
+export function speakBall(num, variant = '75', options = {}) {
+  const opts = typeof options === 'number' ? { rate: options } : (options || {});
+  const text = buildBallSpokenText(num, variant, opts.jocosoEnabled !== false, opts.dictionary);
+
+  // Opción híbrida: si se habilitaron MP3 pre-grabados (ej. edge-tts es-EC-AndreaNeural), probar primero
+  if (opts.preferMp3 && typeof Audio !== 'undefined') {
+    try {
+      const padded = String(Number(num)).padStart(2, '0');
+      const mp3Url = `./assets/audio/balls/${padded}.mp3`;
+      if (activeMp3Audio) {
+        activeMp3Audio.pause();
+        activeMp3Audio = null;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const audio = new Audio(mp3Url);
+      activeMp3Audio = audio;
+      audio.addEventListener('error', () => {
+        activeMp3Audio = null;
+        speakAnnouncement(text, opts);
+      }, { once: true });
+      audio.play().catch(() => {
+        activeMp3Audio = null;
+        speakAnnouncement(text, opts);
+      });
+      return true;
+    } catch {
+      // Continuar con Web Speech es-EC
+    }
   }
+
+  return speakAnnouncement(text, opts);
 }

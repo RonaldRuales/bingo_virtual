@@ -108,3 +108,13 @@
   2. Nunca almacenar cédulas en texto plano: guardar solo hash `SHA-256` con sal por sala (`LOPDP-EC::<room>::<id>`) + `******1234`.
   3. Aplicar `maskPublicName` en Pantalla TV y resumen de Inicio, y `maskPhone`/`maskCedula` en tabla de Ventas y exportaciones CSV.
 - **Consecuencias:** Cero colisiones entre compradores, cero cédulas expuestas en `localStorage`/D1/CSV y cumplimiento reforzado de LOPDP Ecuador.
+
+## ADR-013: Diccionario Jocoso 1–90 (Ecuador), Voz `es-EC` y Modo Híbrido MP3 Opcional
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-26
+- **Contexto:** Se requería incorporar un diccionario jocoso tradicional ecuatoriano del `1` al `90` con CRUD completo y definir la mejor estrategia gratuita para que suene con acento ecuatoriano natural en el bingo.
+- **Decisión:**
+  1. Adoptar **enfoque híbrido**: por defecto **Web Speech API** con priorización de voces `es-EC` (`Andrea` / `Luis` neuronales gratuitas en Microsoft Edge, `rate: 1.05`, `pitch: 1.1`), cero peso ni APIs pagadas.
+  2. Incluir soporte opcional **`preferMp3Audio`** (`false` por defecto para evitar errores 404) que reproduce `./assets/audio/balls/01.mp3..90.mp3` (por ejemplo generados gratis con `edge-tts`) y cae automáticamente a Web Speech si falta un archivo.
+  3. Mantener el diccionario editable por CRUD completo (`state.ecuadorCalls`) con respaldo/importación JSON, auditoría forense y pausa individual para adaptar fácilmente frases en eventos escolares/familiares.
+- **Consecuencias:** Cero costo recurrente, mejor experiencia en Microsoft Edge en Windows, flexibilidad total para moderar frases en vivo y compatibilidad con audio pregrabado en parlantes.

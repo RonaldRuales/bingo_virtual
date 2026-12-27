@@ -36,7 +36,11 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
     ],
     autoDrawIntervalSec: 5,
     voiceEnabled: true,
-    voiceRate: 0.95,
+    voiceRate: 1.05,
+    voicePitch: 1.1,
+    voiceURI: '', // Vacío = auto-selecciona es-EC (Andrea / Luis en Edge)
+    jocosoEnabled: true,
+    preferMp3Audio: false, // True si colocas ./assets/audio/balls/01.mp3..90.mp3 (edge-tts)
     soundEffectsEnabled: true,
     allowAutoMarkForPlayer: true,
     requireClaimVerification: true,
