@@ -92,6 +92,16 @@ if (!Array.isArray(state.reports)) state.reports = [];
 if (!Array.isArray(state.ecuadorCalls) || state.ecuadorCalls.length === 0) {
   state.ecuadorCalls = cloneDefaultEcuadorCalls();
 }
+// Migración única v1.17.4: activar exclusivamente los 90 MP3 reales es-EC (cero acento es-ES)
+if ((Number(state.config.game.voiceConfigVersion) || 0) < 3) {
+  state.config.game.preferMp3Audio = true;
+  state.config.game.jocosoEnabled = true;
+  state.config.game.voiceRate = 1.05;
+  state.config.game.voicePitch = 1.1;
+  state.config.game.voiceURI = '';
+  state.config.game.voiceConfigVersion = 3;
+  saveState(state);
+}
 if (!state.session.accumulated) {
   state.session.accumulated = { active: false, weekCount: 1, carryAmount: 0, policy: 'tope_2x_seguro', sponsorFund: 0, lastDeclaredAt: null, lastDeclaredBy: '' };
 }

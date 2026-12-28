@@ -1,6 +1,9 @@
 /**
- * Servicio de canto por voz con prioridad de acento ecuatoriano (es-EC: Andrea / Luis en Edge),
- * diccionario jocoso personalizable, soporte opcional de MP3 propios (edge-tts) y efectos Web Audio.
+ * Servicio de canto EXCLUSIVAMENTE con acento ecuatoriano (es-EC).
+ * - Usa los 90 audios MP3 neuronales reales de Ecuador (es-EC-LuisNeural) en ./assets/audio/balls/01.mp3..90.mp3.
+ * - Elimina por completo cualquier voz con acento de España (es-ES) u otros países:
+ *   getAvailableSpanishVoices() y pickBestEcuadorVoice() devuelven ÚNICAMENTE voces es-EC.
+ * - Jamás hace respaldo silencioso a voces es-ES.
  */
 import { getBallLetter75 } from '../config/app.config.js';
 import { getActiveCallPhrase } from '../data/ecuador-calls.js';
@@ -50,48 +53,62 @@ export function playBingoFanfare() {
   });
 }
 
+function isEcuadorVoice(v) {
+  return /^es[-_]ec/i.test(String(v?.lang || ''));
+}
+
 function voicePriorityScore(v) {
-  const lang = String(v.lang || '').toLowerCase();
-  const name = String(v.name || '').toLowerCase();
-  if (lang.startsWith('es-ec') || lang.startsWith('es_ec')) {
-    if (name.includes('andrea') || name.includes('luis') || name.includes('natural') || name.includes('online')) return 120;
-    return 110;
-  }
-  if (lang.startsWith('es-co') || lang.startsWith('es-pe')) return 85;
-  if (lang.startsWith('es-mx') || lang.startsWith('es-419') || lang.startsWith('es-us')) return 75;
-  if (lang.startsWith('es-es') || lang.startsWith('es_es')) return 20;
-  if (lang.startsWith('es')) return 50;
-  return 0;
+  if (!isEcuadorVoice(v)) return 0;
+  const name = String(v?.name || '').toLowerCase();
+  if (name.includes('luis') || name.includes('andrea') || name.includes('natural') || name.includes('online')) return 120;
+  return 100;
+}
+
+/**
+ * Devuelve EXCLUSIVAMENTE voces de Ecuador (es-EC). Cero voces de España (es-ES).
+ */
+export function getAvailableEcuadorVoices() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const all = window.speechSynthesis.getVoices() || [];
+  return all
+    .filter(isEcuadorVoice)
+    .sort((a, b) => voicePriorityScore(b) - voicePriorityScore(a));
+}
+
+// Alias retrocompatible (ya no incluye voces de España ni otros países)
+export function getAvailableSpanishVoices() {
+  return getAvailableEcuadorVoices();
 }
 
 export function onVoicesUpdated(handler) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return () => {};
-  const listener = () => handler(getAvailableSpanishVoices());
+  const listener = () => handler(getAvailableEcuadorVoices());
   window.speechSynthesis.addEventListener('voiceschanged', listener);
   return () => window.speechSynthesis.removeEventListener('voiceschanged', listener);
 }
 
-export function getAvailableSpanishVoices() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
-  const all = window.speechSynthesis.getVoices() || [];
-  return all
-    .filter((v) => /^es/i.test(String(v.lang || '')))
-    .sort((a, b) => voicePriorityScore(b) - voicePriorityScore(a));
-}
-
 export function pickBestEcuadorVoice(preferredVoiceURI = '') {
-  const spanish = getAvailableSpanishVoices();
-  if (spanish.length === 0) return null;
+  const ecVoices = getAvailableEcuadorVoices();
+  if (ecVoices.length === 0) return null;
   if (preferredVoiceURI) {
-    const exact = spanish.find((v) => v.voiceURI === preferredVoiceURI || v.name === preferredVoiceURI);
+    const exact = ecVoices.find((v) => v.voiceURI === preferredVoiceURI || v.name === preferredVoiceURI);
     if (exact) return exact;
   }
-  return spanish[0];
+  return ecVoices[0];
 }
 
+/**
+ * Solo habla por Web Speech si existe una voz real de Ecuador (es-EC).
+ * Si no existe (p. ej. Chrome sin paquete es-EC), NO reproduce acento español (es-ES).
+ */
 export function speakAnnouncement(text, options = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   const opts = typeof options === 'number' ? { rate: options } : (options || {});
+  const chosen = pickBestEcuadorVoice(opts.voiceURI || '');
+  if (!chosen) {
+    opts.onNoEcuadorVoice?.();
+    return false;
+  }
   try {
     if (activeMp3Audio) {
       activeMp3Audio.pause();
@@ -99,14 +116,10 @@ export function speakAnnouncement(text, options = {}) {
     }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(String(text || ''));
-    utter.lang = 'es-EC';
+    utter.voice = chosen;
+    utter.lang = chosen.lang || 'es-EC';
     utter.rate = Math.min(1.5, Math.max(0.6, Number(opts.rate) || 1.05));
     utter.pitch = Math.min(1.5, Math.max(0.7, Number(opts.pitch) || 1.1));
-    const chosen = pickBestEcuadorVoice(opts.voiceURI || '');
-    if (chosen) {
-      utter.voice = chosen;
-      utter.lang = chosen.lang || 'es-EC';
-    }
     window.speechSynthesis.speak(utter);
     return true;
   } catch {
@@ -131,11 +144,19 @@ export function speakBall(num, variant = '75', options = {}) {
     : null;
   const text = buildBallSpokenText(num, variant, opts.jocosoEnabled !== false, opts.dictionary);
 
-  // Opción híbrida: usar MP3 neuronal es-EC pregrabado (salvo si el usuario editó o pausó esa frase)
-  if (opts.preferMp3 && opts.jocosoEnabled !== false && !entry?.isCustom && entry?.enabled !== false && typeof Audio !== 'undefined') {
+  // Siempre reproducir primero el MP3 real de Ecuador (es-EC Luis Neural) para frases oficiales
+  // Jamás hacer respaldo a voces con acento de España (es-ES)
+  const shouldPlayMp3 =
+    typeof Audio !== 'undefined' &&
+    !entry?.isCustom &&
+    entry?.enabled !== false;
+
+  if (shouldPlayMp3 && opts.preferMp3 !== false) {
     try {
       const padded = String(Number(num)).padStart(2, '0');
-      const mp3Url = `./assets/audio/balls/${padded}.mp3`;
+      const mp3Url = typeof window !== 'undefined'
+        ? new URL(`./assets/audio/balls/${padded}.mp3`, window.location.href).href
+        : `./assets/audio/balls/${padded}.mp3`;
       if (activeMp3Audio) {
         activeMp3Audio.pause();
         activeMp3Audio = null;
@@ -144,20 +165,30 @@ export function speakBall(num, variant = '75', options = {}) {
         window.speechSynthesis.cancel();
       }
       const audio = new Audio(mp3Url);
+      audio.preload = 'auto';
       activeMp3Audio = audio;
-      audio.addEventListener('error', () => {
+      const onFail = (reason) => {
+        console.warn('[Voz es-EC MP3] No se pudo reproducir:', mp3Url, reason);
         activeMp3Audio = null;
-        speakAnnouncement(text, opts);
-      }, { once: true });
-      audio.play().catch(() => {
-        activeMp3Audio = null;
-        speakAnnouncement(text, opts);
-      });
+        // Solo respaldar si existe voz es-EC real; nunca es-ES
+        const spokeEc = speakAnnouncement(text, opts);
+        if (!spokeEc) opts.onFallback?.(reason);
+      };
+      audio.addEventListener('error', () => onFail('error_carga'), { once: true });
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => onFail(err?.name || 'autoplay_bloqueado'));
+      }
       return true;
-    } catch {
-      // Continuar con Web Speech es-EC
+    } catch (err) {
+      console.warn('[Voz es-EC MP3] Excepción:', err);
     }
   }
 
-  return speakAnnouncement(text, opts);
+  // Frases personalizadas editadas: solo hablan si hay voz es-EC real (nunca es-ES)
+  const spoke = speakAnnouncement(text, opts);
+  if (!spoke) {
+    opts.onFallback?.('sin_voz_ec_navegador');
+  }
+  return spoke;
 }

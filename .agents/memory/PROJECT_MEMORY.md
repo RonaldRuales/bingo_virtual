@@ -150,3 +150,13 @@
 ## Actualización 2026-12-26 (v1.17.2 — Modismos 100% Ecuador y Voz Masculina `es-EC-LuisNeural`)
 - Actualizadas frases `46`, `56`, `76` y `86` en `data/ecuador-calls.js` (eliminado *vosotros*: *ya lo ves / no te canses / no me pises / ya verás*).
 - Regenerados los 90 audios MP3 en `assets/audio/balls/` con **`es-EC-LuisNeural`** (`2.78 MB` total).
+
+## Actualización 2026-12-26 (v1.17.3 — Migración Automática MP3 `es-EC` y Caché SW `v6`)
+- **Confirmado con audio real (`read_file`):** `assets/audio/balls/55.mp3` es **`es-EC-LuisNeural`** 100% ecuatoriano y responde HTTP `200` (`audio/mp3`, `44 208 B`) en GitHub Pages.
+- **Causa corregida:** `localStorage` previo conservaba `jocosoEnabled: false` / `preferMp3Audio: false` / `voiceRate: 0.95` y `sw.js` seguía en `v5`.
+- Añadida migración única `voiceConfigVersion: 2`, auto-guardado en checkboxes, aviso transparente `onFallback`, URL absoluta de MP3 y `CACHE_NAME = 'bingo-virtual-pro-v6'`.
+
+## Actualización 2026-12-28 (v1.17.4 — Solo Voces de Ecuador `es-EC`, Eliminación Total de `es-ES` y Fix TDZ)
+- Eliminadas por completo todas las voces `es-ES` y no-`es-EC` en `services/voice.service.js` (cero respaldo silencioso a acento español).
+- Corregido `ReferenceError` TDZ de `mp3Chk` en `js/views/dictionary-section.js`; migración `voiceConfigVersion: 3` y `CACHE_NAME = 'bingo-virtual-pro-v7'`.
+- **Verificación real Playwright (`test-solo-ec.mjs`):** `errors: []`, `migrated` OK (`preferMp3Audio: true`, `jocosoEnabled: true`, `voiceRate: 1.05`, `voiceConfigVersion: 3`), `badgeText: "Solo Ecuador: 90 MP3 es-EC Luis Neural"`, `hasSpain: false`, `nonEc: 0`, `spainBlocked: true`, `55.mp3` HTTP `200` `audio/mpeg`.

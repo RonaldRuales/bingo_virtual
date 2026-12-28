@@ -278,3 +278,20 @@
   - `86`: *«Ochenta y seis, ¡ya verás!»*
 - **Regenerados los 90 MP3** en `assets/audio/balls/01.mp3..90.mp3` con voz masculina ecuatoriana **`es-EC-LuisNeural`** (`rate=+6%`, `pitch=+4Hz`, **2.78 MB total**).
 - Actualizada etiqueta de estado en `js/views/dictionary-section.js`.
+
+## [1.17.3] - 2026-12-26
+### Corregido (Activación Automática de los 90 MP3 `es-EC-LuisNeural` y Caché `v6`)
+- **Causa exacta detectada en captura del usuario:** el `localStorage` anterior conservaba `voiceRate: 0.95`, `jocosoEnabled: false` y `preferMp3Audio: false`, además de `sw.js` en `v5` cacheando JS previo; al desmarcar *Cantar con frases jocosas* o no pulsar *Guardar voz*, el sistema caía al acento `es-ES` de Windows.
+- **Solución definitiva:**
+  - **Migración única `voiceConfigVersion: 2` (`js/main.js`, `config/app.config.js`):** actualiza automáticamente navegadores con ajustes antiguos a `preferMp3Audio: true`, `jocosoEnabled: true`, `voiceRate: 1.05`, `voicePitch: 1.1`.
+  - **Auto-guardado inmediato** en `js/views/dictionary-section.js` al marcar/desmarcar *Cantar con frases jocosas* o *Preferir MP3 locales*, más aviso visible si se desactiva el modo jocoso y `onFallback` transparente si algún MP3 fallara.
+  - **Caché del Service Worker subida a `bingo-virtual-pro-v6`** (`sw.js`) para obligar a recargar los módulos actualizados.
+  - URL absoluta resuelta con `new URL('./assets/audio/balls/XX.mp3', window.location.href)` en `services/voice.service.js`.
+
+## [1.17.4] - 2026-12-28
+### Corregido (Eliminación Total de Voces `es-ES` — Solo Ecuador `es-EC` + Fix TDZ)
+- **Eliminadas al 100% todas las voces de España (`es-ES`) y otros países (`services/voice.service.js`):**
+  - `getAvailableEcuadorVoices()` / `getAvailableSpanishVoices()` y `pickBestEcuadorVoice()` devuelven **únicamente voces `es-EC`**.
+  - `speakAnnouncement()` y `speakBall()` **jamás** hacen respaldo a voces `es-ES` (si no hay voz `es-EC` en el navegador para frases editadas, avisa sin reproducir acento español).
+- **Corregido error TDZ en `js/views/dictionary-section.js`:** `mp3Chk` se declaraba después de `voiceBadge`, provocando un `ReferenceError` en tiempo de ejecución; ahora todos los controles se declaran antes del badge.
+- **Migración `voiceConfigVersion: 3` (`config/app.config.js`, `js/main.js`) y caché SW `bingo-virtual-pro-v7` (`sw.js`):** reactiva automáticamente los 90 MP3 `es-EC-LuisNeural`, limpia `voiceURI` previo y fuerza la descarga del JS nuevo.

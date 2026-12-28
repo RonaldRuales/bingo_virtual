@@ -1,50 +1,33 @@
-import { getAvailableSpanishVoices, onVoicesUpdated, pickBestEcuadorVoice, speakBall } from '../../services/voice.service.js';
+import { getAvailableEcuadorVoices, onVoicesUpdated, pickBestEcuadorVoice, speakBall } from '../../services/voice.service.js';
 import { h, openAppDialog, showToast } from '../ui-helpers.js';
 
 export function renderDictionarySection({ state, actions, runtime }) {
   const { config } = state;
   const calls = Array.isArray(state.ecuadorCalls) ? state.ecuadorCalls : [];
-  const voices = getAvailableSpanishVoices();
+  const voices = getAvailableEcuadorVoices();
   const bestVoice = pickBestEcuadorVoice(config.game.voiceURI);
-  const hasEcVoice = voices.some((v) => /^es[-_]ec/i.test(String(v.lang || '')));
 
+  // Declarar controles ANTES de usarlos (evita ReferenceError TDZ)
   const voiceSelect = h(
     'select',
     { id: 'dict-voice-select', className: 'select' },
-    h('option', { value: '', selected: !config.game.voiceURI }, 'Automática (prioriza es-EC Andrea / Luis)'),
+    h('option', { value: '', selected: !config.game.voiceURI }, 'MP3 Ecuador (es-EC Luis Neural) + voz es-EC'),
     voices.map((v) =>
       h('option', { value: v.voiceURI, selected: config.game.voiceURI === v.voiceURI }, `${v.name} (${v.lang})`)
     )
   );
-  const voiceBadge = h('span', { className: `badge ${config.game.preferMp3Audio || hasEcVoice ? 'badge-success' : 'badge-warning'}` },
-    config.game.preferMp3Audio
-      ? 'Voz Ecuador MP3 lista (es-EC Luis Neural)'
-      : hasEcVoice
-        ? `Voz es-EC lista: ${bestVoice?.name || 'es-EC'}`
-        : (bestVoice ? `Sin voz es-EC (usando ${bestVoice.lang})` : 'Abre en Edge para voz es-EC')
-  );
-
-  // Edge y Chrome cargan las voces online de forma asíncrona tras abrir la página
-  onVoicesUpdated((freshVoices) => {
-    if (!document.body.contains(voiceSelect)) return;
-    const currentVal = voiceSelect.value || config.game.voiceURI || '';
-    while (voiceSelect.firstChild) voiceSelect.removeChild(voiceSelect.firstChild);
-    voiceSelect.appendChild(h('option', { value: '', selected: !currentVal }, 'Automática (prioriza es-EC Andrea / Luis)'));
-    freshVoices.forEach((v) => {
-      voiceSelect.appendChild(h('option', { value: v.voiceURI, selected: currentVal === v.voiceURI }, `${v.name} (${v.lang})`));
-    });
-    const ecNow = freshVoices.find((v) => /^es[-_]ec/i.test(String(v.lang || '')));
-    if (!mp3Chk.checked) {
-      voiceBadge.className = `badge ${ecNow ? 'badge-success' : 'badge-warning'}`;
-      voiceBadge.textContent = ecNow
-        ? `Voz es-EC lista: ${ecNow.name}`
-        : (freshVoices[0] ? `Sin voz es-EC (usando ${freshVoices[0].lang})` : 'Abre en Edge para voz es-EC');
-    }
-  });
   const rateInput = h('input', { id: 'dict-voice-rate', className: 'input', type: 'number', min: '0.7', max: '1.4', step: '0.05', value: String(config.game.voiceRate ?? 1.05) });
   const pitchInput = h('input', { id: 'dict-voice-pitch', className: 'input', type: 'number', min: '0.75', max: '1.35', step: '0.05', value: String(config.game.voicePitch ?? 1.1) });
   const jocosoChk = h('input', { type: 'checkbox', checked: config.game.jocosoEnabled !== false });
-  const mp3Chk = h('input', { type: 'checkbox', checked: Boolean(config.game.preferMp3Audio) });
+  const mp3Chk = h('input', { type: 'checkbox', checked: config.game.preferMp3Audio !== false });
+
+  const voiceBadge = h(
+    'span',
+    { className: 'badge badge-success' },
+    mp3Chk.checked
+      ? 'Solo Ecuador: 90 MP3 es-EC Luis Neural'
+      : (bestVoice ? `Solo Ecuador: ${bestVoice.name}` : 'Solo Ecuador (MP3 activo recomendado)')
+  );
 
   const saveVoicePrefs = () => {
     actions.updateConfigPatch({
@@ -54,10 +37,27 @@ export function renderDictionarySection({ state, actions, runtime }) {
         voicePitch: Math.max(0.75, Math.min(1.35, Number(pitchInput.value) || 1.1)),
         jocosoEnabled: jocosoChk.checked,
         preferMp3Audio: mp3Chk.checked,
+        voiceConfigVersion: 3,
       },
     });
-    showToast('Preferencias de voz ecuatoriana guardadas.', 'success');
+    showToast('Preferencias de voz ecuatoriana (solo es-EC) guardadas.', 'success');
   };
+  jocosoChk.addEventListener('change', saveVoicePrefs);
+  mp3Chk.addEventListener('change', saveVoicePrefs);
+
+  // Actualizar dropdown solo con voces reales de Ecuador (es-EC) cuando carguen
+  onVoicesUpdated((freshEcVoices) => {
+    if (!document.body.contains(voiceSelect)) return;
+    const currentVal = voiceSelect.value || config.game.voiceURI || '';
+    while (voiceSelect.firstChild) voiceSelect.removeChild(voiceSelect.firstChild);
+    voiceSelect.appendChild(h('option', { value: '', selected: !currentVal }, 'MP3 Ecuador (es-EC Luis Neural) + voz es-EC'));
+    freshEcVoices.forEach((v) => {
+      voiceSelect.appendChild(h('option', { value: v.voiceURI, selected: currentVal === v.voiceURI }, `${v.name} (${v.lang})`));
+    });
+    if (!mp3Chk.checked && freshEcVoices[0]) {
+      voiceBadge.textContent = `Solo Ecuador: ${freshEcVoices[0].name}`;
+    }
+  });
 
   // --- Formulario Agregar / Reemplazar frase ---
   const numInput = h('input', { id: 'dict-new-num', className: 'input', type: 'number', min: '1', max: '90', placeholder: '1–90', required: true, style: 'max-width:110px;' });
@@ -96,6 +96,7 @@ export function renderDictionarySection({ state, actions, runtime }) {
       bodyNodes: [
         h('div', { className: 'field' }, h('label', { for: 'ed-phrase' }, 'Frase para cantar (usa !, ... y comas para dar pausa natural)'), ePhrase),
         h('label', { className: 'checkbox-row', style: 'margin-top:0.35rem;' }, eEnabled, 'Frase activa en el sorteo'),
+        h('div', { className: 'notice', style: 'margin-top:0.4rem;font-size:0.8rem;' }, 'Por tu configuración, nunca se usan voces con acento de España (es-ES). Las frases editadas hablan solo si tu navegador tiene voz es-EC (Andrea/Luis en Edge).'),
         h('div', { style: 'margin-top:0.5rem;' },
           h('button', {
             type: 'button',
@@ -105,9 +106,11 @@ export function renderDictionarySection({ state, actions, runtime }) {
               pitch: config.game.voicePitch,
               voiceURI: config.game.voiceURI,
               jocosoEnabled: true,
-              dictionary: [{ number: entry.number, phrase: ePhrase.value.trim(), enabled: true }],
+              preferMp3: false,
+              dictionary: [{ number: entry.number, phrase: ePhrase.value.trim(), enabled: true, isCustom: true }],
+              onFallback: () => showToast('Tu navegador no tiene voz es-EC instalada (se bloqueó acento de España). Abre en Microsoft Edge para oír frases editadas.', 'warning'),
             }),
-          }, 'Probar frase ahora')
+          }, 'Probar frase (solo es-EC)')
         ),
       ],
       footerButtons: [
@@ -146,22 +149,20 @@ export function renderDictionarySection({ state, actions, runtime }) {
       'div',
       { className: 'card-header' },
       h('div', {},
-        h('h2', {}, `Diccionario Jocoso Ecuador (1–90) y Voz Regional`),
-        h('small', { style: 'color:var(--color-text-muted);' }, `${calls.filter((c) => c.enabled !== false).length} frase(s) activa(s) de ${calls.length} • CRUD completo`)
+        h('h2', {}, 'Diccionario Jocoso Ecuador (1–90) — Solo Acento Ecuatoriano'),
+        h('small', { style: 'color:var(--color-text-muted);' }, `${calls.filter((c) => c.enabled !== false).length} frase(s) activa(s) de ${calls.length} • Voces de España (es-ES) eliminadas`)
       ),
       voiceBadge
     ),
     h(
       'div',
-      { className: 'notice', style: 'margin-bottom:0.85rem;font-size:0.84rem;' },
-      hasEcVoice
-        ? 'Tu navegador incluye voz neuronal de Ecuador (es-EC). Ajusta velocidad (1.05) y tono (1.1) para un canto alegre.'
-        : 'Recomendación gratis: abre este sistema en Microsoft Edge (Windows) para usar las voces gratuitas neuronales Andrea y Luis de Ecuador (es-EC) sin descargar nada. También puedes activar MP3 pregrabados en ./assets/audio/balls/01.mp3..90.mp3.'
+      { className: 'notice is-success', style: 'margin-bottom:0.85rem;font-size:0.84rem;' },
+      'Bloqueo estricto activado: se eliminaron todas las voces con acento de España (es-ES). El sistema reproduce exclusivamente los 90 audios MP3 reales de Ecuador (es-EC Luis Neural) o voces locales es-EC (Andrea / Luis).'
     ),
     h(
       'div',
       { className: 'form-grid', style: 'margin-bottom:0.85rem;' },
-      h('div', { className: 'field' }, h('label', { for: 'dict-voice-select' }, 'Voz de locución'), voiceSelect),
+      h('div', { className: 'field' }, h('label', { for: 'dict-voice-select' }, 'Voz de Ecuador (solo es-EC)'), voiceSelect),
       h('div', { className: 'field' }, h('label', { for: 'dict-voice-rate' }, 'Velocidad (0.7–1.4)'), rateInput),
       h('div', { className: 'field' }, h('label', { for: 'dict-voice-pitch' }, 'Tono alegre (0.75–1.35)'), pitchInput)
     ),
@@ -169,7 +170,7 @@ export function renderDictionarySection({ state, actions, runtime }) {
       'div',
       { style: 'display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-bottom:0.9rem;' },
       h('label', { className: 'checkbox-row' }, jocosoChk, 'Cantar con frases jocosas'),
-      h('label', { className: 'checkbox-row' }, mp3Chk, 'Preferir MP3 locales (assets/audio/balls/01.mp3..90.mp3)'),
+      h('label', { className: 'checkbox-row' }, mp3Chk, 'Usar 90 MP3 reales de Ecuador (es-EC Luis Neural)'),
       h('button', { type: 'button', className: 'btn btn-blue-2d btn-sm', onClick: saveVoicePrefs }, 'Guardar voz'),
       h('button', {
         type: 'button',
@@ -181,6 +182,7 @@ export function renderDictionarySection({ state, actions, runtime }) {
           jocosoEnabled: true,
           dictionary: calls,
           preferMp3: mp3Chk.checked,
+          onFallback: () => showToast('Sin voz es-EC disponible para respaldo (acento de España bloqueado). Activa los MP3 de Ecuador.', 'warning'),
         }),
       }, 'Probar voz (N.º 55)')
     ),
@@ -274,7 +276,8 @@ export function renderDictionarySection({ state, actions, runtime }) {
                         voiceURI: config.game.voiceURI,
                         jocosoEnabled: true,
                         dictionary: calls,
-                        preferMp3: config.game.preferMp3Audio,
+                        preferMp3: mp3Chk.checked,
+                        onFallback: () => showToast('Frase personalizada sin voz es-EC en este navegador (acento de España bloqueado).', 'warning'),
                       }),
                     }, 'Oír'),
                     h('button', { type: 'button', className: 'btn btn-sm', onClick: () => openEditCallDialog(entry) }, 'Editar'),
