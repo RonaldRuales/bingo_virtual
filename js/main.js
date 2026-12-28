@@ -1104,6 +1104,7 @@ const actions = {
         voiceURI: state.config.game.voiceURI,
         jocosoEnabled: state.config.game.jocosoEnabled !== false,
         dictionary: state.ecuadorCalls,
+        ecuadorVoiceId: state.config.game.ecuadorVoiceId || 'luis',
         preferMp3: Boolean(state.config.game.preferMp3Audio),
       });
     }
@@ -1158,6 +1159,7 @@ const actions = {
         voiceURI: state.config.game.voiceURI,
         jocosoEnabled: state.config.game.jocosoEnabled !== false,
         dictionary: state.ecuadorCalls,
+        ecuadorVoiceId: state.config.game.ecuadorVoiceId || 'luis',
         preferMp3: Boolean(state.config.game.preferMp3Audio),
       });
     }

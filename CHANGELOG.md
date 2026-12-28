@@ -295,3 +295,9 @@
   - `speakAnnouncement()` y `speakBall()` **jamás** hacen respaldo a voces `es-ES` (si no hay voz `es-EC` en el navegador para frases editadas, avisa sin reproducir acento español).
 - **Corregido error TDZ en `js/views/dictionary-section.js`:** `mp3Chk` se declaraba después de `voiceBadge`, provocando un `ReferenceError` en tiempo de ejecución; ahora todos los controles se declaran antes del badge.
 - **Migración `voiceConfigVersion: 3` (`config/app.config.js`, `js/main.js`) y caché SW `bingo-virtual-pro-v7` (`sw.js`):** reactiva automáticamente los 90 MP3 `es-EC-LuisNeural`, limpia `voiceURI` previo y fuerza la descarga del JS nuevo.
+
+## [1.17.5] - 2026-12-28
+### Agregado (Selector Dual de Locutores de Ecuador: **Luis** y **Andrea**)
+- **90 audios MP3 adicionales de `es-EC-AndreaNeural`** (femenina, `2.51 MB` total, 0 vacíos) en `assets/audio/balls/andrea/01.mp3..90.mp3`, coexistiendo con los 90 de **`es-EC-LuisNeural`** (`assets/audio/balls/01.mp3..90.mp3`).
+- **Selector directo `Luis (EC)` / `Andrea (EC)`** tanto en **`Configuración → Diccionario Jocoso`** (con badge en vivo **`Hablando: Luis (es-EC)` / `Hablando: Andrea (es-EC)`**) como en el **`Panel de Locutor`**.
+- **Parámetro `--out-dir`** agregado a `scripts/generar-audios-ecuador.py` y caché SW subida a `bingo-virtual-pro-v8`.

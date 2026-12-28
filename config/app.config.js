@@ -40,7 +40,8 @@ export const DEFAULT_APP_CONFIG = Object.freeze({
     voicePitch: 1.1,
     voiceURI: '', // Vacío = auto-selecciona es-EC (Andrea / Luis en Edge)
     jocosoEnabled: true,
-    preferMp3Audio: true, // Usa los 90 MP3 neuronales es-EC en ./assets/audio/balls/01.mp3..90.mp3
+    ecuadorVoiceId: 'luis', // 'luis' (es-EC-LuisNeural) o 'andrea' (es-EC-AndreaNeural)
+    preferMp3Audio: true, // Usa los 90 MP3 neuronales es-EC en ./assets/audio/balls/
     voiceConfigVersion: 3,
     soundEffectsEnabled: true,
     allowAutoMarkForPlayer: true,

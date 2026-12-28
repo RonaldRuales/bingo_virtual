@@ -154,9 +154,13 @@ export function speakBall(num, variant = '75', options = {}) {
   if (shouldPlayMp3 && opts.preferMp3 !== false) {
     try {
       const padded = String(Number(num)).padStart(2, '0');
-      const mp3Url = typeof window !== 'undefined'
-        ? new URL(`./assets/audio/balls/${padded}.mp3`, window.location.href).href
+      const voiceId = String(opts.ecuadorVoiceId || 'luis').toLowerCase() === 'andrea' ? 'andrea' : 'luis';
+      const relPath = voiceId === 'andrea'
+        ? `./assets/audio/balls/andrea/${padded}.mp3`
         : `./assets/audio/balls/${padded}.mp3`;
+      const mp3Url = typeof window !== 'undefined'
+        ? new URL(relPath, window.location.href).href
+        : relPath;
       if (activeMp3Audio) {
         activeMp3Audio.pause();
         activeMp3Audio = null;

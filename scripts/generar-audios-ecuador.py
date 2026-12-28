@@ -55,10 +55,14 @@ async def generate_one(sem, num: int, phrase: str, voice: str, rate: str, pitch:
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--voice", default="es-EC-AndreaNeural", help="es-EC-AndreaNeural o es-EC-LuisNeural")
+    parser.add_argument("--out-dir", default="", help="Subcarpeta destino opcional (ej. assets/audio/balls/andrea)")
     parser.add_argument("--rate", default="+6%", help="Velocidad ej. +6%%")
     parser.add_argument("--pitch", default="+4Hz", help="Tono alegre ej. +4Hz")
     args = parser.parse_args()
 
+    global OUT_DIR
+    if args.out_dir:
+        OUT_DIR = Path(args.out_dir).resolve()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     items = load_phrases()
     if len(items) == 0:

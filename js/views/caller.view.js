@@ -342,6 +342,21 @@ export function renderCallerView({ state, actions, runtime }) {
           'Deshacer última'
         ),
         h(
+          'select',
+          {
+            className: 'select',
+            style: 'max-width:140px;min-height:34px;padding:0.2rem 0.45rem;font-size:0.82rem;',
+            'aria-label': 'Escoger voz ecuatoriana Luis o Andrea',
+            onChange: (e) => {
+              const v = e.target.value === 'andrea' ? 'andrea' : 'luis';
+              actions.updateConfigPatch({ game: { ecuadorVoiceId: v } });
+              showToast(`Voz activa: ${v === 'andrea' ? 'Andrea (es-EC)' : 'Luis (es-EC)'}`, 'success');
+            },
+          },
+          h('option', { value: 'luis', selected: (config.game.ecuadorVoiceId || 'luis') === 'luis' }, 'Voz: Luis (EC)'),
+          h('option', { value: 'andrea', selected: config.game.ecuadorVoiceId === 'andrea' }, 'Voz: Andrea (EC)')
+        ),
+        h(
           'label',
           { className: 'checkbox-row' },
           h('input', {

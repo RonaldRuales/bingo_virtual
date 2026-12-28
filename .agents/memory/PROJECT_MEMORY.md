@@ -160,3 +160,7 @@
 - Eliminadas por completo todas las voces `es-ES` y no-`es-EC` en `services/voice.service.js` (cero respaldo silencioso a acento español).
 - Corregido `ReferenceError` TDZ de `mp3Chk` en `js/views/dictionary-section.js`; migración `voiceConfigVersion: 3` y `CACHE_NAME = 'bingo-virtual-pro-v7'`.
 - **Verificación real Playwright (`test-solo-ec.mjs`):** `errors: []`, `migrated` OK (`preferMp3Audio: true`, `jocosoEnabled: true`, `voiceRate: 1.05`, `voiceConfigVersion: 3`), `badgeText: "Solo Ecuador: 90 MP3 es-EC Luis Neural"`, `hasSpain: false`, `nonEc: 0`, `spainBlocked: true`, `55.mp3` HTTP `200` `audio/mpeg`.
+
+## Actualización 2026-12-28 (v1.17.5 — Selector Dual Luis y Andrea `es-EC`)
+- Generados los 90 MP3 de **`es-EC-AndreaNeural`** (`2.51 MB`) en `assets/audio/balls/andrea/01.mp3..90.mp3` junto a los 90 de **`es-EC-LuisNeural`** (`assets/audio/balls/01.mp3..90.mp3`).
+- Selector `Luis (EC)` / `Andrea (EC)` añadido en **Configuración** (con badge `Hablando: ...`) y en **Panel de Locutor**; caché SW `bingo-virtual-pro-v8`.
