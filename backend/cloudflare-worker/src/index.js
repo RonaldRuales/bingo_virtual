@@ -24,9 +24,39 @@ function getCorsHeaders(request, env) {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
     'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cache-Control': 'no-store',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   };
+}
+
+// Límite de peticiones por IP en memoria del isolate (en producción combinar con regla WAF de Cloudflare)
+const rateBuckets = new Map();
+const MAX_BODY_BYTES = 64 * 1024;
+
+function checkRateLimit(bucketKey, maxRequests = 15, windowMs = 15 * 60 * 1000) {
+  const now = Date.now();
+  const prev = rateBuckets.get(bucketKey);
+  if (!prev || now > prev.resetAt) {
+    rateBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  prev.count += 1;
+  if (prev.count > maxRequests) {
+    return { allowed: false, retryAfterSec: Math.ceil((prev.resetAt - now) / 1000) };
+  }
+  if (rateBuckets.size > 2000) {
+    for (const [k, v] of rateBuckets.entries()) {
+      if (now > v.resetAt) rateBuckets.delete(k);
+    }
+  }
+  return { allowed: true, retryAfterSec: 0 };
 }
 
 function json(data, status = 200, corsHeaders = {}) {
@@ -275,7 +305,30 @@ export default {
     const meta = getClientMeta(request);
 
     if (path === '/api/health') {
-      return json({ status: 'ok', service: 'Bingo Virtual Pro API', version: '1.15.0', time: new Date().toISOString() }, 200, cors);
+      return json({ status: 'ok', service: 'Bingo Virtual Pro API', version: '1.18.0', time: new Date().toISOString() }, 200, cors);
+    }
+
+    // Control de tamaño máximo de payload (anti-DoS)
+    const contentLength = Number(request.headers.get('Content-Length') || 0);
+    if (request.method === 'POST' && contentLength > MAX_BODY_BYTES) {
+      return json({ ok: false, error: 'Solicitud demasiado grande (máximo 64 KB).' }, 413, cors);
+    }
+
+    // Rate limiting por IP en rutas sensibles (login, bootstrap, recuperación de tablas)
+    if (
+      request.method === 'POST' &&
+      (path === '/api/auth/login' || path === '/api/auth/bootstrap' || /^\/api\/rooms\/[^/]+\/recover$/.test(path))
+    ) {
+      const ipKey = `${path}:${meta.ip || 'unknown'}`;
+      const limit = path === '/api/auth/login' ? 12 : 20;
+      const rl = checkRateLimit(ipKey, limit, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return json(
+          { ok: false, error: `Demasiados intentos desde tu conexión. Espera ${rl.retryAfterSec} s.` },
+          429,
+          { ...cors, 'Retry-After': String(rl.retryAfterSec) }
+        );
+      }
     }
 
     // --- AUTENTICACIÓN DE USUARIOS / VENDEDORES LOCALES (PBKDF2-SHA256 + D1 SESSIONS) ---

@@ -164,3 +164,9 @@
 ## Actualización 2026-12-28 (v1.17.5 — Selector Dual Luis y Andrea `es-EC`)
 - Generados los 90 MP3 de **`es-EC-AndreaNeural`** (`2.51 MB`) en `assets/audio/balls/andrea/01.mp3..90.mp3` junto a los 90 de **`es-EC-LuisNeural`** (`assets/audio/balls/01.mp3..90.mp3`).
 - Selector `Luis (EC)` / `Andrea (EC)` añadido en **Configuración** (con badge `Hablando: ...`) y en **Panel de Locutor**; caché SW `bingo-virtual-pro-v8`.
+
+## Actualización 2026-12-28 (v1.18.0 — Blindaje Cibernético, CSP, Rate Limit, LOPDP y Guía Cloudflare Privado)
+- **Auditoría de secretos:** `0` claves, tokens, `.env` ni bases de datos expuestas en el repo.
+- **Blindaje añadido:** `_headers` (Cloudflare Pages), `<meta CSP>` en `index.html`, Worker API con `HSTS`/`X-Frame-Options: DENY`/`Cache-Control: no-store`, límite `64 KB` (`413`) y *rate limit* por IP (`429`), `.github/workflows/security-scan.yml`, `.gitignore` ampliado, `pages.yml` minimizado (solo `POLITICA_PRIVACIDAD_LOPDP.md`).
+- **Guía anti-robo real (`docs/BLINDAJE_Y_MIGRACION_CLOUDFLARE.md`):** pasar repo GitHub a **`Private`**, conectar **Cloudflare Pages** (gratis, acepta repos privados + WAF + DDoS) y desplegar Worker/D1/DO con secretos cifrados.
+- **Política pública LOPDP:** `docs/POLITICA_PRIVACIDAD_LOPDP.md` enlazada en el pie de página.

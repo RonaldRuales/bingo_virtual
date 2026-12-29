@@ -1,0 +1,41 @@
+name: Auditoría de Seguridad y Secretos
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Bloquear posibles secretos o llaves privadas
+        run: |
+          if grep -rnI -E 'sk_live|pk_live|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{20,}|github_pat_|BEGIN (RSA|OPENSSH|PRIVATE) KEY|xox[baprs]-' . --exclude-dir=.git --exclude=security-scan.yml; then
+            echo "::error::Se detectó una posible credencial o llave privada en el repositorio."
+            exit 1
+          fi
+          echo "OK: sin secretos expuestos."
+
+      - name: Verificar ausencia de patrones inseguros en código ejecutable
+        run: |
+          if grep -rnI -E '\b(innerHTML|outerHTML|document\.write|eval\(|new Function|Math\.random\()' js/ services/ config/ data/ | grep -vE ':[0-9]+:\s*(//|\*|/\*)'; then
+            echo "::error::Se detectó un patrón inseguro en el código cliente."
+            exit 1
+          fi
+          echo "OK: sin innerHTML, eval ni Math.random en código ejecutable."
+
+      - name: Verificar archivos prohibidos (.env / bases de datos)
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|\.sqlite|\.db$' | grep -v '\.env\.example$'; then
+            echo "::error::Archivo sensible rastreado en Git."
+            exit 1
+          fi
+          echo "OK: sin archivos sensibles en Git."

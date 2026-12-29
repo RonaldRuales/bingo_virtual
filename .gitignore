@@ -4,11 +4,25 @@
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
 .dev.vars
+
+# Bases de datos y respaldos con datos personales (NUNCA subir a Git)
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+respaldo-bingo-*.json
+ventas-bingo-*.csv
+auditoria-*.csv
+codigos-tablas-impresas-*.csv
+diccionario-jocoso-*.json
 
 # Dependencias / temporales
 node_modules/
 .wrangler/
+_site/
 dist/
 *.log
 .DS_Store

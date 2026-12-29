@@ -301,3 +301,15 @@
 - **90 audios MP3 adicionales de `es-EC-AndreaNeural`** (femenina, `2.51 MB` total, 0 vacíos) en `assets/audio/balls/andrea/01.mp3..90.mp3`, coexistiendo con los 90 de **`es-EC-LuisNeural`** (`assets/audio/balls/01.mp3..90.mp3`).
 - **Selector directo `Luis (EC)` / `Andrea (EC)`** tanto en **`Configuración → Diccionario Jocoso`** (con badge en vivo **`Hablando: Luis (es-EC)` / `Hablando: Andrea (es-EC)`**) como en el **`Panel de Locutor`**.
 - **Parámetro `--out-dir`** agregado a `scripts/generar-audios-ecuador.py` y caché SW subida a `bingo-virtual-pro-v8`.
+
+## [1.18.0] - 2026-12-28
+### Seguridad Integral (Blindaje Cibernético, Anti-Robo, CSP, Rate Limit y LOPDP)
+- **Cabeceras de seguridad estrictas (`_headers` para Cloudflare Pages y `<meta CSP>` en `index.html`):** `Content-Security-Policy`, `X-Frame-Options: DENY`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`.
+- **Cloudflare Worker blindado (`backend/cloudflare-worker/src/index.js`):**
+  - Cabeceras estrictas en todas las respuestas API (`CSP: default-src 'none'`, `X-Frame-Options: DENY`, `HSTS`, `Cache-Control: no-store`).
+  - Límite de tamaño de payload (`64 KB` → HTTP `413`).
+  - **Rate limiting por IP** en `/api/auth/login` (`12 / 15 min`), `/api/auth/bootstrap` y `/api/rooms/:room/recover` (`20 / 15 min`) → HTTP `429` + `Retry-After`.
+- **CI automático de seguridad (`.github/workflows/security-scan.yml`):** escanea secretos, `innerHTML`, `eval`, `Math.random` y archivos `.env`/`.db` en cada push.
+- **`.gitignore` endurecido:** bloquea `*.sqlite*`, `*.db`, `*.bak`, `*.p12`, `*.pfx`, `respaldo-bingo-*.json`, `ventas-bingo-*.csv`, `auditoria-*.csv` y `_site/`.
+- **GitHub Pages minimizado (`.github/workflows/pages.yml`):** copia `_headers` y únicamente `docs/POLITICA_PRIVACIDAD_LOPDP.md` (no publica guías internas).
+- **Documentación legal y de migración:** creados `docs/POLITICA_PRIVACIDAD_LOPDP.md` (enlazado en pie de página) y `docs/BLINDAJE_Y_MIGRACION_CLOUDFLARE.md` (paso a paso para pasar el repo a **Private** + **Cloudflare Pages** + **Workers/D1/DO**).

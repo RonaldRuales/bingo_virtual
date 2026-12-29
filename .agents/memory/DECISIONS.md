@@ -118,3 +118,14 @@
   2. Incluir soporte opcional **`preferMp3Audio`** (`false` por defecto para evitar errores 404) que reproduce `./assets/audio/balls/01.mp3..90.mp3` (por ejemplo generados gratis con `edge-tts`) y cae automáticamente a Web Speech si falta un archivo.
   3. Mantener el diccionario editable por CRUD completo (`state.ecuadorCalls`) con respaldo/importación JSON, auditoría forense y pausa individual para adaptar fácilmente frases en eventos escolares/familiares.
 - **Consecuencias:** Cero costo recurrente, mejor experiencia en Microsoft Edge en Windows, flexibilidad total para moderar frases en vivo y compatibilidad con audio pregrabado en parlantes.
+
+## ADR-014: Blindaje Anti-Robo (Repo Privado + Cloudflare Pages) y Defensa en Profundidad
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-28
+- **Contexto:** Mantener el repositorio público en GitHub permite clonar el código completo (`backend/`, SQL, guías internas, audios). Se solicitó blindar el sistema contra ataques cibernéticos, fraude y copia no autorizada.
+- **Decisión:**
+  1. Recomendar pasar el repositorio GitHub a **`Private`** (gratis) y migrar la publicación estática a **Cloudflare Pages** (gratis, compatible con repos privados, DDoS/WAF y `_headers`).
+  2. Aplicar CSP estricta, `X-Frame-Options: DENY`, `HSTS`, `Permissions-Policy`, `Cache-Control: no-store` en API, límite de cuerpo `64 KB` (`413`) y *rate limiting* por IP (`429`) en login/bootstrap/recover.
+  3. Automatizar escaneo de secretos y patrones inseguros en `.github/workflows/security-scan.yml` y excluir respaldos/CSV/SQLite en `.gitignore`.
+  4. Publicar `docs/POLITICA_PRIVACIDAD_LOPDP.md` y minimizar `pages.yml` para no exponer documentos internos.
+- **Consecuencias:** Defensa real en profundidad alineada con OWASP e ISO/IEC 27001 / LOPDP sin falsas promesas de seguridad en cliente.
